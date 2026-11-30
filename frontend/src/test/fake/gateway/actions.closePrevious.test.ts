@@ -74,24 +74,16 @@ describe('actions.create with closePreviousNextActionId', () => {
     expect(await find(gateway, code, previous.id)).toMatchObject({ nextActionStatus: 'open', nextActionClosedOn: null })
   })
 
-  // 기준 행이 아닌 id는 409이고 아무것도 저장되지 않는다.
-  // 테스트 코드: AC-090
-  it('is a 409 and saves nothing when the id is not the basis row', async () => {
-    // given: 기준 행 뒤에 더 최근 Next Action 행이 생겼다
+  it('closes the selected older Open action and keeps the newer action Open', async () => {
     const { gateway } = await mockAs('kim')
     const code = dealCode(2)
-    const stale = await gateway.actions.create(code, input())
-    await gateway.actions.create(code, input({ progress: '그 사이 추가' }))
-    const count = (await gateway.actions.list(code, {})).length
-    const history = (await gateway.history.list(code, {})).length
+    const previous = await gateway.actions.create(code, input())
+    const newer = await gateway.actions.create(code, input({ progress: '그 사이 추가' }))
 
-    // when·then: 옛 행 id로 닫으며 등록하면 409다
-    await expectApiError(gateway.actions.create(code, input({ closePreviousNextActionId: stale.id })), 409, CHANGED)
+    await gateway.actions.create(code, input({ closePreviousNextActionId: previous.id }))
 
-    // then: Action·History가 늘지 않고 옛 행은 Open이다
-    expect(await gateway.actions.list(code, {})).toHaveLength(count)
-    expect(await gateway.history.list(code, {})).toHaveLength(history)
-    expect(await find(gateway, code, stale.id)).toMatchObject({ nextActionStatus: 'open' })
+    expect(await find(gateway, code, previous.id)).toMatchObject({ nextActionStatus: 'done' })
+    expect(await find(gateway, code, newer.id)).toMatchObject({ nextActionStatus: 'open' })
   })
 
   // 다른 Deal의 Action id와 없는 id는 409다.
@@ -175,20 +167,14 @@ describe('actions.create with closePreviousNextActionId', () => {
     expect(await find(gateway, code, previous.id)).toMatchObject({ nextActionStatus: 'open' })
   })
 
-  // 수행 시각이 같으면 id가 큰 행이 기준 행이다.
-  // 테스트 코드: AC-090
-  it('breaks ties of the same acted time by the higher id like the server', async () => {
-    // given: 같은 시각에 등록한 두 Next Action 행
+  it('rejects a closed non-basis target and leaves the other Open action alone', async () => {
     const { gateway } = await mockAs('kim')
     const code = dealCode(2)
     const first = await gateway.actions.create(code, input({ progress: '첫째' }))
-    const second = await gateway.actions.create(code, input({ progress: '둘째' })) // 같은 Fake 시각, 더 큰 id
+    const second = await gateway.actions.create(code, input({ progress: '둘째' }))
+    await gateway.actions.changeNextActionStatus(first.id, { status: 'done', comment: '' })
 
-    // when·then: 먼저 등록한 행 id로 닫으면 409다
     await expectApiError(gateway.actions.create(code, input({ closePreviousNextActionId: first.id })), 409, CHANGED)
-    // when: 나중 행 id로 닫으며 등록한다
-    await gateway.actions.create(code, input({ closePreviousNextActionId: second.id }))
-    // then: 나중 행이 done이다
-    expect(await find(gateway, code, second.id)).toMatchObject({ nextActionStatus: 'done' })
+    expect(await find(gateway, code, second.id)).toMatchObject({ nextActionStatus: 'open' })
   })
 })

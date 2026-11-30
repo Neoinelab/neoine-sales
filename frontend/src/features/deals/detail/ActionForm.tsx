@@ -8,6 +8,7 @@ import { toChoice } from '../../../shared/model/catalogChoice'
 import { ACTION_TYPE_NAME_MAX_LENGTH } from '../../../shared/model/constants'
 import { dateValueError } from '../../../shared/model/dateText'
 import { canEditAction } from '../../../shared/model/permissions'
+import { userLabel } from '../../../shared/model/period'
 import type { DealAction, DealDetail } from '../../../shared/model/types'
 import { DateInput } from '../../../shared/ui/DateInput'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
@@ -24,7 +25,8 @@ import './detail.css'
 interface ActionFormProps {
   deal: DealDetail
   /** 서버가 알려 준 기준 행(RK-R1: 지난 Open Next Action이 있으면 Due가 가장 이른 것, 없으면 Next Action이 있는 가장 최근 Action, 서버 `next_action.action_id`)(이전 Update 참조 카드). */
-  previous: DealAction | null
+  basis: DealAction | null
+  openActions: readonly DealAction[]
   onDone: (message: string) => void
   onCancel: () => void
 }
@@ -47,7 +49,7 @@ function FieldError({ message }: { message: string | undefined }) {
 
 /** Action 추가 팝업(Modal 안의 폼). Status 변경 시 동기화 팝업이 겹쳐 열린다. 수정은 Action 상세 팝업의 칸별 인라인 수정이 맡는다.
  * 저장 중에는 취소·Esc로 닫히지 않는다. 닫으면 입력은 버려진다. */
-export function ActionForm({ deal, previous, onDone, onCancel }: ActionFormProps) {
+export function ActionForm({ deal, basis, openActions, onDone, onCancel }: ActionFormProps) {
   const codes = useCodeSet().data
   const me = useMe().data
   const create = useCreateAction()
@@ -60,6 +62,7 @@ export function ActionForm({ deal, previous, onDone, onCancel }: ActionFormProps
   const [progress, setProgress] = useState('')
   const [nextAction, setNextAction] = useState('')
   const [dueDate, setDueDate] = useState('')
+  const [selectedPreviousId, setSelectedPreviousId] = useState<number | null>(null)
   // 채우기 버튼을 누르면 켜진 채 나타난다(닫을 수 있을 때만). 끄면 요청에 id를 보내지 않는다.
   const [filledFromId, setFilledFromId] = useState<number | null>(null)
   const [closePrevious, setClosePrevious] = useState(false)
@@ -73,6 +76,7 @@ export function ActionForm({ deal, previous, onDone, onCancel }: ActionFormProps
   const dueRef = useRef<HTMLInputElement>(null)
   const busy = create.isPending
   const title = 'Action 추가'
+  const previous = selectedPreviousId === null ? basis : (openActions.find((action) => action.id === selectedPreviousId) ?? null)
   const previousOpen = previous?.nextActionStatus === 'open'
   const previousClosable = previousOpen && me !== undefined && previous !== null && canEditAction({ id: me.id, role: me.role }, previous.actor.id)
 
@@ -163,6 +167,27 @@ export function ActionForm({ deal, previous, onDone, onCancel }: ActionFormProps
   return (
     <Modal title={title} wide onClose={busy ? () => undefined : onCancel}>
       <div className="dd-action-popup">
+        {openActions.length > 1 && (
+          <label className="field dd-prev-choice">
+            <span>이전 Open Next Action</span>
+            <select
+              value={previousOpen ? previous?.id : ''}
+              disabled={busy}
+              onChange={(event) => {
+                setSelectedPreviousId(Number(event.target.value))
+                setFilledFromId(null)
+                setClosePrevious(false)
+              }}
+            >
+              <option value="" disabled>선택하세요</option>
+              {openActions.map((action) => (
+                <option key={action.id} value={action.id}>
+                  {action.nextAction} (Due {action.dueDate}, 수행일 {action.actedOn}, {userLabel(action.actor)})
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {previous && (
           <PreviousUpdate
             previous={previous}

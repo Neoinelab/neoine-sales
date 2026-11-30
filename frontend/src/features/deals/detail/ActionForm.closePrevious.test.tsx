@@ -307,11 +307,10 @@ describe('저장 결과', () => {
   // 그 사이 기준 행이 바뀌면 서버 문구를 보이고 폼과 입력을 유지한다.
   // 테스트 코드: AC-083
   it('keeps the form open with the server message and the input when the previous next action changed meanwhile', async () => {
-    // given: 채운 추가 팝업에서 그 사이 다른 Next Action이 등록되었다
-    const { user, dialog, form, table } = await openDeal1()
+    const { user, dialog, form } = await openDeal1()
     await fillAndPress(user, dialog)
     const code = (await gateway.deals.list({ keyword: '한빛은행 ITDR', limit: 1 })).items[0]?.code ?? ''
-    await gateway.actions.create(code, { type: { name: '미팅' }, progress: '그 사이 추가', nextAction: '다른 일정', dueDate: '2026-11-01', comment: '' })
+    await gateway.actions.remove(KIM_BASIS_ID)
     const count = (await gateway.actions.list(code, {})).length
     // given: Comment를 입력했다
     await user.type(within(form).getByLabelText('Comment'), '남아 있어야 하는 Comment')
@@ -325,9 +324,7 @@ describe('저장 결과', () => {
     expect(screen.getByRole('dialog', { name: 'Action 추가' })).toBeInTheDocument()
     expect(within(form).getByLabelText('진행사항')).toHaveValue('계약서 초안 검토')
     expect(within(form).getByLabelText('Comment')).toHaveValue('남아 있어야 하는 Comment')
-    // then: 새 Action은 등록되지 않았고 이전 행은 Open이다
     expect(await gateway.actions.list(code, {})).toHaveLength(count)
-    expect(isStillOpen(rowWith(table, '최종 가격 협의'))).toBe(true)
   })
 
   // 403이면 서버 문구를 보이고 폼을 유지한다.
@@ -358,11 +355,11 @@ describe('409 뒤 복구와 체크 유지', () => {
   // 409 뒤 팝업을 닫고 다시 열면 새 기준 행을 닫는 등록이 성공한다.
   // 테스트 코드: AC-083
   it('shows the new basis row after closing and reopening, and then succeeds closing it', async () => {
-    // given: 채운 추가 팝업에서 그 사이 다른 Next Action이 등록되어 409가 났다
     const { user, dialog, form, table } = await openDeal1()
     await fillAndPress(user, dialog)
     const code = (await gateway.deals.list({ keyword: '한빛은행 ITDR', limit: 1 })).items[0]?.code ?? ''
     const added = await gateway.actions.create(code, { type: { name: '미팅' }, progress: '그 사이 추가', nextAction: '다른 일정', dueDate: '2026-11-01', comment: '' })
+    await gateway.actions.remove(KIM_BASIS_ID)
     // when: 등록한다
     await register(user, form)
     // then: 409 문구가 보인다
@@ -422,6 +419,7 @@ describe('카드가 바뀐 뒤의 채움·체크', () => {
     await fillAndPress(user, dialog)
     const code = (await gateway.deals.list({ keyword: '한빛은행 ITDR', limit: 1 })).items[0]?.code ?? ''
     const added = await gateway.actions.create(code, other)
+    await gateway.actions.remove(KIM_BASIS_ID)
     await register(user, form)
     expect(await within(dialog).findByText(CHANGED)).toBeVisible()
     await client.invalidateQueries({ queryKey: keys.actions(code) })

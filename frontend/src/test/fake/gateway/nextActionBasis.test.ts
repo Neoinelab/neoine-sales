@@ -4,7 +4,6 @@ import { pickNextActionBasis, type BasisCandidate } from './nextActionBasis'
 import { dealInput, expectApiError, mockAs } from '../testing'
 import { USER_ID } from '../seed/ids'
 
-const CHANGED = '이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요.'
 const REGISTERED_ON = '2026-10-01T09:00:00+09:00'
 const TODAY_AT = '2026-10-10T09:00:00+09:00'
 
@@ -174,27 +173,15 @@ describe('Fake deals.get·list의 nextAction (RK-R1, RK-R21)', () => {
 })
 
 describe('Fake actions.create의 이전 Next Action 종료 대상 (RK-R1, AC-R7)', () => {
-  // 가장 최근 Next Action 행 id(C)로 종료를 요청하면 409이고 아무것도 바뀌지 않는다. 지난 Open 기준 행(A)은 성공한다.
-  // 테스트 코드: AC-151
-  it('rejects the latest row id with 409 and closes the past open basis row', async () => {
-    // given: AC-146과 같은 Deal(기준 행은 A)
+  it('closes a selected later Open action and retains the earlier overdue actions', async () => {
     const { gateway, code, a, b, c, act } = await dealWithThree()
 
-    // when·then: C.id와 B.id 종료는 409이고 Action 수·상태는 그대로다
-    await expectApiError(act(code, '2026-10-10', null, null, { closePreviousNextActionId: c.id }), 409, CHANGED)
-    await expectApiError(act(code, '2026-10-10', null, null, { closePreviousNextActionId: b.id }), 409, CHANGED)
-    const unchanged = await gateway.actions.list(code, {})
-    expect(unchanged).toHaveLength(3)
-    expect(unchanged.map((x) => x.nextActionStatus)).toEqual(['open', 'open', 'open'])
+    await act(code, '2026-10-10', null, null, { closePreviousNextActionId: c.id })
 
-    // when: A.id 종료와 함께 등록한다
-    await act(code, '2026-10-10', null, null, { closePreviousNextActionId: a.id })
-
-    // then: A가 종료(수행)이고 B·C는 Open 그대로다
     const after = await gateway.actions.list(code, {})
-    expect(after.find((x) => x.id === a.id)?.nextActionStatus).toBe('done')
+    expect(after.find((x) => x.id === a.id)?.nextActionStatus).toBe('open')
     expect(after.find((x) => x.id === b.id)?.nextActionStatus).toBe('open')
-    expect(after.find((x) => x.id === c.id)?.nextActionStatus).toBe('open')
+    expect(after.find((x) => x.id === c.id)?.nextActionStatus).toBe('done')
   })
 
   // 종료 대상 수행일 판정은 새 기준 행(A)의 수행일로 한다.

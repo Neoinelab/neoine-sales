@@ -85,6 +85,7 @@ button.dd-small { padding: 2px 8px; }
 .dd-form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .dd-prev { padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; display: grid; gap: 6px; background: var(--panel); }
 .dd-prev h3 { font-size: 0.95rem; }
+.dd-prev-choice select { width: 100%; min-width: 0; text-overflow: ellipsis; }
 
 .dd-count { color: var(--muted); }
 .dd-count.over { color: var(--danger); font-weight: 600; }

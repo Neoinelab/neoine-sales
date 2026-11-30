@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from app.domain.common.errors import InvalidStateError, InvalidValueError
+from app.domain.common.errors import InvalidValueError
 from app.domain.deal.risk import Risk
 from app.domain.deal_action.next_action_status import NextActionState, NextActionStatus
 from app.domain.deal_action.value_objects import DealActionId
@@ -23,7 +23,6 @@ if TYPE_CHECKING:
     from app.domain.deal_action.entities import DealAction
     from tests.unit.application.action_env import ActionEnv
 
-CHANGED = "이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요."
 TOO_EARLY = (
     "이전 Next Action의 수행일(2026-01-02)보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다."
 )
@@ -98,29 +97,18 @@ async def test_closing_the_earliest_past_open_row_is_accepted_and_saved_with_his
     assert registration[3].startswith("등록:")
 
 
-async def test_the_most_recent_row_id_is_conflict_when_a_past_open_row_exists(
+async def test_closes_the_selected_open_action_when_an_older_overdue_one_exists(
     action_env: ActionEnv,
 ) -> None:
-    """기한초과 Deal에서 가장 최근 Next Action 행 id로 종료를 요청하면 409이고 저장되지 않는다.
-
-    테스트 코드: AC-147
-    """
-    # given: AC-146과 같은 Deal과 등록 전 이력·커밋
     a, b, c = await _given(action_env)
-    rows = await action_env.rows()
-    commits = action_env.env.uow.commits
 
-    for stale in (c, b):
-        # when·then: C.id(가장 최근 행)와 B.id(두 번째 지난 Open)로 등록하면 409다
-        with raises_with(InvalidStateError, CHANGED):
-            await action_env.act(KIM, advance=0, close_previous=stale.id, action="진행")
+    await action_env.act(KIM, advance=0, close_previous=c.id, action="진행")
 
-    # then: Action 수·세 행의 상태·이력·커밋이 그대로다
-    assert len(action_env.env.uow.deal_actions._items) == 3
-    for action in (a, b, c):
-        assert await _state(action_env, action) == NextActionState.open()
-    assert await action_env.rows() == rows
-    assert action_env.env.uow.commits == commits
+    assert await _state(action_env, a) == NextActionState.open()
+    assert await _state(action_env, b) == NextActionState.open()
+    state = await _state(action_env, c)
+    assert state is not None
+    assert state.status is NextActionStatus.DONE
 
 
 async def test_the_acted_on_check_uses_the_acted_on_of_the_new_basis_row(

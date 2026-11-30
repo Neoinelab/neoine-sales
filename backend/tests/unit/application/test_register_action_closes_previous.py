@@ -152,28 +152,19 @@ async def test_register_skips_progress_only_rows_when_choosing_the_basis(
     assert state.status is NextActionStatus.DONE
 
 
-async def test_register_with_stale_close_id_is_conflict_and_saves_nothing(
+async def test_register_closes_an_open_action_after_a_newer_one_is_added(
     action_env: ActionEnv,
 ) -> None:
-    """더 최근 Next Action 행이 생긴 뒤의 id는 409이고 아무것도 저장되지 않는다.
+    previous = await action_env.act(KIM)
+    newer = await action_env.act(PARK)
 
-    테스트 코드: AC-039
-    """
-    # given: 기준 행 뒤에 다른 사람의 Next Action 행이 더 생겼다
-    stale = await action_env.act(KIM)
-    await action_env.act(PARK)  # 그 사이 더 최근의 Next Action 행이 생겼다
-    rows = await action_env.rows()
-    commits = action_env.env.uow.commits
+    created = await action_env.act(KIM, close_previous=previous.id)
 
-    # when·then: 옛 기준 행 id로 닫으며 등록하면 충돌 오류다
-    with raises_with(InvalidStateError, CHANGED):
-        await action_env.act(KIM, close_previous=stale.id)
-
-    # then: Action·이전 행·이력·커밋이 그대로다
-    assert len(action_env.env.uow.deal_actions._items) == 2
-    assert (await action_env.stored(stale.id)).next_action_state == NextActionState.open()
-    assert await action_env.rows() == rows
-    assert action_env.env.uow.commits == commits
+    assert await action_env.stored(created.id) == created
+    state = (await action_env.stored(previous.id)).next_action_state
+    assert state is not None
+    assert state.status is NextActionStatus.DONE
+    assert (await action_env.stored(newer.id)).next_action_state == NextActionState.open()
 
 
 async def test_register_with_action_id_of_another_deal_is_conflict(action_env: ActionEnv) -> None:
@@ -312,20 +303,16 @@ async def test_sales_can_close_their_own_next_action_after_others_acted_on_progr
     assert state.status is NextActionStatus.DONE
 
 
-async def test_stale_close_id_is_reported_before_the_permission_check(
+async def test_sales_cannot_close_another_users_non_basis_open_action(
     action_env: ActionEnv,
 ) -> None:
-    """409 판정이 권한 403보다 먼저다.
-
-    테스트 코드: AC-042
-    """
-    # given: KIM의 옛 기준 행과 그 뒤의 KIM의 Next Action 행
-    stale = await action_env.act(KIM)
+    previous = await action_env.act(KIM)
     await action_env.act(KIM)
 
-    # when·then: 다른 sales가 옛 행 id로 닫으며 등록하면 403이 아닌 충돌 오류다
-    with raises_with(InvalidStateError, CHANGED):
-        await action_env.act(PARK, close_previous=stale.id)
+    with raises_with(DealActionStatusForbiddenError, STATUS_FORBIDDEN):
+        await action_env.act(PARK, close_previous=previous.id)
+
+    assert (await action_env.stored(previous.id)).next_action_state == NextActionState.open()
 
 
 async def test_register_writes_status_history_then_created_history(

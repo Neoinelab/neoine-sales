@@ -55,7 +55,7 @@
 | 스냅숏 | Action에 남는 등록 시점(동반 변경이 있으면 변경 뒤)의 Status·Forecast key. 바뀌지 않는다 |
 | 동반 변경 | Action 등록 요청에 실린 Status·Forecast 변경(`status_change` 또는 `status_changes`) |
 | 기준 행 | 그 Deal의 Next Action 기준 행이다(정의는 RK-R1, 2026-11-20 변경). 지난 Open Next Action이 있으면 그중 Due가 가장 이른 행이고, 없으면 Next Action이 있는 가장 최근 Action이다. Deal 응답 `next_action.action_id`가 이 행의 id다 |
-| 이전 Next Action 종료 | 등록 요청의 `close_previous_next_action_id`로 기준 행의 Next Action을 같은 저장에서 종료(수행)로 바꾸는 것 |
+| 이전 Next Action 종료 | 등록 요청의 `close_previous_next_action_id`로 같은 Deal에서 선택한 Open Next Action을 같은 저장에서 종료(수행)로 바꾸는 것 |
 | 요약 | Deal History에 쓰는 Action 한 줄 표기(AC-R10) |
 
 ### 2.2 데이터 모델
@@ -84,14 +84,8 @@
   - 판정: 먼저 모든 항목의 `value`가 코드 목록에 있는지 확인한다(없으면 422 `invalid-value` "존재하지 않는 코드입니다." — 두 번째 항목의 코드도 첫 항목의 매출 판정보다 먼저). 그다음 배열 순서대로 각 항목을 **직전 항목을 적용한 상태** 기준으로 DD-R6~R10(계획·답)에 따라 확정한다. 두 항목이 있을 때 두 번째 결과가 첫 항목이 바꾼 필드의 값을 다시 바꾸면 422 `invalid-value` "먼저 바꾼 값과 맞지 않는 변경입니다. 먼저 바꾼 값을 되돌린 뒤 다시 선택하세요."이다(예: Status를 제품소개로 바꾼 뒤 Forecast를 Won으로 = 종결이라 Status가 계약완료가 됨). 두 번째 항목이 첫 항목이 **함께 바꾼** 필드를 바꾸는 것은 된다(예: Won Deal의 Forecast를 Commit으로 되돌리며 Status를 PoC완료로 고른 뒤 Status를 제품소개로).
   - 결과: 단계마다 Deal의 Status·Forecast(종결이면 금액·Expected Close)를 바꾸고 단계마다 DD-R20·R21 이력을 남긴다(함께 바뀐 쪽에 "함께 변경" 표기). 값이 실제로 바뀌면 Deal `updated_at` = 요청 시각, Status 진입일은 RK-R9. 같은 값으로 바꾸는 항목은 아무것도 바꾸지 않는다(Deal 이력·`updated_at` 그대로, Action만 남음). Won 진입·이탈은 처음과 끝만 견줘 LC-R6~R9로 처리한다.
 - **AC-R7** 이전 Next Action 종료: `close_previous_next_action_id`가 null이거나 없으면 이전 Action을 건드리지 않는다. 값이 있으면
-  1. 보낸 id가 그 Deal의 기준 행 id와 같지 않으면 409 `invalid-state` "이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요."다. 기준 행은 RK-R1로 요청의 업무 날짜 기준으로 고르고, 진행사항만 Action은 건너뛴다. 다음 경우가 해당한다:
-     - 그 사이 더 최근 Next Action이 생겼다
-     - 지난 Open Next Action이 생기거나 없어졌다(날짜가 바뀌어 Due가 지남, 다른 행 종료·Open으로 되돌림·Due 수정·삭제)
-     - 다른 Deal의 Action이다
-     - 없는 id다
-     - 그 Deal에 Next Action이 하나도 없다
-     기한초과 Deal에서 가장 최근 Next Action 행의 id를 보내도 409다. 그 행은 기준 행(지난 Open 행)이 아니기 때문이다(2026-11-20 사용자 결정 Q2)
-  2. 요청자가 기준 행을 바꿀 권한(AC-R18, 기준 행의 담당자 본인 sales 또는 admin)이 없으면 403 `forbidden` "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다." — 기준 행이 이미 종료여도 이 판정을 한다
+  1. 같은 Deal의 Open Next Action이면 선택할 수 있다. 다른 Deal의 Action, 없는 id, 진행사항만 있는 Action, 이미 종료된 비기준 행이면 409 `invalid-state` "이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요."다.
+  2. 요청자가 선택한 행을 바꿀 권한(AC-R17, 담당자 본인 sales 또는 admin)이 없으면 403 `forbidden` "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다." — 기준 행이 이미 종료여도 이 판정을 한다
   3. 기준 행이 이미 종료(`done`·`not_done`)면 상태·종료 시각을 바꾸지 않고 이력도 남기지 않는다
   4. Open이면 상태 `done`, 종료일 = 오늘(요청의 업무 날짜), `updated_at` = 요청 시각으로 바꾼다. Comment를 만들지 않는다(CM-R15)
   
@@ -147,7 +141,7 @@ Deal History
 - **AC-R23** 추가 팝업(모달, 제목 "Action 추가", 넓은 폭): 맨 위 이전 Update 카드(AC-R26, 기준 행이 있을 때), 그 아래 폼. 안내 "담당자: <내 이름>". 그 아래 수행일 칸(AC-R40). 한 줄 그룹(이름 "Status · Forecast · 유형")에 Status 선택(현재 값), Forecast 선택(현재 값), 유형 입력(빈 값). 그 아래 진행사항(여러 줄), Next Action(한 줄), Due Date(`DateInput`, UI-R1~R11), Comment(여러 줄, 선택 — CM-R42), 버튼 "등록"·"취소". 열리면 진행사항 칸에 포커스가 간다. 예전 "Next Action 업데이트" 문구는 없다. (2026-11-17 Memo 칸 → Comment 칸)
 - **AC-R24** 추가 팝업의 화면 검증(요청 전, 위에서부터): 수행일(AC-R41) → 유형 — 공백뿐이면 "유형을 입력하세요.", 51자 이상(코드 포인트)이면 "유형은 50자 이내로 입력하세요."(50자 허용) → 진행사항·Next Action이 모두 비면 "진행사항 또는 Next Action을 입력하세요." → Next Action이 있는데 Due Date가 비면 "Due Date를 입력하세요.", Due Date가 틀리거나 덜 쳤으면 `DateInput` 문구(UI-R7), Next Action 없이 Due Date가 있으면 "Next Action 없이 Due Date를 입력할 수 없습니다.". 문구는 그 칸 아래에 보이고 첫 오류 칸(수행일 → 유형 → 진행사항 → Due Date)으로 포커스를 옮기며 요청을 보내지 않는다. Next Action을 모두 지우면 Due Date도 비운다. yyyymmdd로 친 Due Date는 ISO 날짜로 보낸다. 상세 팝업 인라인 편집은 같은 문구를 칸별로 쓴다(AC-R47, AC-R51). (2026-11-16 변경: 수정 팝업 폐지로 추가 팝업만)
 - **AC-R25** 유형 입력(콤보박스, UI-R18~R21): 누르면 서버 순서(CL-R3)의 유형 후보, 치면 부분 일치(대소문자 무시) 후보, 고르면 이름을 채운다. 목록을 읽었고 입력이 어떤 유형과도(대소문자 무시) 같지 않으면 안내 "목록에 없는 유형입니다. 저장하면 새 유형으로 추가됩니다."를 보인다(목록을 읽는 중·실패면 안내 없음, 실패는 오류 배너). 저장 때 CL-R16으로 `{id}` 또는 `{name}`을 보낸다. 새 이름으로 등록한 유형은 다음 팝업 후보에 나온다. 서버가 유형을 거절하면 그 문구를 팝업 안에 보이고 입력을 유지한다.
-- **AC-R26** 이전 Update 카드(이름 "이전 Update", 등록 팝업에만): 기준 행(2026-11-20 변경, Q3: 화면은 기준 행을 계산하지 않는다. Deal 상세 응답의 `nextAction.actionId`와 같은 id의 Action을 Actions 탭의 조건 없는 기본 목록에서 찾는다. `nextAction`이 없거나 그 id가 목록에 없으면 카드가 없고, 이때 등록은 이전 Next Action 종료 없이 보낸다)의 진행사항·Next Action·Due("—" 대체)를 읽기 전용으로 보인다. "이전 Next Action을 진행사항에 채우기"를 누르면 진행사항을 그 Next Action으로 채운다. 채운 뒤 기준 행이 Open이고 내가 바꿀 수 있으면(AC-R17) 체크박스 "저장 시 이전 Next Action을 종료(수행)로 바꿈"이 켜진 채 나타나고(다시 눌러도 사용자가 끈 체크는 유지), 바꿀 수 없으면 안내 "다른 담당자의 Next Action이라 상태는 바꾸지 않습니다.", 이미 종료면 둘 다 없다. 체크가 켜져 있을 때만 등록 요청에 `close_previous_next_action_id`(채운 행의 id)를 싣는다. 채운 뒤 카드가 다른 행으로 바뀌면 "이전 Update가 바뀌었습니다. 확인 후 다시 채우세요."를 보이고, 체크를 끄며 id를 보내지 않는다(입력한 진행사항은 그대로). 상세를 읽은 뒤 서버의 기준 행이 바뀌면(날짜가 바뀜, 다른 사람의 Action 등록·종료) 등록은 409(AC-R7 ①)다. AC-R28처럼 다시 열면 새 `actionId`의 행을 보인다.
+- **AC-R26** 이전 Update 카드(등록 팝업): 처음에는 Deal 상세 응답의 `nextAction.actionId`에 해당하는 행을 보여준다. 같은 Deal에 Open Next Action이 두 건 이상이면 검색 조건과 무관하게 선택 목록을 보여준다. 항목에는 Next Action, Due Date, 수행일, 담당자가 표시된다. 선택을 바꾸면 카드에 해당 행의 진행사항·Next Action·Due가 표시되고 기존 종료 체크가 풀린다. "이전 Next Action을 진행사항에 채우기"를 누르면 선택한 내용으로 진행사항을 채운다. 그 행이 Open이고 종료 권한이 있으면(AC-R17) "저장 시 이전 Next Action을 종료(수행)로 바꿈"이 켜진다. 다른 담당자의 행은 내용을 채울 수 있고 상태 변경 권한 안내를 표시한다. 체크가 켜져 있을 때만 선택한 id를 `close_previous_next_action_id`로 보낸다. 목록 갱신으로 채운 행이 사라지거나 카드가 바뀌면 진행사항 입력은 유지하고 종료 대상을 해제한다.
 - **AC-R27** Status·Forecast 칸(등록 팝업에만): 다른 값을 고르면 DD-R36과 같은 대화상자(매출 확정·함께 바꿀 값 선택, 겹친 팝업)로 답을 받고, 바꾼 순서대로 최대 2건을 쌓는다(각 변경은 직전 상태 기준). 바뀐 칸 아래 "현재: <원래 이름>". 두 번째 변경이 첫 변경 값을 뒤집으면(대화상자 전이든 답 뒤든) 저장 전에 막고 "먼저 바꾼 값과 맞지 않는 변경입니다. 먼저 바꾼 값을 되돌린 뒤 다시 선택하세요."를 보인다(다음 성공 변경에서 지움). 대화상자를 취소하면 앞선 변경은 유지된다. 이미 바꾼 칸을 다시 바꾸거나 원래 값으로 되돌리면 그 칸과 그 뒤 변경을 버리고, 다른 칸 변경도 함께 버려졌으면 "<Status|Forecast> 변경도 취소되었습니다. 필요하면 다시 선택하세요."를 보인다. 변경이 있으면 "Status·Forecast 변경 취소" 버튼으로 모두 버린다(동기화 알림도 지움). 저장 때 쌓인 변경을 순서대로 `status_changes`로 보내고, 없으면 보내지 않는다. Won 이탈이면 요청 전에 LC-R36 확인을 거친다.
 - **AC-R28** 저장과 알림: 등록 성공이면 팝업을 닫고 알림 "Action이 등록되었습니다."에 (이전 Next Action을 닫았으면) " 이전 Next Action을 종료(수행)로 바꿨습니다." , (최종 Status·Forecast가 처음과 다르면) " Status가 '<이름>'(으)로, Forecast가 '<이름>'(으)로 변경되었습니다."(바뀐 쪽만, Status 먼저)를 이어 붙인다. 새 Action이 목록 맨 위에 보이고 요약 바의 Next Action(RK-R1, RK-R17)이 새로 읽힌다. 상세 팝업의 인라인 저장 성공은 "Action이 수정되었습니다."(AC-R50). 서버 거절(422·403·409 등)은 팝업 안 오류 배너(서버 문구)이고 팝업과 입력을 유지한다. 409(이전 Next Action 바뀜) 뒤 팝업을 닫고 다시 열면 카드가 새 기준 행을 보이고 그 행을 닫는 등록이 된다.
 - **AC-R29** 닫기·포커스(추가 팝업): "취소"·Esc는 저장 없이 닫고 입력을 버린다. 닫으면 포커스는 "Action 추가" 버튼으로 돌아간다. 저장 중에는 "취소"가 꺼지고 Esc를 무시하며, 끝나면(실패면 다시 켜짐) 정상 동작한다. 겹친 팝업(동기화·계약 확인)이 열려 있으면 Esc는 맨 위 팝업만 닫고 Tab 포커스는 맨 위 팝업 안에서만 돈다. 유형 후보 목록이 열려 있을 때 Esc는 후보만 닫는다. 상세 팝업의 닫기·포커스는 AC-R48~R50. (2026-11-16 변경: 수정 팝업 부분 삭제)

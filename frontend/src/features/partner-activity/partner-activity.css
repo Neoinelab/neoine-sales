@@ -22,6 +22,9 @@
 .meeting-table th:nth-child(5) { width: var(--meeting-actions-width); }
 .content .meeting-table :is(.meeting-date, .meeting-actions) { white-space: nowrap; }
 .meeting-table .meeting-date { font-variant-numeric: tabular-nums; }
+.meeting-action-comment { --meeting-action-bg: var(--ui-ok-bg); --meeting-action-fg: var(--ui-ok-fg); }
+.meeting-action-edit { --meeting-action-bg: var(--ui-warn-bg); --meeting-action-fg: var(--ui-warn-fg); }
+.meeting-action-delete { --meeting-action-bg: var(--ui-bad-bg); --meeting-action-fg: var(--ui-bad-fg); }
 .content .meeting-table .meeting-actions > button {
   display: inline-grid;
   place-items: center;
@@ -30,6 +33,12 @@
   padding: 0;
   vertical-align: middle;
   white-space: nowrap;
+  background: var(--meeting-action-bg);
+  color: var(--meeting-action-fg);
+  border-color: color-mix(in srgb, var(--meeting-action-fg) 70%, var(--meeting-action-bg));
+}
+.content .meeting-table .meeting-actions > button:hover:not(:disabled) {
+  border-color: var(--meeting-action-fg);
 }
 .meeting-table .meeting-actions > button + button { margin-inline-start: 2px; }
 .meeting-table > tbody:not(:last-child) > tr:last-child > td { border-bottom: 1px solid var(--line); }

@@ -80,6 +80,27 @@ describe('이전 Update 카드의 기준 행', () => {
     expect(within(bar).getByText('계약서 초안 검토')).toBeVisible()
   })
 
+  it('registers against the selected Open Next Action even when it is not the server basis', async () => {
+    const view = await openPage()
+    const selected = await gateway.actions.create(view.code, { ...NEW_ACTION, progress: '별도 미팅', nextAction: '자료 전달', dueDate: '2026-12-01', actedOn: '2026-11-05' })
+    const { dialog, form } = await openForm(view)
+    const picker = within(dialog).getByRole('combobox', { name: '이전 Open Next Action' })
+    await view.user.click(within(dialog).getByRole('button', { name: FILL }))
+    expect(within(dialog).getByRole('checkbox', { name: CHECKBOX })).toBeChecked()
+
+    await view.user.selectOptions(picker, within(picker).getByRole('option', { name: /자료 전달.*2026-12-01/ }))
+    expect(within(dialog).queryByRole('checkbox', { name: CHECKBOX })).not.toBeInTheDocument()
+    await view.user.click(within(dialog).getByRole('button', { name: FILL }))
+    expect(within(form).getByLabelText('진행사항')).toHaveValue('자료 전달')
+    await view.user.type(within(form).getByLabelText('유형'), '미팅')
+    await view.user.click(within(form).getByRole('button', { name: '등록' }))
+
+    await screen.findByText('Action이 등록되었습니다. 이전 Next Action을 종료(수행)로 바꿨습니다.')
+    const actions = await gateway.actions.list(view.code, {})
+    expect(actions.find((action) => action.id === selected.id)?.nextActionStatus).toBe('done')
+    expect(actions.find((action) => action.nextAction === '계약서 초안 검토')?.nextActionStatus).toBe('open')
+  })
+
   // 카드는 화면 시계나 목록의 최근 행이 아니라 상세 nextAction.actionId의 행을 따른다.
   // 테스트 코드: AC-152
   it('follows nextAction.actionId of the detail instead of the most recent row of the list', async () => {

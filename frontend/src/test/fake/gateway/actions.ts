@@ -132,20 +132,14 @@ function validateRanges(q: ActionQuery): void {
   if (q.keyword?.includes(NUL)) throw validation('검색어에는 NUL 문자를 쓸 수 없습니다')
 }
 
-/** 서버 기준 행(RK-R1): 지난 Open Next Action 우선, 없으면 Next Action이 있는 가장 최근 행. 오늘은 Fake 시계의 업무 날짜. */
-function basisOf(ctx: MockContext, dealCode: string): ActionRecord | null {
-  return nextActionBasisOf(ctx.store.data, dealCode, ctx.clock.today())
-}
-
-/** 새 Action 저장과 함께 닫을 이전 Next Action을 확인한다(기준 행이 아니면 409, 권한 없으면 403). 이미 종료면 null(건너뜀). */
 function planClosePrevious(ctx: MockContext, dealCode: string, previousId: number, user: UserRecord, actedDay: string): ActionRecord | null {
-  const basis = basisOf(ctx, dealCode)
-  if (basis === null || basis.id !== previousId) throw conflict(PREVIOUS_NEXT_ACTION_CHANGED)
-  if (!canEditAction(viewerOf(user), basis.actorId)) throw forbidden(STATUS_FORBIDDEN)
-  // 서버 AC-R36: 수행일이 기준 행 수행일(서버 업무 날짜)보다 앞서면 422. 이미 종료여도 판정한다.
-  const basisDay = basis.actedOn
-  if (actedDay < basisDay) throw validation(`이전 Next Action의 수행일(${basisDay})보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다.`)
-  return basis.nextActionStatus === 'open' ? basis : null
+  const previous = ctx.store.data.actions.find((action) => action.id === previousId && action.dealCode === dealCode)
+  if (!previous?.nextActionStatus) throw conflict(PREVIOUS_NEXT_ACTION_CHANGED)
+  const open = previous.nextActionStatus === 'open'
+  if (!open && nextActionBasisOf(ctx.store.data, dealCode, ctx.clock.today())?.id !== previousId) throw conflict(PREVIOUS_NEXT_ACTION_CHANGED)
+  if (!canEditAction(viewerOf(user), previous.actorId)) throw forbidden(STATUS_FORBIDDEN)
+  if (actedDay < previous.actedOn) throw validation(`이전 Next Action의 수행일(${previous.actedOn})보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다.`)
+  return open ? previous : null
 }
 
 function findAction(ctx: MockContext, id: number): ActionRecord {

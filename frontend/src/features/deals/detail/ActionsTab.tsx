@@ -57,6 +57,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   const items = useLatest(list.data) ?? []
   // 기준 행은 서버가 정한 `deal.nextAction.actionId`의 행이다(화면에서 다시 계산하지 않는다).
   const basis = deal.nextAction === null ? null : (all.data?.find((a) => a.id === deal.nextAction?.actionId) ?? null)
+  const openActions = creating ? (all.data ?? []).filter((action) => action.nextActionStatus === 'open') : []
   const filtered = Object.keys(query).length > 0
   const shown = opened === null ? null : (all.data?.find((a) => a.id === opened.id) ?? opened)
 
@@ -112,7 +113,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   return (
     <div className="dd-page">
       {creating && (
-        <ActionForm deal={deal} previous={basis} onDone={done} onCancel={() => setCreating(false)} />
+        <ActionForm deal={deal} basis={basis} openActions={openActions} onDone={done} onCancel={() => setCreating(false)} />
       )}
       <ActionSearchBar onSearch={setQuery} onCreate={canWrite ? () => setCreating(true) : undefined} />
       {shown === null && <ErrorBanner error={error} format={messageOf} />}

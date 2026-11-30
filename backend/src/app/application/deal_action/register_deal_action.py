@@ -14,8 +14,9 @@ from app.domain.deal.errors import DealNotFoundError
 from app.domain.deal.sync import SyncState, finalize_sequence
 from app.domain.deal_action.acted_on import ensure_not_before_basis, resolve_acted_on
 from app.domain.deal_action.entities import DealAction
-from app.domain.deal_action.errors import PREVIOUS_NEXT_ACTION_CHANGED
+from app.domain.deal_action.errors import PREVIOUS_NEXT_ACTION_CHANGED, DealActionNotFoundError
 from app.domain.deal_action.history import action_created_draft, next_action_status_draft
+from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.deal_comment.values import optional_comment
 
 if TYPE_CHECKING:
@@ -29,13 +30,14 @@ if TYPE_CHECKING:
     from app.application.ports.unit_of_work import UnitOfWork, UnitOfWorkFactory
     from app.domain.deal.entities import Deal
     from app.domain.deal.history import HistoryDraft
+    from app.domain.deal_action.value_objects import DealActionId
 
 
 @dataclass(frozen=True)
 class _CloseRequest:
     """이전 Next Action을 닫는 데 필요한 값 묶음."""
 
-    basis_id: int | None
+    action_id: DealActionId | None
     actor: Actor
     now: datetime
     acted_on: date
@@ -106,19 +108,28 @@ class RegisterDealAction:
         deal_code: DealCode,
         close: _CloseRequest,
     ) -> list[HistoryDraft]:
-        """기준 행이면 종료(수행)로 닫고 이력 초안을 돌려준다. 이미 종료면 건너뛴다(빈 목록)."""
-        if close.basis_id is None:
+        if close.action_id is None:
             return []
-        basis = await uow.deal_actions.next_action_basis(deal_code, today=business_date(close.now))
-        if basis is None or basis.id != close.basis_id:
+        try:
+            previous = await uow.deal_actions.get(close.action_id)
+        except DealActionNotFoundError:
+            raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED) from None
+        state = previous.next_action_state
+        if previous.deal_code != deal_code or state is None:
             raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED)
-        basis.ensure_status_changeable_by(close.actor.user_id, close.actor.role)
-        ensure_not_before_basis(close.acted_on, basis.acted_on)
-        change = basis.close_as_done_for_next_update(close.now)
+        if state.status is not NextActionStatus.OPEN:
+            basis = await uow.deal_actions.next_action_basis(
+                deal_code, today=business_date(close.now)
+            )
+            if basis is None or basis.id != previous.id:
+                raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED)
+        previous.ensure_status_changeable_by(close.actor.user_id, close.actor.role)
+        ensure_not_before_basis(close.acted_on, previous.acted_on)
+        change = previous.close_as_done_for_next_update(close.now)
         if change is None:
             return []
-        await uow.deal_actions.update(basis)
-        return [next_action_status_draft(basis.content, change)]
+        await uow.deal_actions.update(previous)
+        return [next_action_status_draft(previous.content, change)]
 
     async def _change_deal(
         self,

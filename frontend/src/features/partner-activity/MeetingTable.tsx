@@ -47,13 +47,13 @@ export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdi
               <td>{userLabel(meeting.author)}</td>
               {manage && (
                 <td className="meeting-actions">
-                  <button type="button" onClick={() => onComment(meeting)}>댓글</button>
+                  <button type="button" className="meeting-action-comment" onClick={() => onComment(meeting)}>댓글</button>
                   {canEdit(meeting) && (
                     <>
-                      <button type="button" onClick={() => onEdit(meeting)}>
+                      <button type="button" className="meeting-action-edit" onClick={() => onEdit(meeting)}>
                         수정
                       </button>
-                      <button type="button" onClick={() => onDelete(meeting)}>
+                      <button type="button" className="meeting-action-delete" onClick={() => onDelete(meeting)}>
                         삭제
                       </button>
                     </>
