@@ -998,6 +998,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partner-meetings/{meeting_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write Meeting Comment */
+        post: operations["write_meeting_comment_api_v1_partner_meetings__meeting_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Meeting Comment */
+        delete: operations["delete_meeting_comment_api_v1_partner_meetings__meeting_id__comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reports": {
         parameters: {
             query?: never;
@@ -1927,10 +1961,10 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** CountedPage[PartnerMeetingResponse] */
-        CountedPage_PartnerMeetingResponse_: {
+        /** CountedPage[PartnerMeetingListItem] */
+        CountedPage_PartnerMeetingListItem_: {
             /** Items */
-            items: components["schemas"]["PartnerMeetingResponse"][];
+            items: components["schemas"]["PartnerMeetingListItem"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -2853,6 +2887,24 @@ export interface components {
             /** Items */
             items: components["schemas"]["PartnerMeetingResponse"][];
         };
+        /** MeetingCommentRequest */
+        MeetingCommentRequest: {
+            /** Content */
+            content: string;
+        };
+        /** MeetingCommentResponse */
+        MeetingCommentResponse: {
+            author: components["schemas"]["UserRef"];
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+        };
         /** MeetingItemRequest */
         MeetingItemRequest: {
             /** Content */
@@ -2943,10 +2995,7 @@ export interface components {
          * @enum {string}
          */
         NextActionStatusFilter: "open" | "done" | "not_done" | "closed";
-        /**
-         * NextActionStatusRequest
-         * @description Next Action 상태 변경. comment는 종료할 때 그 Action에 남길 Comment(open과는 함께 불가).
-         */
+        /** NextActionStatusRequest */
         NextActionStatusRequest: {
             /**
              * Comment
@@ -3020,6 +3069,33 @@ export interface components {
             linked_at: string;
             /** Unlinked At */
             unlinked_at: string | null;
+        };
+        /** PartnerMeetingListItem */
+        PartnerMeetingListItem: {
+            author: components["schemas"]["UserRef"];
+            /** Comments */
+            comments: components["schemas"]["MeetingCommentResponse"][];
+            /** Content */
+            content: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Id */
+            id: number;
+            /**
+             * Meeting Date
+             * Format: date
+             */
+            meeting_date: string;
+            /** Partner Company */
+            partner_company: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** PartnerMeetingResponse */
         PartnerMeetingResponse: {
@@ -8272,7 +8348,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CountedPage_PartnerMeetingResponse_"];
+                    "application/json": components["schemas"]["CountedPage_PartnerMeetingListItem_"];
                 };
             };
             /** @description problem+json */
@@ -8414,6 +8490,125 @@ export interface operations {
             header?: never;
             path: {
                 meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description problem+json */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    write_meeting_comment_api_v1_partner_meetings__meeting_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeetingCommentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingCommentResponse"];
+                };
+            };
+            /** @description problem+json */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    delete_meeting_comment_api_v1_partner_meetings__meeting_id__comments__comment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+                comment_id: number;
             };
             cookie?: never;
         };

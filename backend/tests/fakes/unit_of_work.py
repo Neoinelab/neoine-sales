@@ -23,6 +23,7 @@ from tests.fakes.forecast_snapshots import FakeForecastSnapshotRepository
 from tests.fakes.id_allocator import FakeIdAllocator
 from tests.fakes.license_contract_attachments import FakeLicenseContractAttachmentRepository
 from tests.fakes.license_contracts import FakeLicenseContractRepository
+from tests.fakes.meeting_comments import FakeMeetingCommentRepository
 from tests.fakes.partner_meetings import FakePartnerMeetingRepository
 from tests.fakes.report_repository import FakeReportRepository
 from tests.fakes.report_runner import FakeReportQueryRunner
@@ -71,7 +72,8 @@ class FakeUnitOfWork:
         self.dashboard = FakeDashboardTallyRepository(self.deals)  # Dashboard 집계(읽기 전용)
         self.reports = FakeReportQueryRunner()  # Reports 조회(기록·고정 응답만 하는 Fake)
         self.saved_reports = FakeReportRepository()  # 저장 리포트
-        self.partner_meetings = FakePartnerMeetingRepository()  # 파트너 Activity 미팅 기록
+        self.meeting_comments = FakeMeetingCommentRepository()
+        self.partner_meetings = FakePartnerMeetingRepository(self.meeting_comments)
         self.license_contracts = FakeLicenseContractRepository()  # 라이선스 계약(Deal 1:N)
         self.license_contract_attachments = FakeLicenseContractAttachmentRepository()
         self.deals.wire(
@@ -211,6 +213,7 @@ class FakeUnitOfWork:
             self.forecast_snapshots,
             self.saved_reports,
             self.partner_meetings,
+            self.meeting_comments,
             self.license_contracts,
             self.license_contract_attachments,
         )

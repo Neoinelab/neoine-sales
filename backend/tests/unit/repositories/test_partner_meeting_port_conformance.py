@@ -13,6 +13,7 @@ from app.container import Container
 from app.infra.db.partner_meeting_repository import SqlPartnerMeetingRepository
 from app.infra.db.unit_of_work import SqlUnitOfWork
 from app.web.use_case_provider import UseCaseProvider
+from tests.fakes.meeting_comments import FakeMeetingCommentRepository
 from tests.fakes.partner_meetings import FakePartnerMeetingRepository
 from tests.fakes.unit_of_work import FakeUnitOfWork
 from tests.fakes.use_cases import FakeUseCases
@@ -30,7 +31,7 @@ def test_meeting_repositories_satisfy_the_port() -> None:
     """Fake와 SQL 구현이 Port의 비동기 메서드를 모두 갖는다."""
     # given: 접속하지 않는 엔진 위의 Fake와 SQL 구현
     engine = create_async_engine("postgresql+asyncpg://user:pw@localhost/none")  # 접속하지 않는다
-    fake: PartnerMeetingRepository = FakePartnerMeetingRepository()
+    fake: PartnerMeetingRepository = FakePartnerMeetingRepository(FakeMeetingCommentRepository())
     sql: PartnerMeetingRepository = SqlPartnerMeetingRepository(AsyncSession(engine))
     # when·then: Port의 각 메서드가 두 구현에서 코루틴 함수다
     assert fake is not None

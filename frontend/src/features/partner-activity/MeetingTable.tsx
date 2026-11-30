@@ -1,6 +1,7 @@
 import { userLabel } from '../../shared/model/period'
-import type { PartnerMeeting, PartnerMeetingSort, SortOrder } from '../../shared/model/types'
+import type { MeetingComment, PartnerMeeting, PartnerMeetingListItem, PartnerMeetingSort, SortOrder } from '../../shared/model/types'
 import { SortableHeader } from '../../shared/ui/SortableHeader'
+import { MeetingComments } from './MeetingComments'
 
 const COLUMNS: readonly { label: string; sort: PartnerMeetingSort }[] = [
   { label: '파트너', sort: 'partner' },
@@ -10,7 +11,7 @@ const COLUMNS: readonly { label: string; sort: PartnerMeetingSort }[] = [
 ]
 
 interface MeetingTableProps {
-  rows: readonly PartnerMeeting[]
+  rows: readonly PartnerMeetingListItem[]
   sort: PartnerMeetingSort
   order: SortOrder
   onSort: (column: PartnerMeetingSort) => void
@@ -19,9 +20,11 @@ interface MeetingTableProps {
   canEdit: (meeting: PartnerMeeting) => boolean
   onEdit: (meeting: PartnerMeeting) => void
   onDelete: (meeting: PartnerMeeting) => void
+  readonly canDeleteComment: (comment: MeetingComment) => boolean
+  readonly onComment: (meeting: PartnerMeeting) => void
 }
 
-export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdit, onDelete }: MeetingTableProps) {
+export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdit, onDelete, canDeleteComment, onComment }: MeetingTableProps) {
   return (
     <div className="table-scroll meeting-table-scroll">
       <table className="meeting-table" aria-label="파트너 미팅 기록">
@@ -38,10 +41,16 @@ export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdi
             <tr key={meeting.id}>
               <td>{meeting.partnerCompany}</td>
               <td className="meeting-date">{meeting.meetingDate}</td>
-              <td className="meeting-content">{meeting.content}</td>
+              <td>
+                <div className="meeting-content">{meeting.content}</div>
+                {meeting.comments.length > 0 && (
+                  <MeetingComments meetingId={meeting.id} comments={meeting.comments} canDelete={canDeleteComment} />
+                )}
+              </td>
               <td>{userLabel(meeting.author)}</td>
               {manage && (
                 <td className="meeting-actions">
+                  <button type="button" onClick={() => onComment(meeting)}>댓글</button>
                   {canEdit(meeting) && (
                     <>
                       <button type="button" onClick={() => onEdit(meeting)}>

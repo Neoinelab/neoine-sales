@@ -63,8 +63,10 @@ import type {
   DealAction,
   DealComment,
   DealDeletionImpact,
+  MeetingComment,
   PartnerMeeting,
   PartnerMeetingInput,
+  PartnerMeetingListItem,
   PartnerMeetingQuery,
   DealDetail,
   DealInput,
@@ -380,10 +382,12 @@ export interface DashboardGateway {
 
 /** 파트너 Activity(미팅 기록). 읽기는 모든 역할, 입력·수정·삭제는 sales·admin(수정·삭제는 작성자 본인 또는 admin). */
 export interface PartnerMeetingsGateway {
-  list(query: PartnerMeetingQuery, offset: number, limit: number): Promise<Page<PartnerMeeting>>
+  list(query: PartnerMeetingQuery, offset: number, limit: number): Promise<Page<PartnerMeetingListItem>>
   /** 원자적 일괄 등록(1~50건). 위반은 422 `problem.itemErrors`(위치 + 문구). */
   create(items: PartnerMeetingInput[]): Promise<PartnerMeeting[]>
   update(id: number, input: PartnerMeetingInput): Promise<PartnerMeeting>
+  addComment(meetingId: number, content: string): Promise<MeetingComment>
+  removeComment(meetingId: number, commentId: number): Promise<void>
   remove(id: number): Promise<void>
 }
 

@@ -125,6 +125,14 @@ export interface PartnerMeetingRecord {
   authorId: number
   createdAt: string
   updatedAt: string
+  comments?: PartnerMeetingCommentRecord[]
+}
+
+export interface PartnerMeetingCommentRecord {
+  readonly id: number
+  readonly authorId: number
+  readonly content: string
+  readonly createdAt: string
 }
 
 /**

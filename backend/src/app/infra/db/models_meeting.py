@@ -1,11 +1,11 @@
 """파트너 미팅 기록 ORM 모델. models.py 끝에서 import해 등록한다."""
 
-from datetime import date
+from datetime import date, datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, Date, ForeignKey, Index, String, Text
+from sqlalchemy import BigInteger, CheckConstraint, Date, DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.infra.db.base import Base
+from app.infra.db.base import Base, identity_key
 from app.infra.db.models import AuditColumns
 
 
@@ -26,4 +26,22 @@ class PartnerMeetingRow(AuditColumns, Base):
         CheckConstraint(r"content ~ '\S'", name="content_not_blank"),
         Index("ix_partner_meetings_meeting_date_id", "meeting_date", "id"),
         Index("ix_partner_meetings_created_by_user_id", "created_by_user_id"),
+    )
+
+
+class MeetingCommentRow(Base):
+    __tablename__ = "partner_meeting_comments"
+
+    id: Mapped[int] = mapped_column(BigInteger, identity_key(), primary_key=True)
+    meeting_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("partner_meetings.id", ondelete="CASCADE")
+    )
+    author_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("users.id", ondelete="RESTRICT"))
+    content: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        CheckConstraint(r"content ~ '\S'", name="content_not_blank"),
+        Index("ix_partner_meeting_comments_meeting_order", "meeting_id", "created_at", "id"),
+        Index("ix_partner_meeting_comments_author_id", "author_id"),
     )

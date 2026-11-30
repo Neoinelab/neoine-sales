@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { gateway } from '../gateway'
 import { ApiError } from '../shared/api/problem'
-import type { Page, PartnerMeeting, PartnerMeetingInput, PartnerMeetingQuery } from '../shared/model/types'
+import type { MeetingComment, Page, PartnerMeeting, PartnerMeetingInput, PartnerMeetingListItem, PartnerMeetingQuery } from '../shared/model/types'
 import { keys } from './queryKeys'
 import { NO_RETRY, type Mutation } from './result'
 
@@ -13,7 +13,7 @@ export function itemErrorsOf(error: unknown): readonly { location: readonly (str
 }
 
 /** 서버 `total`을 기준으로 다음 페이지가 있는지 본다. */
-function nextOffset(last: Page<PartnerMeeting>): number | undefined {
+function nextOffset(last: Page<PartnerMeetingListItem>): number | undefined {
   const next = last.offset + last.items.length
   return last.items.length > 0 && next < last.total ? next : undefined
 }
@@ -23,7 +23,7 @@ function nextOffset(last: Page<PartnerMeeting>): number | undefined {
  * 다른 사용자의 등록으로 쪽 경계가 밀려 겹친 행은 id로 한 번만 보인다.
  */
 export function usePartnerMeetings(query: PartnerMeetingQuery) {
-  const result = useInfiniteQuery<Page<PartnerMeeting>, ApiError>({
+  const result = useInfiniteQuery<Page<PartnerMeetingListItem>, ApiError>({
     queryKey: keys.partnerMeetingList(query),
     queryFn: ({ pageParam }) => gateway.partnerMeetings.list(query, pageParam as number, MEETING_PAGE_SIZE),
     initialPageParam: 0,
@@ -32,7 +32,7 @@ export function usePartnerMeetings(query: PartnerMeetingQuery) {
   })
   const pages = result.data?.pages ?? []
   const seen = new Set<number>()
-  const items: PartnerMeeting[] = []
+  const items: PartnerMeetingListItem[] = []
   for (const page of pages) {
     for (const item of page.items) {
       if (seen.has(item.id)) continue
@@ -74,5 +74,21 @@ export function useRemoveMeeting(): Mutation<number> {
   return useMutation<void, ApiError, number>({
     mutationFn: (id) => gateway.partnerMeetings.remove(id),
     onSuccess: () => refresh(),
+  })
+}
+
+export function useAddMeetingComment(meetingId: number): Mutation<string, MeetingComment> {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (content) => gateway.partnerMeetings.addComment(meetingId, content),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.partnerMeetingLists }),
+  })
+}
+
+export function useRemoveMeetingComment(meetingId: number): Mutation<number> {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (commentId) => gateway.partnerMeetings.removeComment(meetingId, commentId),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.partnerMeetingLists }),
   })
 }

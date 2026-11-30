@@ -36,7 +36,9 @@ describe('partner meetings over HTTP: list', () => {
   // 테스트 코드: PA-089
   it('목록은 GET /partner-meetings에 쪽과 정렬을 snake_case로 보내고 응답을 화면 모양으로 바꾼다', async () => {
     // given: 서버가 기록 한 건과 건수를 돌려준다
-    const { calls } = stubFetch(json({ items: [meeting()], total: 12, offset: 0, limit: 10 }))
+    const row = meeting()
+    const comment = { id: 17, author: row.author, content: '견적 확인 완료', created_at: row.created_at }
+    const { calls } = stubFetch(json({ items: [{ ...row, comments: [comment] }], total: 12, offset: 0, limit: 10 }))
 
     // when: 기본 정렬로 첫 쪽을 읽는다
     const page = await createPartnerMeetingsHttp().list({ sort: 'meetingDate', order: 'desc' }, 0, 10)
@@ -45,7 +47,10 @@ describe('partner meetings over HTTP: list', () => {
     expect(calls[0]).toMatchObject({ method: 'GET' })
     expect(calls[0]?.path.startsWith(URL_BASE + '?')).toBe(true)
     expect(Object.fromEntries(paramsOf(calls[0]?.path ?? ''))).toEqual({ sort: 'meeting_date', order: 'desc', offset: '0', limit: '10' })
-    expect(page).toEqual({ items: [mapped], total: 12, offset: 0, limit: 10 })
+    expect(page).toEqual({
+      items: [{ ...mapped, comments: [{ id: 17, author: mapped.author, content: '견적 확인 완료', createdAt: mapped.createdAt }] }],
+      total: 12, offset: 0, limit: 10,
+    })
   })
 
   // 값이 있는 조건만 정해진 파라미터 이름으로 보낸다.

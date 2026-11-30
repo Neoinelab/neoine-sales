@@ -1,7 +1,7 @@
 import { api } from '../../shared/api/client'
 import { ApiError } from '../../shared/api/problem'
 import type { PartnerMeetingsGateway } from '../types'
-import { toMeetingBody, toPartnerMeeting, toWireSort } from './mappers/partnerMeeting'
+import { toMeetingBody, toMeetingComment, toPartnerMeeting, toPartnerMeetingListItem, toWireSort } from './mappers/partnerMeeting'
 import { malformedResponse, networkError, toApiError } from './request'
 
 interface Located {
@@ -71,7 +71,7 @@ export function createPartnerMeetingsHttp(): PartnerMeetingsGateway {
         limit,
       }
       const page = await sendData(api.GET('/api/v1/partner-meetings', { params: { query: params } }))
-      return { items: page.items.map(toPartnerMeeting), total: page.total, offset: page.offset, limit: page.limit }
+      return { items: page.items.map(toPartnerMeetingListItem), total: page.total, offset: page.offset, limit: page.limit }
     },
     create: async (items) => {
       const result = await sendData(api.POST('/api/v1/partner-meetings', { body: { items: items.map(toMeetingBody) } }))
@@ -83,6 +83,15 @@ export function createPartnerMeetingsHttp(): PartnerMeetingsGateway {
       ),
     remove: async (id) => {
       await send(api.DELETE('/api/v1/partner-meetings/{meeting_id}', { params: { path: { meeting_id: id } } }))
+    },
+    addComment: async (meetingId, content) => toMeetingComment(await sendData(api.POST(
+      '/api/v1/partner-meetings/{meeting_id}/comments',
+      { params: { path: { meeting_id: meetingId } }, body: { content } },
+    ))),
+    removeComment: async (meetingId, commentId) => {
+      await send(api.DELETE('/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}', {
+        params: { path: { meeting_id: meetingId, comment_id: commentId } },
+      }))
     },
   }
 }

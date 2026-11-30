@@ -1,0 +1,48 @@
+import { useState } from 'react'
+import { useRemoveMeetingComment } from '../../data/partnerMeetings'
+import { formatDate } from '../../shared/format'
+import { userLabel } from '../../shared/model/period'
+import type { MeetingComment } from '../../shared/model/types'
+import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
+import { ErrorBanner } from '../../shared/ui/ErrorBanner'
+
+interface MeetingCommentsProps {
+  readonly meetingId: number
+  readonly comments: readonly MeetingComment[]
+  readonly canDelete: (comment: MeetingComment) => boolean
+}
+
+export function MeetingComments({ meetingId, comments, canDelete }: MeetingCommentsProps) {
+  const [deleting, setDeleting] = useState<MeetingComment | null>(null)
+  const remove = useRemoveMeetingComment(meetingId)
+
+  function close() {
+    remove.reset()
+    setDeleting(null)
+  }
+
+  return (
+    <>
+      <ul className="meeting-comments" aria-label="미팅 댓글">
+        {comments.map((comment) => (
+          <li key={comment.id}>
+            <div className="meeting-comment-heading">
+              <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>)</strong>
+              {canDelete(comment) && <button type="button" aria-label="댓글 삭제" onClick={() => setDeleting(comment)}>삭제</button>}
+            </div>
+            <p className="meeting-comment-body">{comment.content}</p>
+          </li>
+        ))}
+      </ul>
+      {deleting && (
+        <ConfirmDialog
+          title="댓글 삭제" message="이 댓글을 삭제할까요?" confirmLabel="삭제" danger busy={remove.isPending}
+          onConfirm={() => remove.mutate(deleting.id, { onSuccess: close })}
+          onCancel={() => { if (!remove.isPending) close() }}
+        >
+          <ErrorBanner error={remove.error} />
+        </ConfirmDialog>
+      )}
+    </>
+  )
+}

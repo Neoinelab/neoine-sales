@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     )
     from app.application.ports.license_contract_repository import LicenseContractRepository
     from app.application.ports.login_failure_repository import LoginFailureRepository
+    from app.application.ports.meeting_comment_repository import MeetingCommentRepository
     from app.application.ports.partner_meeting_repository import PartnerMeetingRepository
     from app.application.ports.report_query_runner import ReportQueryRunner
     from app.application.ports.report_repository import ReportRepository
@@ -116,6 +117,9 @@ class UnitOfWork(Protocol):
 
     @property
     def partner_meetings(self) -> PartnerMeetingRepository: ...
+
+    @property
+    def meeting_comments(self) -> MeetingCommentRepository: ...
 
     @property
     def license_contracts(self) -> LicenseContractRepository: ...

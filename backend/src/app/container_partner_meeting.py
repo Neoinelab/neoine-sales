@@ -2,6 +2,7 @@
 
 from typing import TYPE_CHECKING
 
+from app.application.partner_meeting.comments import MeetingComments
 from app.application.partner_meeting.delete_partner_meeting import DeletePartnerMeeting
 from app.application.partner_meeting.list_partner_meetings import ListPartnerMeetings
 from app.application.partner_meeting.register_partner_meetings import RegisterPartnerMeetings
@@ -27,3 +28,6 @@ class PartnerMeetingUseCases:
 
     def list_partner_meetings(self) -> ListPartnerMeetings:
         return ListPartnerMeetings(self._uow)
+
+    def meeting_comments(self) -> MeetingComments:
+        return MeetingComments(self._uow, self._clock)

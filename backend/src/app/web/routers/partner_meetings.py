@@ -3,20 +3,24 @@
 읽기는 모든 역할, 쓰기는 WRITE 권한이다. 수정·삭제의 본인·admin 판정은 도메인이 한다.
 """
 
+from collections import defaultdict
 from typing import Annotated, Any
 
 from fastapi import Query, Response, status
 
 from app.application.deal.inputs import Actor
+from app.domain.partner_meeting.comments import MeetingCommentId
 from app.domain.partner_meeting.values import PartnerMeetingId
 from app.web.dependencies import Provider
 from app.web.permissions import BusinessRouter
 from app.web.routers.responses import PROBLEM, READ_ERRORS
 from app.web.schemas.ids import PathId
+from app.web.schemas.meeting_comment import MeetingCommentRequest, MeetingCommentResponse
 from app.web.schemas.partner_meeting import (
     MeetingBatchRequest,
     MeetingBatchResponse,
     MeetingItemRequest,
+    PartnerMeetingListItem,
     PartnerMeetingPage,
     PartnerMeetingResponse,
     PartnerMeetingSearchParams,
@@ -41,9 +45,20 @@ async def list_partner_meetings(
     params: Annotated[PartnerMeetingSearchParams, Query()], provider: Provider
 ) -> PartnerMeetingPage:
     page = await provider.list_partner_meetings().execute(params.to_query())
-    refs = await resolve_refs(provider, [m.author_user_id for m in page.items])
+    refs = await resolve_refs(
+        provider, [m.author_user_id for m in page.items] + [c.author_id for c in page.comments]
+    )
+    comments: dict[PartnerMeetingId, list[MeetingCommentResponse]] = defaultdict(list)
+    for comment in page.comments:
+        comments[comment.meeting_id].append(MeetingCommentResponse.from_record(comment, refs))
     return PartnerMeetingPage(
-        items=meeting_responses(page.items, refs),
+        items=[
+            PartnerMeetingListItem(
+                **PartnerMeetingResponse.from_record(meeting, refs).model_dump(),
+                comments=comments[meeting.id],
+            )
+            for meeting in page.items
+        ],
         total=page.total,
         offset=page.offset,
         limit=page.limit,
@@ -75,3 +90,33 @@ async def update_partner_meeting(
 )
 async def delete_partner_meeting(meeting_id: PathId, user: CurrentUser, provider: Provider) -> None:
     await provider.delete_partner_meeting().execute(PartnerMeetingId(meeting_id), _actor(user))
+
+
+@router.post(
+    "/{meeting_id}/comments",
+    status_code=CREATED,
+    response_model=MeetingCommentResponse,
+    responses=CHANGE_ERRORS,
+)
+async def write_meeting_comment(
+    meeting_id: PathId, body: MeetingCommentRequest, user: CurrentUser, provider: Provider
+) -> MeetingCommentResponse:
+    comment = await provider.meeting_comments().write(
+        PartnerMeetingId(meeting_id), body.content, _actor(user)
+    )
+    refs = await resolve_refs(provider, [comment.author_id])
+    return MeetingCommentResponse.from_record(comment, refs)
+
+
+@router.delete(
+    "/{meeting_id}/comments/{comment_id}",
+    status_code=NO_CONTENT,
+    response_class=Response,
+    responses=READ_ERRORS,
+)
+async def delete_meeting_comment(
+    meeting_id: PathId, comment_id: PathId, user: CurrentUser, provider: Provider
+) -> None:
+    await provider.meeting_comments().delete(
+        PartnerMeetingId(meeting_id), MeetingCommentId(comment_id), _actor(user)
+    )

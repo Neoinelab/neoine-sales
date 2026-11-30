@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { usePermissions } from '../../data/auth'
 import { usePartnerMeetings } from '../../data/partnerMeetings'
-import { canEditMeeting } from '../../shared/model/permissions'
+import { canDeleteComment, canEditMeeting } from '../../shared/model/permissions'
 import type { PartnerMeeting } from '../../shared/model/types'
 import { ErrorBanner } from '../../shared/ui/ErrorBanner'
 import { Notice } from '../../shared/ui/Notice'
 import { useInfiniteScroll } from '../../shared/ui/useInfiniteScroll'
 import { MeetingDeleteDialog } from './MeetingDeleteDialog'
+import { MeetingCommentDialog } from './MeetingCommentDialog'
 import { MeetingEditDialog } from './MeetingEditDialog'
 import { MeetingEntryDialog } from './MeetingEntryDialog'
 import { MeetingFilterBar } from './MeetingFilterBar'
@@ -22,6 +23,7 @@ export function PartnerActivityPage() {
   const [entering, setEntering] = useState(false)
   const [editing, setEditing] = useState<PartnerMeeting | null>(null)
   const [deleting, setDeleting] = useState<PartnerMeeting | null>(null)
+  const [commenting, setCommenting] = useState<PartnerMeeting | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const { fetchNextPage } = meetings
   const sentinelRef = useInfiniteScroll({
@@ -62,6 +64,8 @@ export function PartnerActivityPage() {
         canEdit={(meeting) => viewer !== null && canEditMeeting(viewer, meeting.author.id)}
         onEdit={setEditing}
         onDelete={setDeleting}
+        onComment={setCommenting}
+        canDeleteComment={(comment) => viewer !== null && canDeleteComment(viewer, comment.author.id)}
       />
 
       {meetings.isPending && <p className="hint">불러오는 중…</p>}
@@ -86,6 +90,7 @@ export function PartnerActivityPage() {
       )}
       {editing && <MeetingEditDialog meeting={editing} onClose={() => setEditing(null)} />}
       {deleting && <MeetingDeleteDialog meeting={deleting} onClose={() => setDeleting(null)} />}
+      {commenting && <MeetingCommentDialog meetingId={commenting.id} onClose={() => setCommenting(null)} />}
     </div>
   )
 }

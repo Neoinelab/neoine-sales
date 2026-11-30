@@ -17,4 +17,9 @@ class ListPartnerMeetings:
         async with self._uow_factory() as uow:
             items = await uow.partner_meetings.search(query)
             total = await uow.partner_meetings.count(query)
-        return PartnerMeetingPage(items=items, total=total, offset=query.offset, limit=query.limit)
+            comments = await uow.meeting_comments.list_in_creation_order(
+                [item.id for item in items]
+            )
+        return PartnerMeetingPage(
+            items=items, total=total, offset=query.offset, limit=query.limit, comments=comments
+        )

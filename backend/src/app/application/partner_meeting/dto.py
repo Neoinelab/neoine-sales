@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from app.domain.partner_meeting.comments import MeetingComment
     from app.domain.partner_meeting.entities import PartnerMeeting
 
 
@@ -13,3 +14,4 @@ class PartnerMeetingPage:
     total: int
     offset: int
     limit: int
+    comments: Sequence[MeetingComment] = ()

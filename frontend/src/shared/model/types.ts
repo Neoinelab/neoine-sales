@@ -403,6 +403,13 @@ export interface AlertSettings {
 
 export type PartnerMeetingSort = 'meetingDate' | 'partner' | 'content' | 'author'
 
+export interface MeetingComment {
+  readonly id: number
+  readonly author: UserRef
+  readonly content: string
+  readonly createdAt: string
+}
+
 /** 파트너 미팅 기록 한 건. */
 export interface PartnerMeeting {
   id: number
@@ -413,6 +420,10 @@ export interface PartnerMeeting {
   author: UserRef
   createdAt: string
   updatedAt: string
+}
+
+export interface PartnerMeetingListItem extends PartnerMeeting {
+  readonly comments: readonly MeetingComment[]
 }
 
 export interface PartnerMeetingQuery {

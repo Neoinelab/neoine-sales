@@ -29,6 +29,7 @@ if TYPE_CHECKING:
     from app.application.ports.partner_meeting_repository import PartnerMeetingQuery
     from app.domain.partner_meeting.entities import PartnerMeeting
     from app.domain.partner_meeting.values import PartnerMeetingId
+    from tests.fakes.meeting_comments import FakeMeetingCommentRepository
 
 
 def _errors() -> ModuleType:
@@ -42,8 +43,9 @@ def _not_found(meeting_id: Any) -> Any:  # noqa: ANN401 - NotFoundError 하위 �
 
 
 class FakePartnerMeetingRepository(InMemoryStore["PartnerMeeting"]):
-    def __init__(self) -> None:
+    def __init__(self, comments: FakeMeetingCommentRepository) -> None:
         super().__init__("partner_meeting", _not_found)
+        self._comments = comments
         self._users: Any = None
 
     def wire(self, *, users: Any) -> None:  # noqa: ANN401
@@ -80,6 +82,7 @@ class FakePartnerMeetingRepository(InMemoryStore["PartnerMeeting"]):
 
     async def delete(self, meeting_id: PartnerMeetingId) -> None:
         self._remove(meeting_id)
+        self._comments.delete_for_meeting(meeting_id)
 
     # --- 읽기 ---
 

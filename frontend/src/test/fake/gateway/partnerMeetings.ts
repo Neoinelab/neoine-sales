@@ -11,9 +11,9 @@
 
 import { ApiError } from '../../../shared/api/problem'
 import type { PartnerMeetingsGateway } from '../../../gateway/types'
-import type { PartnerMeeting, PartnerMeetingInput, PartnerMeetingQuery, Role } from '../../../shared/model/types'
+import type { MeetingComment, PartnerMeeting, PartnerMeetingInput, PartnerMeetingQuery, Role } from '../../../shared/model/types'
 import { forbidden, notFound, requestValidation, validation } from '../errors'
-import { takeId, type PartnerMeetingRecord, type SeedData } from '../store'
+import { takeId, type PartnerMeetingCommentRecord, type PartnerMeetingRecord, type SeedData } from '../store'
 import { read, requireUser, requireWrite, write, type MockContext } from './context'
 import { userRef } from './views'
 
@@ -98,6 +98,10 @@ function checkRow(data: SeedData, input: PartnerMeetingInput, at: (field: Field)
   return { checked: { company: company ?? input.partnerCompany, meetingDate: input.meetingDate, content }, issues }
 }
 
+function commentView(data: SeedData, comment: PartnerMeetingCommentRecord): MeetingComment {
+  return { id: comment.id, content: comment.content, author: userRef(data, comment.authorId), createdAt: comment.createdAt }
+}
+
 function view(data: SeedData, record: PartnerMeetingRecord): PartnerMeeting {
   return {
     id: record.id,
@@ -176,7 +180,11 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         const data = ctx.store.data
         checkListQuery(query)
         const found = sorted(data, records(data).filter((r) => matches(r, query)), query)
-        return { items: found.slice(offset, offset + limit).map((r) => view(data, r)), total: found.length, offset, limit }
+        const items = found.slice(offset, offset + limit).map((record) => ({
+          ...view(data, record),
+          comments: (record.comments ?? []).map((comment) => commentView(data, comment)),
+        }))
+        return { items, total: found.length, offset, limit }
       }),
     create: (items) =>
       write(ctx, () => {
@@ -237,6 +245,28 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         if (!record) throw notFound(MEETING_NOT_FOUND)
         if (!canEdit(user.role, user.id, record.authorId)) throw forbidden(DELETE_FORBIDDEN)
         data.partnerMeetings = records(data).filter((r) => r.id !== id)
+      }),
+    addComment: (id, raw) =>
+      write(ctx, () => {
+        const user = requireWrite(ctx)
+        const data = ctx.store.data
+        const content = raw.trim()
+        if (raw.includes('\u0000')) throw validation('댓글에는 NUL 문자를 쓸 수 없습니다')
+        if (!content) throw validation('댓글을 입력하세요.')
+        const meeting = records(data).find((record) => record.id === id)
+        if (!meeting) throw notFound(MEETING_NOT_FOUND)
+        const comment = { id: takeId(data.counters, 'pmc'), authorId: user.id, content, createdAt: ctx.clock.now() }
+        meeting.comments = [...(meeting.comments ?? []), comment]
+        return commentView(data, comment)
+      }),
+    removeComment: (id, commentId) =>
+      write(ctx, () => {
+        const user = requireWrite(ctx)
+        const meeting = records(ctx.store.data).find((record) => record.id === id)
+        const comment = meeting?.comments?.find((entry) => entry.id === commentId)
+        if (!meeting || !comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
+        if (!canEdit(user.role, user.id, comment.authorId)) throw forbidden('댓글 작성자 또는 admin만 댓글을 삭제할 수 있습니다.')
+        meeting.comments = meeting.comments?.filter((entry) => entry.id !== commentId)
       }),
   }
 }

@@ -252,9 +252,10 @@ def test_list_response_is_a_counted_page_of_meetings(schema: dict[str, Any]) -> 
     # when: 목록 응답 스키마를 읽는다
     page = _response(schema, "get", BASE, "200")
     item = _resolve(schema, page["properties"]["items"]["items"])
-    # then: 쪽 필드 넷과 기록 필드 일곱이다
     assert set(page["properties"]) == {"items", "total", "offset", "limit"}
-    assert set(item["properties"]) == RESPONSE_FIELDS
+    assert set(item["properties"]) == RESPONSE_FIELDS | {"comments"}
+    comment = _resolve(schema, item["properties"]["comments"]["items"])
+    assert set(comment["properties"]) == {"id", "author", "content", "created_at"}
 
 
 def test_create_response_wraps_the_created_items(schema: dict[str, Any]) -> None:

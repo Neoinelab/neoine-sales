@@ -25,6 +25,7 @@ from app.infra.db.license_contract_attachment_repository import (
 )
 from app.infra.db.license_contract_repository import SqlLicenseContractRepository
 from app.infra.db.login_failure_repository import SqlLoginFailureRepository
+from app.infra.db.meeting_comment_repository import SqlMeetingCommentRepository
 from app.infra.db.partner_meeting_repository import SqlPartnerMeetingRepository
 from app.infra.db.report_repository import SqlReportRepository
 from app.infra.db.report_runner import SqlReportQueryRunner
@@ -65,6 +66,7 @@ class SqlUnitOfWork:
     reports: SqlReportQueryRunner
     saved_reports: SqlReportRepository
     partner_meetings: SqlPartnerMeetingRepository
+    meeting_comments: SqlMeetingCommentRepository
     license_contracts: SqlLicenseContractRepository
     license_contract_attachments: SqlLicenseContractAttachmentRepository
     ids: SqlIdAllocator
@@ -98,6 +100,7 @@ class SqlUnitOfWork:
         self.reports = SqlReportQueryRunner(self._session)
         self.saved_reports = SqlReportRepository(self._session)
         self.partner_meetings = SqlPartnerMeetingRepository(self._session)
+        self.meeting_comments = SqlMeetingCommentRepository(self._session)
         self.license_contracts = SqlLicenseContractRepository(self._session)
         self.license_contract_attachments = SqlLicenseContractAttachmentRepository(self._session)
         self.ids = SqlIdAllocator(self._session)

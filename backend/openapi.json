@@ -1601,11 +1601,11 @@
         "title": "CountedPage[LicenseContractResponse]",
         "type": "object"
       },
-      "CountedPage_PartnerMeetingResponse_": {
+      "CountedPage_PartnerMeetingListItem_": {
         "properties": {
           "items": {
             "items": {
-              "$ref": "#/components/schemas/PartnerMeetingResponse"
+              "$ref": "#/components/schemas/PartnerMeetingListItem"
             },
             "title": "Items",
             "type": "array"
@@ -1629,7 +1629,7 @@
           "limit",
           "total"
         ],
-        "title": "CountedPage[PartnerMeetingResponse]",
+        "title": "CountedPage[PartnerMeetingListItem]",
         "type": "object"
       },
       "DashboardForecastsResponse": {
@@ -4191,6 +4191,48 @@
         "title": "MeetingBatchResponse",
         "type": "object"
       },
+      "MeetingCommentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "title": "Content",
+            "type": "string"
+          }
+        },
+        "required": [
+          "content"
+        ],
+        "title": "MeetingCommentRequest",
+        "type": "object"
+      },
+      "MeetingCommentResponse": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "content",
+          "created_at"
+        ],
+        "title": "MeetingCommentResponse",
+        "type": "object"
+      },
       "MeetingItemRequest": {
         "additionalProperties": false,
         "properties": {
@@ -4439,7 +4481,6 @@
       },
       "NextActionStatusRequest": {
         "additionalProperties": false,
-        "description": "Next Action 상태 변경. comment는 종료할 때 그 Action에 남길 Comment(open과는 함께 불가).",
         "properties": {
           "comment": {
             "default": "",
@@ -4621,6 +4662,59 @@
           "unlinked_at"
         ],
         "title": "PartnerLinkResponse",
+        "type": "object"
+      },
+      "PartnerMeetingListItem": {
+        "properties": {
+          "author": {
+            "$ref": "#/components/schemas/UserRef"
+          },
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/MeetingCommentResponse"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "meeting_date": {
+            "format": "date",
+            "title": "Meeting Date",
+            "type": "string"
+          },
+          "partner_company": {
+            "title": "Partner Company",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "partner_company",
+          "meeting_date",
+          "content",
+          "author",
+          "created_at",
+          "updated_at",
+          "comments"
+        ],
+        "title": "PartnerMeetingListItem",
         "type": "object"
       },
       "PartnerMeetingResponse": {
@@ -13730,7 +13824,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CountedPage_PartnerMeetingResponse_"
+                  "$ref": "#/components/schemas/CountedPage_PartnerMeetingListItem_"
                 }
               }
             },
@@ -13966,6 +14060,168 @@
           }
         },
         "summary": "Update Partner Meeting",
+        "tags": [
+          "partner-meetings"
+        ]
+      }
+    },
+    "/api/v1/partner-meetings/{meeting_id}/comments": {
+      "post": {
+        "operationId": "write_meeting_comment_api_v1_partner_meetings__meeting_id__comments_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Meeting Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeetingCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeetingCommentResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          }
+        },
+        "summary": "Write Meeting Comment",
+        "tags": [
+          "partner-meetings"
+        ]
+      }
+    },
+    "/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}": {
+      "delete": {
+        "operationId": "delete_meeting_comment_api_v1_partner_meetings__meeting_id__comments__comment_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Meeting Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Comment Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          }
+        },
+        "summary": "Delete Meeting Comment",
         "tags": [
           "partner-meetings"
         ]

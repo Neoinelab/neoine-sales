@@ -8,6 +8,8 @@ list_partner_meetings.
 
 from typing import TYPE_CHECKING
 
+from app.application.partner_meeting.comments import MeetingComments
+
 if TYPE_CHECKING:
     from app.application.partner_meeting.delete_partner_meeting import DeletePartnerMeeting
     from app.application.partner_meeting.list_partner_meetings import ListPartnerMeetings
@@ -52,3 +54,6 @@ class PartnerMeetingUseCases:
         )
 
         return ListPartnerMeetings(self._meeting_uow_factory())
+
+    def meeting_comments(self) -> MeetingComments:
+        return MeetingComments(self._meeting_uow_factory(), self.clock)

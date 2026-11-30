@@ -18,6 +18,7 @@ from app.application.ports.partner_meeting_repository import (
 from app.domain.contact.values import COMPANY_MAX
 from app.web.schemas.common import CountedPage, RequestModel
 from app.web.schemas.ids import QueryId
+from app.web.schemas.meeting_comment import MeetingCommentResponse
 from app.web.schemas.server_datetime import ServerDateTime
 from app.web.schemas.user_ref import UserRef, ref_of
 
@@ -81,7 +82,11 @@ class MeetingBatchResponse(BaseModel):
     items: list[PartnerMeetingResponse]
 
 
-PartnerMeetingPage = CountedPage[PartnerMeetingResponse]
+class PartnerMeetingListItem(PartnerMeetingResponse):
+    comments: list[MeetingCommentResponse]
+
+
+PartnerMeetingPage = CountedPage[PartnerMeetingListItem]
 
 
 class PartnerMeetingSearchParams(RequestModel):
