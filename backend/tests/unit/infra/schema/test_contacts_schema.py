@@ -120,15 +120,23 @@ async def test_both_kinds_are_accepted(session: AsyncSession, kind: str) -> None
     assert stored.scalar_one() == kind
 
 
-@pytest.mark.parametrize("field", ["company", "name", "email", "phone"])
+@pytest.mark.parametrize("field", ["name", "email", "phone"])
 @pytest.mark.parametrize("value", ["a b", "a\tb", "a\nb", " a", "a "])
-async def test_whitespace_in_company_name_email_or_phone_is_rejected_by_the_database(
+async def test_whitespace_in_name_email_or_phone_is_rejected_by_the_database(
     session: AsyncSession, field: str, value: str
 ) -> None:
-    """회사·이름·이메일·전화에 공백이 있으면 DB가 거절하는지 확인한다."""
     # when·then: 공백이 든 값으로 연락처를 넣으면 공백 CHECK 위반이 난다 (전제: head 스키마 DB 세션)
     with pytest.raises(IntegrityError, match="ck_contacts_no_space"):
         await insert_contact(session, **{field: value})
+
+
+async def test_company_may_contain_whitespace(session: AsyncSession) -> None:
+    company = "네오 인"
+    contact_id = await insert_contact(session, company=company)
+    stored = await session.execute(
+        text("select company from contacts where id = :id"), {"id": contact_id}
+    )
+    assert stored.scalar_one() == company
 
 
 async def test_title_may_contain_spaces(session: AsyncSession) -> None:

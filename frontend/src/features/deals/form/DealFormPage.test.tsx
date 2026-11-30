@@ -38,14 +38,14 @@ describe('Deal 등록 기본값 (T-FORM-02, T-FORM-03)', () => {
     expect(names).toEqual(['선택하세요', '김영업', '박영업', '이영업', '정영업'])
   })
 
-  // admin이 열면 Owner가 비어 있다.
   // 테스트 코드: DE-074
-  it('leaves the owner empty for an admin, who is not a sales user', async () => {
+  it('offers the signed-in admin alongside sales without preselecting an owner', async () => {
     // given: admin으로 로그인했다.
     await renderAt('/deals/new', { role: 'admin' })
     const owner = await screen.findByLabelText('Owner')
     // when: Deal 등록 화면을 연다.
     await within(owner).findByRole('option', { name: '김영업' })
+    expect(within(owner).getByRole('option', { name: '최관리' })).toBeEnabled()
     // then: Owner가 '선택하세요'다.
     expect(owner).toHaveDisplayValue('선택하세요')
   })
@@ -118,11 +118,12 @@ describe('필수 입력과 오류 문구 (T-FORM-01, T-FORM-05)', () => {
 
   // 입력한 금액이 그대로 저장된다.
   // 테스트 코드: DE-078
-  it('saves the typed won amount as is', async () => {
+  it('saves the typed won amount as is when an admin selects themself as owner', async () => {
     // given: 필수 값을 입력했다.
-    const { user, location } = await renderAt('/deals/new')
+    const { user, location } = await renderAt('/deals/new', { role: 'admin' })
     await screen.findByRole('heading', { name: 'Deal 등록' })
     await user.type(screen.getByLabelText('Deal Name'), '원 단위 저장')
+    await user.selectOptions(screen.getByLabelText('Owner'), '최관리')
     await pickVendor(user)
     await pickPerson(user, '고객', '한빛은행', /정민수/)
     await user.type(screen.getByLabelText('Product'), 'ITDR')
@@ -135,6 +136,7 @@ describe('필수 입력과 오류 문구 (T-FORM-01, T-FORM-05)', () => {
     await waitFor(() => expect(location()).toMatch(DETAIL_URL))
     const saved = await gateway.deals.get(location().replace('/deals/', ''))
     expect(saved.revenueAmount).toBe(1_870_000_000)
+    expect(saved.owner).toMatchObject({ name: '최관리', role: 'admin' })
   })
 
   // 상한(2^53-1)은 허용한다.
@@ -242,16 +244,14 @@ describe('필수 입력과 오류 문구 (T-FORM-01, T-FORM-05)', () => {
     expect(screen.queryByText(/파트너를 입력하면/)).not.toBeInTheDocument()
   })
 
-  // 고객 회사명의 공백은 지워지고 이유를 알린다.
   // 테스트 코드: DE-082
-  it('removes spaces typed into the customer company and explains why', async () => {
+  it('preserves spaces in the customer company name', async () => {
     // when: 고객 회사명에 '한 빛'을 입력한다.
     const { user } = await renderAt('/deals/new')
     const company = await screen.findByLabelText('고객 회사명')
     await user.type(company, '한 빛')
-    // then: 칸 값이 '한빛'이고 '공백은 입력할 수 없습니다.'가 나온다.
-    expect(company).toHaveValue('한빛')
-    expect(await screen.findByText('공백은 입력할 수 없습니다.')).toBeVisible()
+    expect(company).toHaveValue('한 빛')
+    expect(screen.queryByText('공백은 입력할 수 없습니다.')).not.toBeInTheDocument()
   })
 
   // 고객 이메일 형식을 저장 때 알린다.

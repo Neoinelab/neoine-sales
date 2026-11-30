@@ -1,13 +1,13 @@
 import type { ActionUpdateInput } from '../../../shared/model/inputs'
 import type { DealAction } from '../../../shared/model/types'
-import { dueDatePatch, encodePair, nextActionPatch, progressPatch } from './actionEdit'
+import { dueDatePatch, encodePair, nextActionPatch, nextActionTextPatch, progressPatch } from './actionEdit'
 import { ActionNextPairInput } from './ActionNextPairInput'
 import { ActionTextArea } from './ActionTextArea'
 import { InlineEdit } from './InlineEdit'
 
 interface ActionInlineFieldProps {
   action: DealAction
-  field: 'progress' | 'nextAction' | 'dueDate'
+  field: 'progress' | 'nextAction' | 'nextActionWithDueDate' | 'dueDate'
   canEdit: boolean
   saving: boolean
   onSave: (patch: Partial<ActionUpdateInput>) => Promise<void>
@@ -28,19 +28,22 @@ export function ActionInlineField({ action, field, canEdit, saving, onSave }: Ac
       />
     )
   }
-  const next = field === 'nextAction'
+  const paired = field === 'nextActionWithDueDate'
+  const currentText = (field === 'progress' ? action.progress : action.nextAction) ?? ''
+  const label = { progress: '진행사항', nextAction: 'Next Action', nextActionWithDueDate: 'Next Action · Due Date' }[field]
+  const patch = { progress: progressPatch, nextAction: nextActionTextPatch, nextActionWithDueDate: nextActionPatch }[field]
   return (
     <InlineEdit
-      label={next ? 'Next Action · Due Date' : '진행사항'}
+      label={label}
       fill
       saveOnBlur
       otherSaving={saving}
       kind="custom"
       canEdit={canEdit}
-      display={<span className="dd-action-text">{action[field] ?? '—'}</span>}
-      initial={next ? encodePair(action.nextAction ?? '', action.dueDate ?? '') : (action.progress ?? '')}
-      control={next ? ActionNextPairInput : ActionTextArea}
-      onSave={(value) => onSave(next ? nextActionPatch(action, value) : progressPatch(action, value))}
+      display={<span className="dd-action-text">{currentText || '—'}</span>}
+      initial={paired ? encodePair(currentText, action.dueDate ?? '') : currentText}
+      control={paired ? ActionNextPairInput : ActionTextArea}
+      onSave={(value) => onSave(patch(action, value))}
     />
   )
 }

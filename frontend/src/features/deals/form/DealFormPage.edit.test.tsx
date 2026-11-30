@@ -1,6 +1,9 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
+import { gateway } from '../../../gateway'
 import { renderAt } from '../../../test/mockApp'
+import { defaultMock } from '../../../test/fake/default'
+import { USER_ID } from '../../../test/fake/seed/ids'
 import { DETAIL_URL, openEdit, openList, pickPerson, save } from './testHelpers'
 
 describe('Deal 수정 (T-FORM-06)', () => {
@@ -36,6 +39,26 @@ describe('Deal 수정 (T-FORM-06)', () => {
     await save(user)
     // then: 그 Deal 상세 주소로 이동한다.
     await waitFor(() => expect(location()).toBe(`/deals/${code}`))
+  })
+
+  it('assigns a deal to the signed-in admin and keeps that owner when sales edits another field', async () => {
+    const { user, location, code, goTo, client } = await openEdit('대한제조 NGFW', 'admin')
+    await user.selectOptions(screen.getByLabelText('Owner'), '최관리')
+    await save(user)
+    await waitFor(() => expect(location()).toBe(`/deals/${code}`))
+    expect((await gateway.deals.get(code)).ownerId).toBe(USER_ID.root)
+
+    await defaultMock.signInAs(USER_ID.kim)
+    await client.invalidateQueries()
+    goTo(`/deals/${code}/edit`)
+    const name = await screen.findByLabelText('Deal Name')
+    const owner = screen.getByLabelText('Owner')
+    expect(owner).toHaveDisplayValue('최관리')
+    expect(within(owner).getByRole('option', { name: '최관리' })).toBeDisabled()
+    await user.type(name, ' 확장')
+    await save(user)
+    await waitFor(() => expect(location()).toBe(`/deals/${code}`))
+    expect(await gateway.deals.get(code)).toMatchObject({ name: '대한제조 NGFW 확장', ownerId: USER_ID.root })
   })
 
   // 다른 파트너를 입력하면 교체 안내 후 저장된다.

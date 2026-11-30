@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { UserSelect } from '../../../shared/ui/UserSelect'
 import type { SyncApplied } from '../../../shared/model/sync'
+import type { Me } from '../../../shared/model/types'
 import { FormField } from './FormField'
 import { VendorRows } from './VendorRows'
 import { ProgressRows } from './ProgressRows'
@@ -8,6 +9,7 @@ import { QuoteRows } from './QuoteRows'
 import type { SectionProps } from './sectionTypes'
 
 interface DealInfoSectionProps extends SectionProps {
+  readonly me: Me
   /** 동기화 결과(함께 바뀐 값, 매출 확정값)를 폼에 반영한다. */
   onApplied: (applied: SyncApplied) => void
 }
@@ -27,7 +29,7 @@ function CodeRow({ code }: { code: string }) {
 
 /** 첫 타일 Deal 정보: 상세와 같은 순서(Deal Name, [Deal code], Owner, Status~Expected Close, Vendor~Users count, 견적·POC·구매절차). */
 export function DealInfoSection(props: DealInfoSectionProps) {
-  const { state, set, errors, original, onApplied } = props
+  const { state, set, errors, original, me, onApplied } = props
   return (
     <section className="form-section" aria-labelledby="sec-info">
       <h2 id="sec-info">Deal 정보</h2>
@@ -50,6 +52,7 @@ export function DealInfoSection(props: DealInfoSectionProps) {
             onChange={(v) => set('ownerId', v)}
             required
             current={original?.owner}
+            self={me}
             error={errors.ownerId}
           />
         </div>

@@ -18,7 +18,7 @@ describe('Actions 목록 인라인 수정', () => {
   // 테스트 코드: AC-163
   it.each([
     { opener: '진행사항', label: '진행사항', draft: '버릴 진행사항' },
-    { opener: 'Next Action · Due Date', label: 'Next Action', draft: '버릴 Next Action' },
+    { opener: 'Next Action', label: 'Next Action', draft: '버릴 Next Action' },
     { opener: 'Due Date', label: 'Due Date', draft: '20300101' },
   ])('$label 편집 중 Esc를 누르면 저장 없이 취소한다', async (field) => {
     // given: Actions 표에서 값을 편집하고 있다
@@ -48,9 +48,9 @@ describe('Actions 목록 인라인 수정', () => {
     expect(screen.queryByRole('dialog', { name: DETAIL })).not.toBeInTheDocument()
   })
 
-  it('does not allow Due Date editing or open a popup when Next Action is absent', async () => {
+  it('directs users to Action detail to add the first Next Action and Due Date together', async () => {
     const view = await openActionsTab()
-    await addAction(view, { progress: '날짜 없는 Action' })
+    const action = await addAction(view, { progress: '날짜 없는 Action' })
     const row = rowWith(view.table, '날짜 없는 Action')
     expect(within(row).queryByRole('button', { name: 'Due Date 수정' })).not.toBeInTheDocument()
     const dueCell = within(row).getAllByRole('cell').at(4)
@@ -58,6 +58,13 @@ describe('Actions 목록 인라인 수정', () => {
     await view.user.click(dueCell)
     expect(within(row).queryByLabelText('Due Date')).not.toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: DETAIL })).not.toBeInTheDocument()
+
+    await view.user.click(within(row).getByRole('button', { name: 'Next Action 수정' }))
+    await view.user.type(within(row).getByRole('textbox', { name: 'Next Action' }), '후속 조치')
+    await view.user.click(screen.getByRole('tab', { name: 'Actions' }))
+    expect(await within(row).findByRole('alert')).toHaveTextContent('수행일을 눌러 Action 상세에서 Next Action과 Due Date를 함께 입력하세요.')
+    const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
+    expect(stored).toMatchObject({ nextAction: null, dueDate: null })
   })
 
   it('opens Action 추가 from inside the search region', async () => {
@@ -79,14 +86,16 @@ describe('Actions 목록 인라인 수정', () => {
     expect(stored).toMatchObject({ progress: '목록에서 수정한 진행사항\n후속 내용', nextAction: action.nextAction, dueDate: action.dueDate })
   })
 
-  it('saves Next Action in the row while preserving progress', async () => {
+  it('edits only Next Action in its cell and preserves progress and Due Date on save', async () => {
     const { user, action, row } = await setup()
-    await user.click(within(row).getByRole('button', { name: 'Next Action · Due Date 수정' }))
-    await user.type(within(row).getByLabelText('Next Action'), ' 목록 수정')
+    await user.click(within(row).getByRole('button', { name: 'Next Action 수정' }))
+    expect(within(row).queryByRole('textbox', { name: 'Due Date' })).not.toBeInTheDocument()
+    expect(within(row).getByRole('button', { name: 'Due Date 수정' })).toHaveTextContent(action.dueDate ?? '')
+    await user.type(within(row).getByRole('textbox', { name: 'Next Action' }), '{Enter}목록 수정')
     await user.click(screen.getByRole('tab', { name: 'Actions' }))
-    await waitFor(() => expect(within(row).getByRole('button', { name: 'Next Action · Due Date 수정' })).toHaveTextContent('요구사항 문서 전달 목록 수정'))
+    await waitFor(() => expect(within(row).getByRole('button', { name: 'Next Action 수정' }).textContent).toBe('요구사항 문서 전달\n목록 수정'))
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
-    expect(stored).toMatchObject({ progress: action.progress, nextAction: '요구사항 문서 전달 목록 수정', dueDate: action.dueDate })
+    expect(stored).toMatchObject({ progress: action.progress, nextAction: '요구사항 문서 전달\n목록 수정', dueDate: action.dueDate })
   })
 
   it('saves only Due Date directly from the row', async () => {

@@ -63,7 +63,7 @@ class TestRegisterContact:
         assert (await uow.contacts.get(contact.id)).kind is ContactKind.PARTNER
 
     async def test_builds_normalized_value_objects(
-        self, uow_factory: UnitOfWorkFactory, clock: FixedClock
+        self, uow: FakeUnitOfWork, uow_factory: UnitOfWorkFactory, clock: FixedClock
     ) -> None:
         """이메일은 소문자로, 직급은 앞뒤 공백을 지워 저장한다.
 
@@ -71,17 +71,18 @@ class TestRegisterContact:
         """
         # when: 대문자 이메일과 공백이 붙은 직급으로 등록한다
         contact = await RegisterContact(uow_factory, clock).execute(
-            make_contact_input(email="Kim@Neoine.Example", title="  팀장 ")
+            make_contact_input(company="네오 인", email="Kim@Neoine.Example", title="  팀장 ")
         )
 
         # then: 정규화된 값이 저장된다
         assert contact.details.email == Email("kim@neoine.example")
         assert contact.details.title == "팀장"
+        assert (await uow.contacts.get(contact.id)).details.company == "네오 인"
 
     @pytest.mark.parametrize(
         "overrides",
-        [{"email": "not-an-email"}, {"company": "네오 인"}, {"phone": "abc"}, {"name": ""}],
-        ids=["email-format", "company-whitespace", "phone-format", "name-empty"],
+        [{"email": "not-an-email"}, {"name": "김 철수"}, {"phone": "abc"}, {"name": ""}],
+        ids=["email-format", "name-whitespace", "phone-format", "name-empty"],
     )
     async def test_invalid_input_stores_nothing_and_does_not_commit(
         self,

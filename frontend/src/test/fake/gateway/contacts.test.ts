@@ -66,7 +66,6 @@ describe('contacts 관리(admin)', () => {
     const msg = '공백은 입력할 수 없습니다.'
 
     // when·then: 공백·틀린 이메일·빈 회사명으로 등록한다 → 공백 문구, 이메일 형식 문구, 422가 나온다
-    await expectApiError(gateway.contacts.create('customer', person({ company: '신규 회사' })), 422, msg)
     await expectApiError(gateway.contacts.create('customer', person({ name: '홍 길동' })), 422, msg)
     await expectApiError(gateway.contacts.create('customer', person({ email: 'a b@c.test' })), 422, msg)
     await expectApiError(gateway.contacts.create('customer', person({ phone: '010 1234' })), 422, msg)

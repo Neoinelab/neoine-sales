@@ -229,9 +229,8 @@ describe('contacts 등록 (T-ADMIN-08)', () => {
     expect(await screen.findByRole('row', { name: /새파트너/ })).toBeInTheDocument()
   })
 
-  // 등록 폼은 입력 중 공백을 바로 지우고 안내한다
   // 테스트 코드: CT-080
-  it('removes whitespace while typing and tells the user', async () => {
+  it('preserves spaces in the company name and removes them from the contact name', async () => {
     // given: 등록 폼을 연다
     const { user } = await openContacts()
     await openCreate(user)
@@ -239,8 +238,10 @@ describe('contacts 등록 (T-ADMIN-08)', () => {
     // when: 회사명에 공백이 든 글을 입력한다
     await user.type(screen.getByLabelText('회사명'), '새 솔 물산')
 
-    // then: 공백이 지워지고 '공백은 입력할 수 없습니다.' 안내가 보인다
-    expect(screen.getByLabelText('회사명')).toHaveValue('새솔물산')
+    expect(screen.getByLabelText('회사명')).toHaveValue('새 솔 물산')
+    expect(screen.queryByText('공백은 입력할 수 없습니다.')).not.toBeInTheDocument()
+    await user.type(screen.getByLabelText('담당자명'), '정 민수')
+    expect(screen.getByLabelText('담당자명')).toHaveValue('정민수')
     expect(screen.getByText('공백은 입력할 수 없습니다.')).toBeInTheDocument()
   })
 

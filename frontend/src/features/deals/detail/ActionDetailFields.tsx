@@ -67,7 +67,7 @@ export function ActionDetailFields({ action, canEdit, today, registeredOn, types
       </dd>
       <dt>Next Action</dt>
       <dd className="dd-pre">
-        <ActionInlineField action={action} field="nextAction" canEdit={canEdit} saving={saving} onSave={onSave} />
+        <ActionInlineField action={action} field="nextActionWithDueDate" canEdit={canEdit} saving={saving} onSave={onSave} />
       </dd>
       <dt>Due Date</dt>
       <dd><ActionInlineField action={action} field="dueDate" canEdit={canEdit} saving={saving} onSave={onSave} /></dd>

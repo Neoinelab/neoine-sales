@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from app.application.deal.inputs import Actor
 from app.application.user.change_user_role import ChangeUserRole
 from app.domain.auth.principal import Role
 from app.domain.common.errors import InvalidValueError
@@ -35,6 +36,17 @@ async def _deal_of_a_resigned_owner(env: DealEnv) -> tuple[DealView, User]:
 
 
 class TestOwnerCheck:
+    async def test_an_admin_can_take_ownership_of_a_deal(self, env: DealEnv) -> None:
+        admin = await seed_user(env.uow_factory, "boss", Role.ADMIN)
+        view = await env.new_deal()
+        updated = await env.update.execute(
+            view.item.deal.id.value,
+            make_patch(owner_user_id=admin.id),
+            Actor(user_id=admin.id, role=Role.ADMIN),
+        )
+        assert updated.owner.id == admin.id
+        assert await env.changes(updated) == [("owner", "Owner", "owner", "boss")]
+
     async def test_a_resigned_owner_that_is_sent_again_is_rejected(self, env: DealEnv) -> None:
         """퇴사한 Owner를 같은 값으로 다시 보내면 퇴사 문구로 거절한다.
 

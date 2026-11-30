@@ -1,3 +1,4 @@
+import { useMe } from '../../../data/auth'
 import { userLabel } from '../../../shared/model/period'
 import type { DealDetail } from '../../../shared/model/types'
 import { UserSelect } from '../../../shared/ui/UserSelect'
@@ -13,6 +14,7 @@ interface DealIdentityRowsProps {
 
 /** Deal 정보 타일 맨 앞의 Deal code(읽기 전용)와 Owner(쓰기 권한이 있으면 값을 클릭해 그 자리에서 고침). */
 export function DealIdentityRows({ deal, canWrite, onNotice }: DealIdentityRowsProps) {
+  const me = useMe().data
   const { save } = useDealPatch(deal.code, onNotice)
 
   async function saveOwner(ownerText: string) {
@@ -39,7 +41,7 @@ export function DealIdentityRows({ deal, canWrite, onNotice }: DealIdentityRowsP
             initial={String(deal.ownerId)}
             kind="custom"
             control={({ value, commit, inputLabel }) => (
-              <UserSelect label={inputLabel} name="owner" value={value} onChange={commit} current={deal.owner} />
+              <UserSelect label={inputLabel} name="owner" value={value} onChange={commit} current={deal.owner} self={me} />
             )}
             onSave={saveOwner}
           />

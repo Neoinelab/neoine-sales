@@ -132,12 +132,12 @@ class TestUpdateContact:
     @pytest.mark.parametrize(
         "overrides",
         [
-            {"company": "네오 인"},
+            {"name": "김 철수"},
             {"email": "not-an-email"},
             {"phone": "010 1234 5678"},
             {"name": ""},
         ],
-        ids=["company-whitespace", "email-format", "phone-whitespace", "name-empty"],
+        ids=["name-whitespace", "email-format", "phone-whitespace", "name-empty"],
     )
     async def test_invalid_input_leaves_the_contact_unchanged(
         self,

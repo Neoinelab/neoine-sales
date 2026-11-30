@@ -202,9 +202,8 @@ describe('ContactPicker', () => {
     expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({ phone: null }))
   })
 
-  // 회사명 입력 중 공백을 지우고 3초 안내를 보인다
   // 테스트 코드: CT-101
-  it('blocks whitespace while typing and says so', async () => {
+  it('keeps spaces in the company name and sends them to the parent', async () => {
     // given: 빈 선택기
     const onValue = vi.fn()
     render(<Host onValue={onValue} />)
@@ -212,14 +211,14 @@ describe('ContactPicker', () => {
     // when: 회사명에 공백이 든 글을 입력한다
     await userEvent.type(screen.getByRole('combobox', { name: '고객 회사명' }), '한 빛')
 
-    // then: 공백이 지워지고 '공백은 입력할 수 없습니다.' 안내가 보인다
-    expect(screen.getByRole('combobox', { name: '고객 회사명' })).toHaveValue('한빛')
-    expect(screen.getByText('공백은 입력할 수 없습니다.')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '고객 회사명' })).toHaveValue('한 빛')
+    expect(onValue).toHaveBeenLastCalledWith(expect.objectContaining({ company: '한 빛' }))
+    expect(screen.queryByText('공백은 입력할 수 없습니다.')).not.toBeInTheDocument()
   })
 
   // 담당자명·이메일·전화도 붙여넣기 포함 공백을 지운다
   // 테스트 코드: CT-101
-  it('blocks whitespace in name, email and phone too, including pasted text', async () => {
+  it('blocks whitespace in name, email and phone, including pasted text', async () => {
     // given: 빈 선택기
     render(<Host />)
 

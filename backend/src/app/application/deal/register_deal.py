@@ -36,7 +36,7 @@ class RegisterDeal:
     async def execute(self, data: DealCreateInput, actor: Actor) -> DealView:
         now = self._clock.now()
         async with self._uow_factory() as uow:
-            form = await validate_form(uow, FormValues.of_create(data), ALL_FIELDS)
+            form = await validate_form(uow, FormValues.of_create(data), ALL_FIELDS, actor.user_id)
             contacts = await resolve_contacts(
                 uow, (data.customer, data.partner), form.drafts, actor.user_id, now
             )

@@ -310,6 +310,13 @@ class TestRegisteredValues:
             "won",
         )
 
+    async def test_an_admin_can_register_a_deal_with_themself_as_owner(self, env: DealEnv) -> None:
+        admin = await seed_user(env.uow_factory, "boss", Role.ADMIN)
+        view = await env.new_deal(
+            actor=Actor(user_id=admin.id, role=Role.ADMIN), owner_user_id=admin.id
+        )
+        assert view.owner.id == admin.id
+
     async def test_an_admin_may_register_for_a_sales_owner(self, env: DealEnv) -> None:
         """admin이 등록하면 Owner는 지정한 sales이고 이력의 변경자는 admin이다.
 

@@ -260,8 +260,9 @@ function keepUntouchedBant(bant: DealInput['bant'], state: DealFormState, origin
 
 /** 수정 저장 입력. 활성 파트너가 있었는데 비웠으면 `partner: null`(제거), 원래 없고 비었으면 파트너 키를 보내지 않는다. */
 export function toDealPatch(state: DealFormState, original: DealDetail, labels: readonly BantLabel[]): DealPatch {
-  const { partner, ...rest } = toDealInput(state, labels)
+  const { partner, ownerId, ...rest } = toDealInput(state, labels)
   const patch: DealPatch = { ...rest, bant: keepUntouchedBant(rest.bant, state, original, labels) }
+  if (ownerId !== original.ownerId || original.owner.role !== 'admin') patch.ownerId = ownerId
   if (partner) patch.partner = partner
   else if (original.activePartner) patch.partner = null
   return patch

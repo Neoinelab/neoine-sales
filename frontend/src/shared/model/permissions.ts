@@ -90,9 +90,8 @@ export function canManageMasterData(role: Role | null | undefined): boolean {
   return role === 'admin'
 }
 
-/** Owner로 지정 가능한 사용자: 재직 중인 sales만. */
-export function canBeOwner(user: Pick<UserRef, 'role' | 'status'>): boolean {
-  return user.role === 'sales' && user.status === 'active'
+export function canBeOwner(user: Pick<UserRef, 'id' | 'role' | 'status'>, actorId?: number): boolean {
+  return user.status === 'active' && (user.role === 'sales' || (user.role === 'admin' && user.id === actorId))
 }
 
 /** 상단 메뉴 항목(경로). 사용자 메뉴 6개 고정, admin에게만 Admin 추가. */

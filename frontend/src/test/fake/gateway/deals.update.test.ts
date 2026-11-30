@@ -152,11 +152,13 @@ describe('deals.update', () => {
     expect((await gateway.deals.get(code)).name).toBe(before.name)
     // when·then: 이름과 잘못된 고객 연락처를 함께 수정하면 422다
     await expectApiError(
-      gateway.deals.update(code, { name: '바뀌면 안 됨', customer: { contactId: null, company: '새 회사', name: 'x', title: '', email: null, phone: null } }),
+      gateway.deals.update(code, { name: '바뀌면 안 됨', customer: { contactId: null, company: '새 회사', name: '새 담당자', title: '', email: null, phone: null } }),
       422,
+      '공백은 입력할 수 없습니다.',
     )
     // then: 새 고객 회사가 만들어지지 않는다
-    expect(await gateway.contacts.companies('customer')).not.toContain('새회사')
+    expect((await gateway.deals.get(code)).name).toBe(before.name)
+    expect(await gateway.contacts.companies('customer')).not.toContain('새 회사')
   })
 
   it('Status/Forecast 폼 저장은 불변식을 만족해야 하고 둘 다 기록된다', async () => {

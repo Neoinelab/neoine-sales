@@ -4,7 +4,7 @@ import { useCreateDeal, useUpdateDeal } from '../../../data/deals'
 import { useLabels } from '../../../data/labels'
 import { formatWon } from '../../../shared/model/money'
 import type { SyncApplied } from '../../../shared/model/sync'
-import type { DealDetail } from '../../../shared/model/types'
+import type { DealDetail, Me } from '../../../shared/model/types'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
 import { useDealListPath } from '../../../shared/ui/useDealListPath'
 import { SyncNotice } from '../../../shared/sync/SyncNotice'
@@ -29,12 +29,11 @@ import type { SetField } from './sectionTypes'
 interface DealFormProps {
   /** 수정이면 불러온 Deal, 신규면 undefined. */
   original?: DealDetail
-  /** 신규 Deal의 Owner 기본값(접속 사용자가 sales일 때만 그 id, 아니면 빈 값). */
-  defaultOwnerId: string
+  readonly me: Me
 }
 
 /** 등록·수정 공용 폼. 검증 → 저장 → 상세로 이동하고, Status/Forecast 변경은 draft에 반영만 한다(저장 시 일괄). */
-export function DealForm({ original, defaultOwnerId }: DealFormProps) {
+export function DealForm({ original, me }: DealFormProps) {
   const navigate = useNavigate()
   const listPath = useDealListPath()
   const create = useCreateDeal()
@@ -43,7 +42,7 @@ export function DealForm({ original, defaultOwnerId }: DealFormProps) {
   const wonExit = useWonExitConfirm()
   const labels = labelsQuery.data ?? []
   const form = useRef<HTMLFormElement>(null)
-  const [state, setState] = useState<DealFormState>(() => (original ? formFromDeal(original, labels) : emptyForm(defaultOwnerId)))
+  const [state, setState] = useState<DealFormState>(() => (original ? formFromDeal(original, labels) : emptyForm(me.role === 'sales' ? String(me.id) : '')))
   const [errors, setErrors] = useState<FormErrors>({})
   const [syncNotice, setSyncNotice] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<unknown>(null)
@@ -120,7 +119,7 @@ export function DealForm({ original, defaultOwnerId }: DealFormProps) {
   return (
     <form ref={form} className="deal-form" noValidate onSubmit={(e) => void onSubmit(e)}>
       {syncNotice && <SyncNotice notice={syncNotice} draft onClose={() => setSyncNotice(null)} />}
-      <DealInfoSection {...section} onApplied={onApplied} />
+      <DealInfoSection {...section} me={me} onApplied={onApplied} />
       <CustomerSection {...section} />
       <PartnerSection {...section} />
       <BantSection {...section} />

@@ -41,7 +41,7 @@ describe('deals.create', () => {
       '파트너를 입력하면 회사명과 담당자명이 모두 필요합니다.',
     )
     await expectApiError(
-      create({ customer: { contactId: null, company: '한 빛', name: '정민수', title: '', email: null, phone: null } }),
+      create({ customer: { contactId: null, company: '한 빛', name: '정 민수', title: '', email: null, phone: null } }),
       422,
       '공백은 입력할 수 없습니다.',
     )
@@ -99,10 +99,10 @@ describe('deals.create', () => {
     expect(other.customerContactId).not.toBe(existing)
     expect(await gateway.contacts.byCompany('customer', '한빛은행')).toHaveLength(4)
     const brandNew = await gateway.deals.create(
-      dealInput(USER_ID.kim, { customer: { contactId: null, company: '신규회사', name: '홍길동', title: '', email: null, phone: null } }),
+      dealInput(USER_ID.kim, { customer: { contactId: null, company: '신규 회사', name: '홍길동', title: '', email: null, phone: null } }),
     )
-    expect(brandNew.customer.company).toBe('신규회사')
-    expect(await gateway.contacts.companies('customer')).toContain('신규회사')
+    expect(brandNew.customer.company).toBe('신규 회사')
+    expect(await gateway.contacts.companies('customer')).toContain('신규 회사')
   })
 
   it('T-CONTACT 동명이인은 이메일로 구분한다', async () => {

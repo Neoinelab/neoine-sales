@@ -57,6 +57,13 @@ export function nextActionPatch(action: DealAction, value: string): Partial<Acti
   return { nextAction, dueDate }
 }
 
+export function nextActionTextPatch(action: DealAction, text: string): Partial<ActionUpdateInput> {
+  const nextAction = text.trim()
+  if (nextAction === '') return nextActionPatch(action, encodePair('', ''))
+  if (!action.dueDate) throw new Error('수행일을 눌러 Action 상세에서 Next Action과 Due Date를 함께 입력하세요.')
+  return { nextAction }
+}
+
 export function dueDatePatch(action: DealAction, due: string): Partial<ActionUpdateInput> {
   if (!action.nextAction) throw new Error('Next Action 없이 Due Date를 입력할 수 없습니다.')
   if (due === '') throw new Error('Due Date를 입력하세요.')

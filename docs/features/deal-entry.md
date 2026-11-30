@@ -115,7 +115,7 @@ Deal code
 - **DE-R5** 검증 순서(앞에서 걸리면 뒤는 보지 않는다): ① 요청 형식(DE-R3) → (수정만) ② 없는 Deal 404(DE-R19) → ③ Deal Name → ④ Vendor → ⑤ Product → ⑥ Owner → ⑦ 매출금액 → ⑧ Expected Close → ⑨ Users count → ⑩ Status 존재 → ⑪ Forecast 존재 → ⑫ 동기화 → ⑬ BANT 판정 → ⑭ 구매절차 → ⑮ 고객 필수(회사명 → 담당자명) → ⑯ 파트너 필수 → ⑰ 고객 연락처 형식(CT-R6 ②~⑦) → ⑱ 파트너 연락처 형식 → ⑲ 고른 연락처·같은 사람 판정(고객 → 파트너, 404·409, DE-R12) → 저장. 수정에서 ④⑤⑥⑩⑪⑫⑬⑮~⑲는 **그 필드를 보낸 경우에만** 하고, ③⑦⑧⑨⑭는 반영 후 값으로 항상 한다. 등록은 모두 한다(등록의 `vendor_id` 누락·null은 ① 요청 형식에서 걸린다).
 
 Owner
-- **DE-R6** Owner는 재직 중인 sales여야 한다: 퇴사자면(역할과 무관) 퇴사 문구가 먼저, 그 밖에 없는 사용자·admin·user면 "Owner는 재직 중인 영업 담당자여야 합니다."이다. 등록은 항상, 수정은 `owner_user_id`를 보내면 **현재와 같은 값이어도** 다시 검사한다(그래서 Owner가 퇴사한 Deal은 Owner를 바꿔야 Owner를 보내는 폼 저장이 된다). 보내지 않으면 검사하지 않아 퇴사한 Owner·역할이 바뀐 Owner의 Deal도 다른 필드를 수정할 수 있고 Owner는 그대로 남는다. PATCH의 `owner_user_id: null`도 "Owner는 재직 중인 영업 담당자여야 합니다."다. admin은 다른 sales를 Owner로 지정해 등록할 수 있고 이력의 변경자는 admin이다. 판정 때 재직 Owner 행을 잠가 퇴사 처리와 직렬화한다.
+- **DE-R6** 재직 중인 sales와 요청한 admin 본인을 Owner로 지정할 수 있다. 퇴사자면(역할과 무관) 퇴사 문구가 먼저, 그 밖에 없는 사용자·다른 admin·user면 "Owner는 재직 중인 영업 담당자여야 합니다."이다. 등록은 항상, 수정은 `owner_user_id`를 보내면 **현재와 같은 값이어도** 다시 검사한다(그래서 Owner가 퇴사한 Deal은 Owner를 바꿔야 Owner를 보내는 폼 저장이 된다). 보내지 않으면 검사하지 않아 퇴사한 Owner·역할이 바뀐 Owner의 Deal도 다른 필드를 수정할 수 있고 Owner는 그대로 남는다. PATCH의 `owner_user_id: null`도 "Owner는 재직 중인 영업 담당자여야 합니다."다. admin은 영업사원이나 본인을 Owner로 지정해 등록할 수 있고 이력의 변경자는 admin이다. 판정 때 재직 Owner 행을 잠가 퇴사 처리와 직렬화한다.
 
 Vendor·Product
 - **DE-R7** Vendor는 필수다(2026-11-13). 등록된 목록의 id(`vendor_id`)로만 고른다(이름으로 만들 수 없음, CL-R17). 등록 본문에서 `vendor_id`가 없거나 null이면 422 `request-validation`(DE-R3)이다. 수정에서 `vendor_id: null`을 보내면 422 `invalid-value` "Vendor를 선택하세요."이고 Vendor는 그대로다(비울 수 없음). 생략하면 그대로다. 보낸 id가 없으면 422 "선택한 Vendor가 없습니다. 목록에서 다시 선택하세요."다. 두 판정 모두 Deal Name 다음, Product 판정보다 먼저다(DE-R5 ④). 응답의 `vendor`는 `{id, name}`이다(이름은 현재 Vendor 이름, CL-R9). 응답 스키마는 하위 호환을 위해 nullable을 그대로 두지만 리비전 SC-R22 뒤로는 null이 나오지 않는다.
@@ -151,7 +151,7 @@ BANT
 - **DE-R21** 화면 틀: 제목 h1 "Deal 등록"(등록)·"Deal 수정"(수정). 로그인 사용자 정보를 읽는 동안, 수정은 Deal과 BANT Label 목록 조회가 끝날(성공·실패) 때까지 "불러오는 중…"을 보인다(Label 목록이 다시 조회되어도 폼을 닫지 않음). 수정할 Deal을 읽지 못하면(없는 code 등) 오류 배너(서버 문구, PL-R37)와 링크 "목록으로"(기억한 Deals 목록 주소)를 보인다.
 - **DE-R22** 배치: 타일 순서 "Deal 정보" → "고객" → "파트너" → "BANT"(상세와 같은 순서). Deal 정보 칸 순서: Deal Name(넓은 칸, 필수) → (수정만) Deal code 읽기 전용 행 → Owner → Status → Forecast → 금액(단위:원)(필수, 안내 "원 단위 정수(예: 1억 원 = 100,000,000)") → Expected Close(필수, 날짜 입력, 안내 "Won이면 실제 매출일") → Vendor(필수) → Product → Users count(필수, 안내 "견적 단위 사용자 수") → 견적(행 하나에 "견적 제출여부" 선택 "선택 안 함"/YES/NO + "견적 제출일" 날짜) → POC(행 하나에 "POC 여부" 선택 "선택 안 함"/YES/ING/NO + "POC 완료일" 날짜) → 구매절차(한 줄 입력) → "통화: KRW(고정)" 안내. 각 칸의 라벨·입력·오류 문구는 같은 행에 있다. Status·Forecast 선택지는 코드 목록 전체(기본 시드 Status 7·Forecast 6, CD)다. 필수 칸은 라벨 뒤에 빨간 `*`(필수 표시, CSS로 그려 라벨 글자·접근 이름에는 들어가지 않음)를 붙인다: Deal Name·Owner(2026-11-12 추가)·금액·Expected Close·Vendor(2026-11-13 추가)·Users count, 고객 타일의 회사명·담당자명(2026-11-12 추가 — 서버·화면 모두 이미 필수, DE-R11·DE-R26). 고객 직급·이메일·전화, 파트너 타일 다섯 칸(입력을 시작해야 필수, DE-R26), Product(2026-11-13 제거)·견적·POC·구매절차·BANT에는 붙이지 않는다.
 - **DE-R23** 초기값: 등록은 Owner = 로그인 사용자가 sales면 자기 id, 아니면(admin) 빈 값, Status = 기회발굴(`prospecting`), Forecast = Pipeline(`pipeline`), Vendor "선택하세요"(빈 값), 나머지(Product·Users count·금액·날짜·고객·파트너·BANT·견적·POC·구매절차) 빈 값. 수정은 Deal의 모든 값(금액은 콤마 표기, 고객·활성 파트너는 고른 연락처로, BANT는 현재 Label 이름, 빈 Product는 빈 칸)을 채운다.
-- **DE-R24** Owner 선택: 후보는 "선택하세요" + 재직 sales 전체(`/user-options?role=sales`, US-R20)이고 표시는 `UserRef` 라벨(US-R12)이다. 수정 중인 Deal의 현재 Owner가 후보에 없으면(퇴사·역할 변경) 그 사람을 추가로 보이되 퇴사자는 고를 수 없게(비활성) 보인다.
+- **DE-R24** Owner 선택: 후보는 “선택하세요”, 재직 sales 전체(`/user-options?role=sales`, US-R20), 로그인한 본인이다. 본인이 영업 목록에도 있으면 한 번만 보인다. 수정 중인 Deal의 현재 Owner가 후보에 없으면 표시하되 다시 선택할 수 없게 한다. 현재 담당자가 관리자인 Deal에서 Owner를 그대로 두고 저장하면 Owner는 수정 요청에 싣지 않는다.
 - **DE-R25** Vendor·Product 칸: Vendor는 "선택하세요"(빈 값, 등록 폼 초기값) + 등록된 Vendor 전체 선택 상자다("선택 안 함" 선택지 없음). 폼에서 Vendor를 만들거나 Product 목록을 고를 수 없다. 수정 폼은 현재 Vendor가 선택돼 있다. Product는 비워 둘 수 있는 선택 텍스트 칸이며 Vendor를 바꿔도 입력한 Product는 그대로다. 등록 중 Vendor 목록을 받지 못하면 선택지는 "선택하세요"뿐이고 오류 배너를 보이며 저장은 DE-R26의 Vendor 문구로 막힌다. 수정 중 Vendor 목록을 아직 받지 못했거나 받지 못하면 Vendor는 현재 이름의 읽기 전용 행으로 보이고, 실패면 오류 배너를 보이며, 저장 때 원래 Vendor id를 그대로 보낸다. Product 칸은 그동안에도 입력할 수 있다.
 - **DE-R26** 저장 전 화면 검증(위반이 있으면 요청을 보내지 않고 모든 문구를 칸 아래에 한꺼번에 보이며 문서 순서상 첫 잘못된 칸으로 포커스): Deal Name 공백뿐 "Deal Name을 입력하세요." / Owner 미선택 "Owner를 선택하세요.", 현재 퇴사 Owner를 그대로 두면 퇴사 문구 / Vendor 미선택("선택하세요") "Vendor를 선택하세요." / Users count 비면 "Users count를 입력하세요.", 숫자만이 아니면(음수·소수 포함) "Users count는 0 이상의 정수로 입력하세요." / 고객 회사명·담당자명 빈 값 "고객 회사명을 입력하세요."·"고객 담당자명을 입력하세요.", 그 밖의 연락처 공백·형식 문구(CT-R21) / 파트너 칸에 무엇이든 입력했으면 회사명·담당자명 중 빈 것이 있을 때 "파트너를 입력하면 회사명과 담당자명이 모두 필요합니다."와 형식 문구, 아무것도 입력하지 않으면 묻지 않음 / 금액 "매출금액은 1원 이상의 정수를 입력하세요."(0·빈 값·형식), 2^53−1 초과 "매출금액은 9,007,199,254,740,991원 이하로 입력하세요."(금액 판정·문구 정본 UI-R13·UI-R14) / Expected Close 비면 "Expected Close를 입력하세요.", 덜 쳤거나 없는 날짜면 날짜 문구(UI-R7) / 견적일·POC 완료일은 비어도 되지만 틀린 날짜면 날짜 문구 / BANT 칸의 앞뒤 공백 제거 값이 50자(코드 포인트) 초과면 그 칸에만 "Label 이름은 50자 이내로 입력하세요.". 이름·Product·구매절차의 길이 상한, Users count 상한, 그 밖의 규칙은 서버 문구로 판정한다.
 - **DE-R27** BANT 칸: 구분마다(Budget·Authority·Need·Timeline 순) 텍스트 콤보박스 하나(선택 상자·"새 Label" 버튼·이름 수정·삭제 기능 없음, 자리표시 문구 없음). 포커스하면 그 구분 Label만 후보로, 입력하면 그 구분에서 입력을 포함하는 Label만 후보로 보이며, 고르면 칸에 이름이 채워진다(Deal 관리에서 만든 Label도 후보). 입력(앞뒤 공백 제거, 대소문자 무시)이 그 구분 Label 이름과 같지 않으면 안내 "목록에 없는 Label입니다. 저장하면 새 Label로 추가됩니다."를 보인다(빈 칸·목록에 있는 이름·다른 구분에만 있는 이름은 기준이 아님 — 다른 구분 이름이면 안내가 보인다). 저장 때 칸마다 CL-R16대로 null·`{id}`·`{name}`으로 보낸다. 수정 폼은 현재 Label 이름을 채우고(못 찾거나 선택 안 함이면 빈 칸), 사용자가 건드리지 않은 칸은 원래 `{id}`(없으면 null)를 그대로 보낸다(폼을 연 뒤 Label 이름이 바뀌어도 새 Label을 만들지 않음, 늦게 도착한 Label 목록·바뀐 이름은 건드리지 않은 칸에 다시 채움). Label 목록을 읽지 못하면 BANT 칸을 비활성으로 두고 오류 배너를 보이며 저장 때 `bant`를 보내지 않아 기존 선택을 지킨다.
@@ -177,7 +177,7 @@ Status·Forecast의 전이는 DD, 계약 상태는 LC.
 
 | 행동 | 미인증 | user | sales | admin |
 | --- | --- | --- | --- | --- |
-| `POST /deals` | 401 | 403 읽기 전용 문구 | 가능(Owner는 재직 sales) | 가능(Owner는 재직 sales) |
+| `POST /deals` | 401 | 403 읽기 전용 문구 | 가능(Owner는 재직 sales) | 가능(Owner는 재직 sales 또는 본인) |
 | `PATCH /deals/{code}` | 401 | 403 읽기 전용 문구 | 가능(모든 Deal) | 가능(모든 Deal) |
 | 화면 `/deals/new`, `/deals/:dealCode/edit` | `/login`으로 | `/deals`로(PL-R30) | 열림 | 열림 |
 
@@ -325,7 +325,7 @@ DE-R21~DE-R31.
 | DE-071 | 수정에서 customer를 null로 보내면 "고객 회사명을 입력하세요."다 | DE-R11, DE-R17, DE-UC2 | backend | `application/test_update_deal.py` |
 | DE-072 | 형식이 틀린 수정 본문은 422 request-validation이고 Deal은 그대로다 | DE-R3, DE-R17, DE-UC2 | backend | `web/test_deal_request_schemas.py`, `web/test_deal_routes.py` |
 | DE-073 | 화면: 등록 폼은 로그인 sales를 Owner로, 기회발굴·Pipeline으로, 나머지는 비운 채 시작한다 | DE-R23, DE-R21, DE-UC1 | frontend | `features/deals/form/DealFormPage.test.tsx`, `features/deals/form/formState.test.ts` |
-| DE-074 | 화면: Owner 후보는 재직 sales만이고 admin이 열면 Owner가 비어 있다 | DE-R24, DE-R23, DE-UC1 | frontend | `features/deals/form/DealFormPage.test.tsx` |
+| DE-074 | 화면: Owner 후보는 재직 sales와 로그인한 본인이고 admin이 열면 Owner가 비어 있다 | DE-R24, DE-R23, DE-UC1 | frontend | `features/deals/form/DealFormPage.test.tsx` |
 | DE-075 | 화면: Status 7개·Forecast 6개 선택지가 모두 있다 | DE-R22, DE-UC1 | frontend | `features/deals/form/DealFormPage.test.tsx` |
 | DE-076 | 화면: 타일·칸이 상세 순서로 놓이고 수정 폼에만 읽기 전용 Deal code가 있다 | DE-R22, DE-UC1, DE-UC2 | frontend | `features/deals/form/DealFormLayout.test.tsx` |
 | DE-077 | 화면: 빈 폼을 저장하면 필수 문구를 한꺼번에 보이고 첫 잘못된 칸으로 포커스하며 요청하지 않는다 | DE-R26, DE-UC1 | frontend | `features/deals/form/DealFormPage.test.tsx`, `features/deals/form/formState.test.ts` |
@@ -707,10 +707,10 @@ DE-R21~DE-R31.
 - When `/deals/new`를 연다
 - Then 제목 "Deal 등록", Owner는 KIM, Status 기회발굴, Forecast Pipeline, Vendor "선택하세요", Product·Users count·금액·Expected Close·고객·파트너·BANT 네 칸이 비어 있다(BANT 자리표시 문구 없음)
 
-### DE-074 화면: Owner 후보는 재직 sales만이고 admin이 열면 Owner가 비어 있다
+### DE-074 화면: Owner 후보는 재직 sales와 로그인한 본인이고 admin이 열면 Owner가 비어 있다
 - Given 재직 sales KIM·PARK, 퇴사 sales, admin ROOT, user VIEWER
 - When KIM과 ROOT가 등록 폼을 연다
-- Then Owner 선택지는 "선택하세요", KIM, PARK뿐이다. ROOT의 폼은 Owner가 "선택하세요"다
+- Then KIM의 Owner 후보에는 KIM·PARK가 한 번씩 나온다. ROOT의 후보에는 KIM·PARK와 ROOT가 나오며, 등록 초기값은 "선택하세요"다
 
 ### DE-075 화면: Status 7개·Forecast 6개 선택지가 모두 있다
 - When 등록 폼을 연다

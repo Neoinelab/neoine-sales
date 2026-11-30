@@ -183,9 +183,8 @@ describe('고객사 인라인 편집 (회사명 pulldown + 자동완성)', () =>
     expect(valueOf(customerCard(), '고객 전화 수정')).toBe('010-2345-6789')
   })
 
-  // 회사명·이메일에는 공백을 입력할 수 없고 안내가 나온다.
   // 테스트 코드: DD-090
-  it('blocks spaces in company, person, email and phone and tells the user', async () => {
+  it('preserves spaces in the company name and removes them from email', async () => {
     // given: 고객 연락처 편집을 연 sales
     const { user } = await openDeal(1, '한빛은행 ITDR 도입')
     await user.click(within(customerCard()).getByRole('button', { name: '고객 회사명 수정' }))
@@ -194,9 +193,8 @@ describe('고객사 인라인 편집 (회사명 pulldown + 자동완성)', () =>
     // when: 회사명에 '신 규'를 입력한다
     await user.clear(company)
     await user.type(company, '신 규')
-    // then: 공백이 지워진 값이 되고 '공백은 입력할 수 없습니다.'가 보인다
-    expect(company).toHaveValue('신규')
-    expect(within(customerCard()).getByText('공백은 입력할 수 없습니다.')).toBeVisible()
+    expect(company).toHaveValue('신 규')
+    expect(within(customerCard()).queryByText('공백은 입력할 수 없습니다.')).not.toBeInTheDocument()
 
     // when: 편집을 버리고 이메일에 'a b@x.kr'을 입력한다
     await user.keyboard('{Escape}{Escape}')

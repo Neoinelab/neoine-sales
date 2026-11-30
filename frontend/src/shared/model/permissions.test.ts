@@ -98,17 +98,17 @@ describe('permissions', () => {
     expect(userOnResigned).toBe(false)
   })
 
-  // Owner 후보는 재직 중인 sales뿐이다.
-  it('Owner 후보는 재직 sales뿐', () => {
+  it('allows active sales and an active admin assigning themself', () => {
     // when: 재직 sales·퇴사 sales·재직 admin을 Owner 후보로 판단한다
     const activeSales = canBeOwner(active)
     const resignedSales = canBeOwner(resigned)
-    const activeAdmin = canBeOwner({ role: 'admin', status: 'active' })
+    const admin = { id: USER_ID.root, name: '최관리', role: 'admin', status: 'active' } as const
+    const activeAdmin = canBeOwner(admin, USER_ID.kim)
 
-    // then: 재직 sales만 true다
     expect(activeSales).toBe(true)
     expect(resignedSales).toBe(false)
     expect(activeAdmin).toBe(false)
+    expect(canBeOwner(admin, admin.id)).toBe(true)
   })
 })
 

@@ -12,7 +12,7 @@ export function contactsContract(make: MakeGateway): void {
   describe('contacts 계약', () => {
     it('연락처를 등록하고 키워드로 찾고(Deal 건수 0) 수정하고 삭제한다', async () => {
       const { contacts } = await make('admin')
-      const company = unique('co')
+      const company = `${unique('co')} 연구소`
 
       // when: 고객 연락처를 등록한다
       const created = await contacts.create('customer', person(company, { title: '팀장', email: 'hong@neoine.test', phone: '010-1234-5678' }))
@@ -27,7 +27,7 @@ export function contactsContract(make: MakeGateway): void {
       // when: 이름을 바꿔 수정한다
       const updated = await contacts.update(created.id, person(company, { name: '김철수', title: '' }))
       // then: 같은 id로 이름이 바뀐다
-      expect(updated).toMatchObject({ id: created.id, kind: 'customer', name: '김철수', title: '' })
+      expect(updated).toMatchObject({ id: created.id, kind: 'customer', company, name: '김철수', title: '' })
       // when: 삭제한다
       await contacts.remove(created.id)
       // then: 키워드 조회 결과가 없다
@@ -50,7 +50,6 @@ export function contactsContract(make: MakeGateway): void {
     })
 
     it.each([
-      [{ company: 'a b' }, '공백은 입력할 수 없습니다.'],
       [{ name: '홍 길동' }, '공백은 입력할 수 없습니다.'],
       [{ email: 'a b@c.co' }, '공백은 입력할 수 없습니다.'],
       [{ phone: '010 1234 5678' }, '공백은 입력할 수 없습니다.'],

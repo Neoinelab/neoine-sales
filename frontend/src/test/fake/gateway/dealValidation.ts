@@ -6,7 +6,7 @@ import { isSyncConsistent } from '../../../shared/model/sync'
 import type { ContactDraft, Deal, DealInput } from '../../../shared/model/types'
 import { validation } from '../errors'
 import { checkBant, type BantChoices, type BantDraft } from './bantChoice'
-import type { MockContext } from './context'
+import { sessionUser, type MockContext } from './context'
 import { UNKNOWN_VENDOR_MESSAGE } from './vendors'
 
 export const SYNC_MISMATCH_MESSAGE = 'Status와 Forecast의 동기화가 맞지 않습니다.'
@@ -69,7 +69,7 @@ export function validateDealFields(
   if (provided('ownerId')) {
     const owner = data.users.find((u) => u.id === effective.ownerId)
     if (owner?.status === 'resigned') throw validation('퇴사한 사용자는 Owner로 지정할 수 없습니다. 다른 담당자를 선택하세요.')
-    if (!owner || !canBeOwner(owner)) throw validation('Owner는 재직 중인 영업 담당자여야 합니다.')
+    if (!owner || !canBeOwner(owner, sessionUser(ctx)?.id)) throw validation('Owner는 재직 중인 영업 담당자여야 합니다.')
   }
   if (provided('revenueAmount') && !isValidAmount(effective.revenueAmount)) {
     throw validation('매출금액은 1원 이상의 정수로 입력하세요.')

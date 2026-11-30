@@ -55,13 +55,13 @@ class CheckedForm:
 
 
 async def validate_form(
-    uow: UnitOfWork, values: FormValues, provided: frozenset[str]
+    uow: UnitOfWork, values: FormValues, provided: frozenset[str], actor_id: UserId
 ) -> CheckedForm:
     """첫 위반에서 InvalidValueError 계열로 거절한다. 저장소 확인은 `provided` 필드만 한다."""
     name = check_name(values.name)
     vendor_id = await _vendor_choice(uow, values.vendor_id, check="vendor_id" in provided)
     product = check_product(values.product)
-    owner_id = await _owner(uow, values.owner_user_id, "owner_user_id" in provided)
+    owner_id = await _owner(uow, values.owner_user_id, "owner_user_id" in provided, actor_id)
     amount = (
         check_amount(values.revenue_amount)
         if values.revenue_amount is not None or "revenue_amount" in provided
@@ -102,8 +102,7 @@ async def _vendor_choice(uow: UnitOfWork, vendor: int | None, *, check: bool) ->
     return vendor_id
 
 
-async def _owner(uow: UnitOfWork, owner: int | None, check: bool) -> UserId:
-    """Owner는 재직 중인 sales여야 한다(보낸 경우에만 확인: 같은 값이어도 다시 확인한다)."""
+async def _owner(uow: UnitOfWork, owner: int | None, check: bool, actor_id: UserId) -> UserId:
     if owner is None:
         raise InvalidValueError(OWNER_NOT_SALES_MESSAGE)
     owner_id = UserId(owner)
@@ -112,7 +111,7 @@ async def _owner(uow: UnitOfWork, owner: int | None, check: bool) -> UserId:
             user = await uow.users.get(owner_id)
         except UserNotFoundError:
             user = None
-        ensure_owner_eligible(user)
+        ensure_owner_eligible(user, actor_id)
         if not await uow.users.lock_assignable(owner_id):
             raise InvalidValueError(OWNER_NOT_SALES_MESSAGE)
     return owner_id

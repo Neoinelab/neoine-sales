@@ -42,7 +42,7 @@ class UpdateDeal:
             before = deal.snapshot()
             before_sync = deal.sync
             values = FormValues.of_patch(deal, patch)
-            form = await validate_form(uow, values, patch.provided)
+            form = await validate_form(uow, values, patch.provided, actor.user_id)
             contacts = await resolve_contacts(
                 uow, (values.customer, values.partner), form.drafts, actor.user_id, now
             )
