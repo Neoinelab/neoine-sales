@@ -40,29 +40,27 @@ export function VendorRows({ state, set, errors, original }: SectionProps) {
 
   return (
     <>
-      <div className="kv-row">
-        <div className="field required">
-          <label htmlFor={selectId}>Vendor</label>
-          <select
-            id={selectId}
-            name="vendor"
-            value={state.vendorId}
-            aria-invalid={errors.vendorId ? true : undefined}
-            onChange={(e) => set('vendorId', e.target.value)}
-          >
-            <option value="">선택하세요</option>
-            {vendors.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-          {errors.vendorId && (
-            <p role="alert" className="field-error">
-              {errors.vendorId}
-            </p>
-          )}
-        </div>
+      <div className="field required">
+        <label htmlFor={selectId}>Vendor</label>
+        <select
+          id={selectId}
+          name="vendor"
+          value={state.vendorId}
+          aria-invalid={errors.vendorId ? true : undefined}
+          onChange={(e) => set('vendorId', e.target.value)}
+        >
+          <option value="">선택하세요</option>
+          {vendors.map((v) => (
+            <option key={v.id} value={v.id}>
+              {v.name}
+            </option>
+          ))}
+        </select>
+        {errors.vendorId && (
+          <p role="alert" className="field-error">
+            {errors.vendorId}
+          </p>
+        )}
       </div>
       {product}
     </>
