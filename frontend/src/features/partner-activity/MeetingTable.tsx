@@ -36,16 +36,13 @@ export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdi
             {manage && <SortableHeader label="관리" active={false} order={order} />}
           </tr>
         </thead>
-        <tbody>
-          {rows.map((meeting) => (
-            <tr key={meeting.id}>
+        {rows.map((meeting) => (
+          <tbody key={meeting.id}>
+            <tr>
               <td>{meeting.partnerCompany}</td>
               <td className="meeting-date">{meeting.meetingDate}</td>
               <td>
                 <div className="meeting-content">{meeting.content}</div>
-                {meeting.comments.length > 0 && (
-                  <MeetingComments meetingId={meeting.id} comments={meeting.comments} canDelete={canDeleteComment} />
-                )}
               </td>
               <td>{userLabel(meeting.author)}</td>
               {manage && (
@@ -64,8 +61,16 @@ export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdi
                 </td>
               )}
             </tr>
-          ))}
-        </tbody>
+            {meeting.comments.length > 0 && (
+              <tr className="meeting-comments-row">
+                <td colSpan={2} />
+                <td colSpan={manage ? 3 : 2}>
+                  <MeetingComments meetingId={meeting.id} comments={meeting.comments} canDelete={canDeleteComment} />
+                </td>
+              </tr>
+            )}
+          </tbody>
+        ))}
       </table>
     </div>
   )

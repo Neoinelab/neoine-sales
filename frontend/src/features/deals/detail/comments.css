@@ -10,7 +10,6 @@
 .cm-deal-mark { color: var(--muted); }
 .cm-action { justify-self: start; }
 .cm-composer { display: grid; gap: 6px; }
-.cm-composer textarea { width: 100%; box-sizing: border-box; }
 .cm-section { display: grid; gap: 8px; }
 /* Actions 표 Comment 열: 아이콘 버튼과 읽지 않은 수 배지. */
 .cm-icon-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; }

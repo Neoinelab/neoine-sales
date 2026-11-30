@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCommentWriting, useCreateComment } from '../../../data/comments'
 import { messageOf } from './detailHelpers'
 
@@ -10,7 +10,6 @@ interface CommentComposerProps {
   focusOnOpen?: boolean
 }
 
-/** Comment 입력 칸(저장 버튼 없음). Enter로 저장하고 Shift+Enter는 줄을 바꾼다. 빈 글은 화면에서 막고, 서버 문구는 그대로 보인다. */
 export function CommentComposer({ dealCode, actionId, focusOnOpen = false }: CommentComposerProps) {
   const create = useCreateComment()
   const [body, setBody] = useState('')
@@ -28,11 +27,7 @@ export function CommentComposer({ dealCode, actionId, focusOnOpen = false }: Com
   }, [writing])
 
   async function save() {
-    if (create.isPending) return
-    if (body.trim() === '') {
-      setError('Comment를 입력하세요.')
-      return
-    }
+    if (writing || !body.trim()) return
     setError(null)
     try {
       await create.mutateAsync({ dealCode, body, ...(actionId === undefined ? {} : { actionId }) })
@@ -44,37 +39,34 @@ export function CommentComposer({ dealCode, actionId, focusOnOpen = false }: Com
     }
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    void save()
-  }
-
   return (
     <div className="cm-composer">
-      <label className="field">
-        <span>Comment 입력</span>
-        <textarea
-          ref={boxRef}
-          rows={3}
-          placeholder="Comment를 입력하세요"
-          disabled={writing}
-          value={body}
-          data-autofocus={focusOnOpen ? '' : undefined}
-          aria-invalid={error ? true : undefined}
-          onChange={(e) => {
-            setBody(e.target.value)
-            setError(null)
-          }}
-          onKeyDown={onKeyDown}
-        />
-      </label>
+      <div className="comment-input-row">
+        <label className="field">
+          <span>Comment 입력</span>
+          <textarea
+            ref={boxRef}
+            rows={3}
+            placeholder="Comment를 입력하세요"
+            disabled={writing}
+            value={body}
+            data-autofocus={focusOnOpen ? '' : undefined}
+            aria-invalid={error ? true : undefined}
+            onChange={(e) => {
+              setBody(e.target.value)
+              setError(null)
+            }}
+          />
+        </label>
+        <button type="button" className="primary" disabled={writing || !body.trim()} onClick={() => void save()}>
+          저장
+        </button>
+      </div>
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <span className="hint">Enter로 저장, Shift+Enter로 줄 바꿈</span>
     </div>
   )
 }

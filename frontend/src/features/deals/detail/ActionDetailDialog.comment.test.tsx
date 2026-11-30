@@ -47,10 +47,9 @@ describe('상세 팝업의 Comment 영역', () => {
     expect(items[0]).toHaveTextContent('A 나중')
     expect(items[1]).toHaveTextContent('A 먼저')
     expect(within(dialog).queryByRole('group', { name: '연결된 Action' })).not.toBeInTheDocument()
-    // then: 목록 아래에 "Comment 입력"이 있고 "저장" 버튼은 없다
     const box = within(dialog).getByLabelText('Comment 입력')
     expect(within(dialog).getByRole('list', { name: 'Comment 목록' }).compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(within(dialog).queryByRole('button', { name: '저장' })).toBeNull()
+    expect(within(dialog).getByRole('button', { name: '저장' })).toBeDisabled()
   })
 
   // Comment가 없는 Action은 "Comment (0)"과 안내 문구다.
@@ -77,8 +76,8 @@ describe('상세 팝업의 Comment 영역', () => {
     const dialog = await openDetail(view, '킥오프 미팅')
     await within(dialog).findByRole('heading', { name: 'Comment (1)' })
 
-    // when: 박영업이 입력 칸에 "견적서 초안 공유함"을 쓰고 Enter를 누른다
-    await view.user.type(within(dialog).getByLabelText('Comment 입력'), '견적서 초안 공유함{Enter}')
+    await view.user.type(within(dialog).getByLabelText('Comment 입력'), '견적서 초안 공유함')
+    await view.user.click(within(dialog).getByRole('button', { name: '저장' }))
 
     // then: 요청 본문은 {body, actionId}이고 팝업 목록 맨 위에 "읽지 않음"과 함께 보이며 "Comment (2)"가 된다
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
@@ -170,13 +169,14 @@ describe('상세 팝업의 Comment 저장·삭제 중', () => {
     const box = within(dialog).getByPlaceholderText('Comment를 입력하세요')
     expect(box).toHaveAccessibleName('Comment 입력')
 
-    // when: 글을 쓰고 Enter로 저장한다(응답 전)
-    await view.user.type(box, '저장 중 글{Enter}')
+    await view.user.type(box, '저장 중 글')
+    const save = within(dialog).getByRole('button', { name: '저장' })
+    await view.user.click(save)
 
     // then: 닫기 버튼과 입력 칸이 꺼지고 Esc로 닫히지 않는다
     await waitFor(() => expect(box).toBeDisabled())
     expect(within(dialog).getByRole('button', { name: '닫기' })).toBeDisabled()
-    expect(within(dialog).queryByRole('button', { name: '저장' })).toBeNull()
+    expect(save).toBeDisabled()
     await view.user.keyboard('{Escape}')
     expect(screen.getByRole('dialog', { name: DETAIL })).toBeVisible()
 

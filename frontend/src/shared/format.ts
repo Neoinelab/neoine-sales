@@ -16,10 +16,9 @@ export function formatDateTime(iso: string): string {
   return wall ? new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(wall) : iso
 }
 
-/** 서버가 준 문자열의 오프셋 기준 'YYYY-MM-DD HH:mm'. 읽을 수 없는 값은 원문 그대로. */
-export function formatStamp(iso: string): string {
+export function formatStamp(iso: string, precision: 'minutes' | 'seconds' = 'minutes'): string {
   const wall = wallClock(iso)
-  return wall ? wall.toISOString().slice(0, 16).replace('T', ' ') : iso
+  return wall ? wall.toISOString().slice(0, precision === 'seconds' ? 19 : 16).replace('T', ' ') : iso
 }
 
 /** 'YYYY-MM-DD' 또는 ISO 시각에서 날짜 부분(YYYY-MM-DD). 입력에 적힌 달력 날짜를 그대로 쓴다. */

@@ -25,12 +25,13 @@ it('saves a comment to the selected activity under its meeting content and in cr
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   }
 
-  const contentCell = within(row).getByRole('cell', { name: /수주 후 일정 점검/ })
-  const comments = within(contentCell).getAllByRole('listitem')
+  const tile = row.closest('tbody')
+  if (!tile) throw new Error('미팅 행 그룹이 없습니다.')
+  const comments = within(tile).getAllByRole('listitem')
   expect(comments.map((comment) => comment.querySelector('p')?.textContent)).toEqual([FIRST, SECOND])
   const first = comments[0]
   if (!first) throw new Error('첫 댓글이 목록에 없습니다.')
-  expect(within(first).getByText('2027-03-15')).toHaveAttribute('datetime', '2027-03-15T10:00:00+09:00')
+  expect(within(first).getByText('2027-03-15 10:00:00')).toHaveAttribute('datetime', '2027-03-15T10:00:00+09:00')
   expect(within(first).getByText(/김영업/)).toBeVisible()
   expect(within(rowWithContent('ITDR 가격 협상')).queryByText(FIRST)).not.toBeInTheDocument()
 })

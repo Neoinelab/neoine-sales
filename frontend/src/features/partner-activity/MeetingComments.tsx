@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useRemoveMeetingComment } from '../../data/partnerMeetings'
-import { formatDate } from '../../shared/format'
+import { formatStamp } from '../../shared/format'
 import { userLabel } from '../../shared/model/period'
 import type { MeetingComment } from '../../shared/model/types'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
@@ -27,7 +27,7 @@ export function MeetingComments({ meetingId, comments, canDelete }: MeetingComme
         {comments.map((comment) => (
           <li key={comment.id}>
             <div className="meeting-comment-heading">
-              <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatDate(comment.createdAt)}</time>)</strong>
+              <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatStamp(comment.createdAt, 'seconds')}</time>)</strong>
               {canDelete(comment) && <button type="button" aria-label="댓글 삭제" onClick={() => setDeleting(comment)}>삭제</button>}
             </div>
             <p className="meeting-comment-body">{comment.content}</p>

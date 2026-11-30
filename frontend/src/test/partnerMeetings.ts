@@ -26,7 +26,8 @@ export function meetingTable(): HTMLElement {
 
 /** 머리글 행을 뺀 데이터 행. */
 export function meetingRows(): HTMLElement[] {
-  return within(meetingTable()).getAllByRole('row').slice(1)
+  return within(meetingTable()).getAllByRole('rowgroup').slice(1)
+    .flatMap((group) => within(group).getAllByRole('row').slice(0, 1))
 }
 
 export function cellsOf(row: HTMLElement): HTMLElement[] {

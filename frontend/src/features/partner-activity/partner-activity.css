@@ -32,14 +32,19 @@
   white-space: nowrap;
 }
 .meeting-table .meeting-actions > button + button { margin-inline-start: 2px; }
+.meeting-table > tbody:not(:last-child) > tr:last-child > td { border-bottom: 1px solid var(--line); }
+.meeting-table > tbody > tr:not(:last-child) > td { border-bottom: 0; }
+.meeting-table > tbody:hover > tr > td { background: var(--head-bg); }
+.content .meeting-table .meeting-comments-row > td { padding-block-start: 0; }
 
 .meeting-content, .meeting-comment-body { white-space: pre-wrap; }
-.meeting-comments { display: grid; gap: 12px; list-style: none; margin: 12px 0 0; padding: 0; }
-.meeting-comment-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 8px; background: var(--head-bg); border: 1px solid var(--line); border-radius: var(--radius); }
+.meeting-comments { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
+.meeting-comments > li { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
+.meeting-comment-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 8px; background: var(--line); }
 .meeting-comment-heading strong { min-width: 0; }
 .meeting-comment-heading time { white-space: nowrap; }
 .content .meeting-comment-heading > button { flex: none; min-height: 24px; padding: 2px 8px; white-space: nowrap; }
-.meeting-comment-body { margin: 6px 8px 0; word-break: keep-all; }
+.meeting-comment-body { margin: 0; padding: 6px 8px; word-break: keep-all; }
 
 @media (max-width: 900px) {
   .content .meeting-table-scroll > .meeting-table { --meeting-cell-gutter: 8px; }

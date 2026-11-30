@@ -238,11 +238,11 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - `action_id`가 있는 항목은 본문 아래에 "Action 보기" 버튼만 표시하고, 누르면 CM-R37로 그 Action 상세 팝업으로 간다.
   - `action_id`가 null인 Deal Comment는 "Action 보기" 버튼 없이 작은 표시 "Deal Comment"를 보인다.
   - 탭의 입력 칸에는 Action 선택이 없다.
-- **CM-R35** 입력 칸(탭·팝업 공통, `canWrite`(sales·admin)에게만): 목록 **아래**에 기본으로 펼쳐진 여러 줄 칸 하나(접근 이름 "Comment 입력", placeholder "Comment를 입력하세요")가 있다. **"저장" 버튼은 없다**(2026-11-19 사용자 결정: Enter로만 저장, 탭·팝업 모두). 칸 아래 안내 "Enter로 저장, Shift+Enter로 줄 바꿈"을 보인다.
-  - 칸 안에서 Enter(Shift 없이, 한글 조합 중이 아님)를 누르면 저장한다. Shift+Enter는 줄을 바꾼다. 저장하는 방법은 Enter뿐이다.
-  - 화면 검증: 앞뒤 공백을 지운 값이 비면 칸 아래 "Comment를 입력하세요."를 보이고 요청하지 않는다(다시 치면 문구를 지운다). 보내는 본문은 입력 그대로다(정규화는 서버 CM-R1).
+- **CM-R35** 입력 칸(탭·팝업 공통, `canWrite`(sales·admin)에게만): 목록 **아래**에 기본으로 펼쳐진 여러 줄 칸 하나(접근 이름 "Comment 입력", placeholder "Comment를 입력하세요")가 있다. 입력 칸 오른쪽의 **"저장"** 버튼으로 저장한다.
+  - 입력 칸 안에서 Enter와 Shift+Enter는 모두 줄을 바꾼다.
+  - 화면 검증: 빈 글이나 공백뿐인 글의 저장 버튼은 비활성화한다. 보내는 본문은 입력 그대로다(정규화는 서버 CM-R1).
   - Comments 탭은 Deal Comment(`action_id` 없음)를 만든다. Action 상세 팝업은 그 Action의 Action Comment(`action_id` = 그 Action id)를 만든다. Action 작성자나 Owner가 아니어도 된다.
-  - 저장 중에는 칸이 꺼진다.
+  - 저장 중에는 입력 칸과 저장 버튼을 비활성화한다.
   - 성공하면 칸을 비우고 포커스를 칸에 둔다. 새 Comment는 목록 **맨 위**에 보인다(최근순). 별도 알림은 없다.
   - 실패하면 칸 아래 오류 배너(서버 문구)를 보이고 입력을 유지한다. user에게는 입력 칸이 없다.
 - **CM-R36** 삭제(탭·팝업 공통):
@@ -392,7 +392,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 
 ### CM-UC11 Comments 탭에서 보기·쓰기·지우기
 - 행위자: 보기는 모든 역할, 쓰기는 sales·admin, 삭제는 작성자 sales·admin
-- 기본 흐름: "Comments" 탭을 연다. 최근순 목록에서 사용자 멘트를 보고 Action Comment의 "Action 보기" 버튼으로 상세를 연다. 목록 아래 입력 칸에 쓰고 Enter를 누르면 Deal Comment가 목록 맨 위에 생긴다(CM-R32~R36).
+- 기본 흐름: "Comments" 탭을 연다. 최근순 목록에서 사용자 멘트를 보고 Action Comment의 "Action 보기" 버튼으로 상세를 연다. 목록 아래 입력 칸에 쓰고 오른쪽 "저장"을 누르면 Deal Comment가 목록 맨 위에 생긴다(CM-R32~R36).
 - 대안: "Action 보기"를 누르면 Actions 탭으로 가서 그 Action 상세 팝업이 열린다(CM-R37). "삭제"는 확인을 거친다.
 
 ### CM-UC12 Action에서 Comment 보기·쓰기
@@ -474,8 +474,8 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 | CM-061 | 화면: 사용자 멘트 뒤에 Action Comment의 Action 보기 버튼만 표시하며 Action 내용은 숨긴다 | CM-R34, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
 | CM-062 | 화면: "Action 보기"를 누르면 Actions 탭에서 그 Action 상세 팝업이 열리고 주소의 action이 지워진다 | CM-R37, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
 | CM-063 | 화면: Comment가 없으면 안내 문구, 읽는 중·오류는 상태 문구·서버 문구다 | CM-R33 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
-| CM-064 | 화면: 목록 아래 입력 칸에서 Enter로 저장하면 Deal Comment가 목록 맨 위에 보이고 칸이 비며 Shift+Enter는 줄을 바꾼다 | CM-R35, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
-| CM-065 | 화면: 빈 입력은 "Comment를 입력하세요."로 막고 서버 거절은 서버 문구와 입력을 남긴다 | CM-R35 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
+| CM-064 | 화면: Enter와 Shift+Enter는 줄을 바꾼다. 저장 버튼을 누르면 Deal Comment가 목록 맨 위에 보이고 입력 칸이 비워진다 | CM-R35, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
+| CM-065 | 화면: 빈 입력은 저장 버튼을 비활성화하고 서버 거절은 서버 문구와 입력을 남긴다 | CM-R35 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
 | CM-066 | 화면: user는 목록만 보고 입력 칸·삭제 버튼이 없으며 누구에게도 수정 버튼이 없다 | CM-R35, CM-R36, CM-R10, 2.5 | frontend | `features/deals/detail/CommentsTab.test.tsx`, `gateway/http/comments.test.ts` |
 | CM-067 | 화면: 삭제 버튼은 본인 Comment의 sales와 admin에게만 있고 확인 뒤에만 지운다 | CM-R36, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
 | CM-068 | 화면: Comment 작성·삭제가 Deal History 탭의 구분 Comment로 보인다 | CM-R44, CM-R13 | frontend | `features/deals/detail/CommentsTab.test.tsx`, `features/deals/detail/HistoryTab.test.tsx` |
@@ -779,13 +779,13 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 - When Comment가 없는 Deal의 Comments 탭을 열고, 목록 응답을 늦추고, 목록이 404로 실패하게 한다
 - Then 처음 읽는 동안에만 "불러오는 중…"이 보이고(CM-R33), 읽고 나면 "등록된 Comment가 없습니다."가 보이며, 재조회 중에도 이 안내가 남고 "불러오는 중…"은 다시 나타나지 않는다. 목록이 404로 실패하면 서버 문구 오류 배너가 보인다
 
-### CM-064 화면: 목록 아래 입력 칸에서 Enter로 저장하면 Deal Comment가 목록 맨 위에 보이고 칸이 비며 Shift+Enter는 줄을 바꾼다
-- When PARK이 "Comment 입력"에 "1줄", Shift+Enter, "2줄"을 치고 Enter를 누른다
-- Then 요청은 한 번이고 본문은 `{"body": "1줄\n2줄"}`(action_id 없음)이다. 목록 맨 위에 두 줄 Comment가 PARK 이름과 "읽지 않음"으로 보인다. 칸은 비고 포커스가 칸에 있다. 화면에 "저장" 버튼은 없다
+### CM-064 화면: Enter와 Shift+Enter로 줄을 바꾸고 버튼으로 저장한다
+- When PARK이 "Comment 입력"에 "1줄", Enter, "2줄", Shift+Enter, "3줄"을 치고 오른쪽 "저장"을 누른다
+- Then 줄바꿈 중에는 요청이 없고, 버튼을 누르면 `{"body": "1줄\n2줄\n3줄"}`(action_id 없음)을 한 번 보낸다. 목록 맨 위에 세 줄 Comment가 PARK 이름과 "읽지 않음"으로 보인다. 칸은 비고 포커스가 칸에 있다
 
-### CM-065 화면: 빈 입력은 "Comment를 입력하세요."로 막고 서버 거절은 서버 문구와 입력을 남긴다
-- When PARK이 공백만 치고 Enter를 누르고, 다음에 "가\u0000나"를 저장한다(Fake 422)
-- Then 첫째는 칸 아래 "Comment를 입력하세요."가 보이고 요청이 없다. 둘째는 칸 아래 "Comment에는 NUL 문자를 쓸 수 없습니다"가 보이고 입력이 남는다
+### CM-065 화면: 빈 입력은 저장 버튼을 비활성화하고 서버 거절은 서버 문구와 입력을 남긴다
+- When PARK이 공백만 입력한 뒤, "가\u0000나"로 바꾸고 저장 버튼을 누른다(Fake 422)
+- Then 공백만 있을 때는 저장 버튼이 비활성화되고 요청이 없다. 서버가 거절하면 칸 아래 "Comment에는 NUL 문자를 쓸 수 없습니다"가 보이고 입력이 남는다
 
 ### CM-066 화면: user는 목록만 보고 입력 칸·삭제 버튼이 없으며 누구에게도 수정 버튼이 없다
 - When LEE가 Comments 탭과 A 상세 팝업을 열고, ROOT가 같은 화면을 연다
@@ -832,10 +832,10 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 ### CM-075 화면: Action 상세 팝업 맨 아래에 그 Action의 Comment만 최근순으로 보이고 그 아래 입력 칸이 있으며 Memo 줄이 없다
 - Given A에 Comment 2건, P에 Comment 1건, Deal Comment 1건이 있다
 - When ROOT가 A 행을 누른다
-- Then 팝업 키·값 줄에 "Memo"가 없다. 맨 아래 "Comment (2)"에 A Comment 2건만 최근순으로 있고 연결 Action 상자는 없으며, 그 아래 "Comment 입력"이 있고 "저장" 버튼은 없다. Comment가 없는 Action은 "Comment (0)"과 "등록된 Comment가 없습니다."다
+- Then 팝업 키·값 줄에 "Memo"가 없다. 맨 아래 "Comment (2)"에 A Comment 2건만 최근순으로 있고 연결 Action 상자는 없으며, 그 아래 "Comment 입력"과 오른쪽에 "저장" 버튼이 있다. Comment가 없는 Action은 "Comment (0)"과 "등록된 Comment가 없습니다."다
 
 ### CM-076 화면: 다른 sales가 팝업에서 남의 Action에 Comment를 남기면 읽지 않음으로 생겨 배지가 늘고 Comments 탭에 연결 Action과 함께 보인다
-- When PARK이 KIM의 A 팝업 입력 칸에 "견적서 초안 공유함"을 쓰고 Enter를 누른 뒤, 팝업을 닫고 Comments 탭을 연다
+- When PARK이 KIM의 A 팝업 입력 칸에 "견적서 초안 공유함"을 쓰고 "저장"을 누른 뒤, 팝업을 닫고 Comments 탭을 연다
 - Then 요청 본문은 `{"body": "견적서 초안 공유함", "action_id": <A id>}`다. 팝업 목록 맨 위에 "읽지 않음"과 함께 보이고 "Comment (n+1)"이 된다. A 행 배지와 탭 배지가 1씩 늘어 있다. Comments 탭에서는 멘트 아래에 "Action 보기"만 있고 A의 수행일·진행사항·Next Action은 숨긴다
 
 ### CM-077 화면: Owner가 팝업을 열면 그 Action의 Comment만 읽음 처리되어 그 행 배지와 탭 배지가 줄고 다른 Action 배지는 그대로다

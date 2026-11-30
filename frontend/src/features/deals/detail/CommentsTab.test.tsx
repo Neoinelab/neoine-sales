@@ -148,9 +148,8 @@ describe('Comments 탭의 목록', () => {
 })
 
 describe('Comments 탭의 입력 칸', () => {
-  // Enter로 저장하면 Deal Comment가 목록 맨 위에 읽지 않음으로 보이고 칸이 비며 포커스가 칸에 있다. Shift+Enter는 줄을 바꾼다.
   // 테스트 코드: CM-064
-  it('saves a deal comment with Enter at the top of the list, empties the box and keeps focus; Shift+Enter breaks the line', async () => {
+  it('inserts line breaks with Enter and Shift+Enter and saves only through the save button', async () => {
     // given: 이미 Comment가 하나 있는 Comments 탭을 박영업이 연다(요청 감시)
     const create = vi.spyOn(gateway.comments, 'create')
     const view = await openDealTab('comments', { userId: USER_ID.park })
@@ -158,22 +157,22 @@ describe('Comments 탭의 입력 칸', () => {
     await screen.findByRole('list', { name: 'Comment 목록' })
     const box = screen.getByLabelText('Comment 입력')
 
-    // when: "1줄", Shift+Enter, "2줄"을 치고 Enter를 누른다
-    await view.user.type(box, '1줄{Shift>}{Enter}{/Shift}2줄{Enter}')
+    await view.user.type(box, '1줄{Enter}2줄{Shift>}{Enter}{/Shift}3줄')
+    expect(box).toHaveValue('1줄\n2줄\n3줄')
+    expect(create).not.toHaveBeenCalled()
+    await view.user.click(screen.getByRole('button', { name: '저장' }))
 
-    // then: 요청은 한 번이고 본문은 두 줄이며 action_id가 없다
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
-    expect(create.mock.calls[0]?.[1]).toEqual({ body: '1줄\n2줄' })
+    expect(create.mock.calls[0]?.[1]).toEqual({ body: '1줄\n2줄\n3줄' })
     // then: 목록 맨 위에 박영업 이름과 "읽지 않음"으로 보이고 칸이 비며 포커스가 칸에 있다
     await waitFor(() => expect(commentItems()).toHaveLength(3))
     expect(commentItems()[0]).toHaveTextContent('박영업')
     expect(commentItems()[0]).toHaveTextContent('읽지 않음')
-    expect(commentItems()[0]?.textContent).toContain('1줄\n2줄')
+    expect(commentItems()[0]?.textContent).toContain('1줄\n2줄\n3줄')
     expect(screen.getByLabelText('Comment 입력')).toHaveValue('')
     await waitFor(() => expect(screen.getByLabelText('Comment 입력')).toHaveFocus())
 
-    // then: "저장" 버튼은 없다(Enter로만 저장)
-    expect(screen.queryByRole('button', { name: '저장' })).toBeNull()
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
   })
 
   // 빈 입력은 화면에서 막고, 서버가 거절하면 서버 문구와 입력을 남긴다.
@@ -184,17 +183,14 @@ describe('Comments 탭의 입력 칸', () => {
     const view = await openDealTab('comments', { userId: USER_ID.park })
     await screen.findByText('등록된 Comment가 없습니다.')
 
-    // when: 공백만 치고 Enter를 누른다
+    const save = screen.getByRole('button', { name: '저장' })
     await view.user.type(screen.getByLabelText('Comment 입력'), '   {Enter}')
-    // then: "Comment를 입력하세요."가 보이고 요청이 없다
-    expect(await screen.findByText('Comment를 입력하세요.')).toBeVisible()
+    expect(save).toBeDisabled()
     expect(create).not.toHaveBeenCalled()
 
-    // when: 다시 치면(문구가 사라지고) NUL이 든 글을 저장한다
     await view.user.clear(screen.getByLabelText('Comment 입력'))
     fireEvent.change(screen.getByLabelText('Comment 입력'), { target: { value: '가\u0000나' } })
-    expect(screen.queryByText('Comment를 입력하세요.')).not.toBeInTheDocument()
-    await view.user.type(screen.getByLabelText('Comment 입력'), '{Enter}')
+    await view.user.click(save)
 
     // then: 서버 문구가 칸 아래에 보이고 입력이 남는다
     expect(await screen.findByText('Comment에는 NUL 문자를 쓸 수 없습니다')).toBeVisible()
@@ -324,7 +320,8 @@ describe('Comments 탭의 삭제', () => {
     await screen.findByText('등록된 Comment가 없습니다.')
 
     // when: Comment를 쓰고 지운 뒤 Deal History 탭에서 "변경 대상" Comment를 고른다
-    await view.user.type(screen.getByLabelText('Comment 입력'), '이력 글{Enter}')
+    await view.user.type(screen.getByLabelText('Comment 입력'), '이력 글')
+    await view.user.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(commentItems()).toHaveLength(1))
     await view.user.click(screen.getByRole('button', { name: 'Comment 삭제' }))
     await view.user.click(within(await screen.findByRole('dialog', { name: 'Comment 삭제' })).getByRole('button', { name: '삭제' }))

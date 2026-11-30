@@ -89,6 +89,8 @@ tr.risk-stale > td { background: var(--risk-stale); }
 /* 입력 아래 문구 */
 .field-error { color: var(--danger); margin: 2px 0 0; font-size: var(--font-base); }
 .field-hint { color: var(--muted); margin: 2px 0 0; font-size: var(--font-base); }
+.comment-input-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.comment-input-row textarea { width: 100%; min-width: 0; resize: vertical; }
 .amount { font-variant-numeric: tabular-nums; }
 
 /* 정렬 가능한 표 머리글(SortableHeader). */
