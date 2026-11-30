@@ -12,15 +12,15 @@ interface Column {
 
 /** PRD DL-05의 목록 컬럼(Next Action은 Next Action·Due·상태 3열). 정렬 가능한 열만 sort 키를 가진다. */
 const COLUMNS: readonly Column[] = [
-  { label: 'Deal', sort: 'name', width: 20.8 },
-  { label: '담당자', sort: 'owner', width: 6.57 },
+  { label: 'Deal', sort: 'name', width: 17.5 },
+  { label: '담당자', sort: 'owner', width: 8 },
   { label: 'Vendor', sort: 'vendor', width: 6.58 },
   { label: 'Forecast', sort: 'forecastKey', width: 6.58 },
-  { label: AMOUNT_LABEL, sort: 'revenueAmount', width: 6.58 },
-  { label: 'Expected Close', sort: 'revenueDate', width: 6.58 },
+  { label: AMOUNT_LABEL, sort: 'revenueAmount', width: 10.5 },
+  { label: 'Expected Close', sort: 'revenueDate', width: 10.5 },
   { label: '최종 업데이트', sort: 'lastUpdatedAt', width: 6.58 },
-  { label: 'Next Action', width: 26.57 },
-  { label: 'Due Date', width: 6.58 },
+  { label: 'Next Action', width: 18.18 },
+  { label: 'Due Date', width: 9 },
   { label: 'Next Action 상태', width: 6.58 },
 ]
 
@@ -34,7 +34,7 @@ interface DealsTableProps {
 
 export function DealsTable({ rows, canWrite, sort, onSort, onSaved }: DealsTableProps) {
   return (
-    <div className="table-scroll">
+    <div className="table-scroll deals-table-scroll">
       <table className="deals-table">
         <colgroup>
           {COLUMNS.map(({ label, width }) => <col key={label} style={{ width: `${width}%` }} />)}
