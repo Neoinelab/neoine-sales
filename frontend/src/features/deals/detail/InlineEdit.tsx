@@ -34,6 +34,7 @@ interface InlineEditProps {
   fill?: boolean
   /** true면 버튼으로만 저장하며 편집 그룹 밖으로 포커스가 이동하면 취소한다. */
   saveButtons?: boolean
+  saveOnBlur?: boolean
   /** 같은 팝업의 다른 칸이 저장 중이다(saveButtons 칸의 "저장"을 끈다. 옛 값으로 앞 수정을 덮어쓰지 않게 한다). */
   otherSaving?: boolean
   /** 저장. 화면 검증 문구는 throw new Error(message)로, 서버 오류는 그대로 reject하면 된다. 성공하면 편집이 닫힌다. */
@@ -49,7 +50,7 @@ interface InlineEditProps {
  * 검증·서버 오류는 입력란 옆에 보이고 편집 상태를 유지한다(다시 고쳐 재시도).
  */
 export function InlineEdit(props: InlineEditProps) {
-  const { label, canEdit, display, initial, kind = 'text', options = [], control, noSpace = false, hint, asHeading = false, fill = false, saveButtons = false, otherSaving = false, onSave } = props
+  const { label, canEdit, display, initial, kind = 'text', options = [], control, noSpace = false, hint, asHeading = false, fill = false, saveButtons = false, saveOnBlur = false, otherSaving = false, onSave } = props
   const inputLabel = props.inputLabel ?? label
   const [editing, setEditing] = useState(false)
   const [text, setText] = useState(initial)
@@ -76,6 +77,7 @@ export function InlineEdit(props: InlineEditProps) {
   }, [error])
 
   function start() {
+    if (!saveButtons && otherSaving) return
     skipBlur.current = false
     setStartHeight(fill ? (openerRef.current?.offsetHeight ?? 0) : 0)
     setText(initial)
@@ -90,17 +92,17 @@ export function InlineEdit(props: InlineEditProps) {
     setError(null)
   }
 
-  async function commit(override?: string, option?: ComboOption) {
-    if (busy || (saveButtons && otherSaving)) return
+  async function commit(override?: string, option?: ComboOption, restoreFocus = true) {
+    if (busy || otherSaving) return
     // 날짜 칸은 DateInput이 글자를 확정한 값(blur 직전 상태 포함)을 쓰고, 틀린 날짜는 저장하지 않는다(문구는 칸이 보인다).
     const value = override ?? (kind === 'date' ? dateTextToValue(finalizeDateText(text)) : text)
     if (kind === 'date' && dateValueError(value) !== null) return
-    if (value === initial) return close()
+    if (value === initial) return close(restoreFocus)
     setBusy(true)
     setError(null)
     try {
       await onSave(value, option)
-      close()
+      close(restoreFocus)
     } catch (caught) {
       setError(caught)
     } finally {
@@ -114,7 +116,7 @@ export function InlineEdit(props: InlineEditProps) {
     if (event.key === 'Escape') {
       event.stopPropagation()
       close()
-    } else if (saveButtons) {
+    } else if (saveButtons || saveOnBlur) {
       return
     } else if (event.key === 'Enter' && !(event.target instanceof HTMLElement && (event.target.tagName === 'SELECT' || event.target.closest('.date-input-button')))) {
       event.preventDefault()
@@ -127,7 +129,7 @@ export function InlineEdit(props: InlineEditProps) {
     if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return
     if (saveButtons) close(false)
     else if (kind === 'select') close()
-    else void commit()
+    else void commit(undefined, undefined, !saveOnBlur)
   }
 
   function onChange(value: string) {
@@ -147,6 +149,7 @@ export function InlineEdit(props: InlineEditProps) {
         type="button"
         className={fill ? 'dd-click dd-click-fill' : 'dd-click'}
         aria-label={asHeading ? undefined : `${label} 수정`}
+        aria-disabled={!saveButtons && otherSaving ? true : undefined}
         title={asHeading ? `${label} 수정` : undefined}
         onClick={start}
       >
@@ -170,7 +173,7 @@ export function InlineEdit(props: InlineEditProps) {
           options={options}
           sanitize={noSpace ? (raw) => guard(label, raw) : undefined}
           onPick={(option) => void commit(option.value, option)}
-          commit={saveButtons ? (v) => v !== undefined && setText(v) : (v) => void commit(v)}
+          commit={saveButtons || saveOnBlur ? (v) => v !== undefined && setText(v) : (v) => void commit(v)}
           control={control}
           startHeight={startHeight}
         />

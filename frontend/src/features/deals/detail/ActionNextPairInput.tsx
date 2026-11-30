@@ -3,7 +3,6 @@ import { AutoGrowTextArea } from './AutoGrowTextArea'
 import { decodePair, encodePair } from './actionEdit'
 import type { InlineControlContext } from './InlineEdit'
 
-/** Next Action과 Due Date를 한 번에 고치는 입력기. 칸 사이 이동·Enter·달력 선택은 저장이 아니고(Next Action의 Enter는 줄바꿈), "저장" 버튼(saveButtons)이 둘을 함께 저장한다. */
 export function ActionNextPairInput({ value, onChange, commit, startHeight, busy }: InlineControlContext) {
   const { next, due } = decodePair(value)
   return (

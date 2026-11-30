@@ -19,7 +19,7 @@ export function ActionInlineField({ action, field, canEdit, saving, onSave }: Ac
       <InlineEdit
         label="Due Date"
         kind="date"
-        saveButtons
+        saveOnBlur
         otherSaving={saving}
         canEdit={canEdit && Boolean(action.nextAction)}
         display={action.dueDate ?? '—'}
@@ -33,11 +33,11 @@ export function ActionInlineField({ action, field, canEdit, saving, onSave }: Ac
     <InlineEdit
       label={next ? 'Next Action · Due Date' : '진행사항'}
       fill
-      saveButtons
+      saveOnBlur
       otherSaving={saving}
       kind="custom"
       canEdit={canEdit}
-      display={action[field] ?? '—'}
+      display={<span className="dd-action-text">{action[field] ?? '—'}</span>}
       initial={next ? encodePair(action.nextAction ?? '', action.dueDate ?? '') : (action.progress ?? '')}
       control={next ? ActionNextPairInput : ActionTextArea}
       onSave={(value) => onSave(next ? nextActionPatch(action, value) : progressPatch(action, value))}

@@ -20,7 +20,7 @@ describe('Actions 목록 인라인 수정', () => {
     { opener: '진행사항', label: '진행사항', draft: '버릴 진행사항' },
     { opener: 'Next Action · Due Date', label: 'Next Action', draft: '버릴 Next Action' },
     { opener: 'Due Date', label: 'Due Date', draft: '20300101' },
-  ])('$label 편집 중 다른 영역으로 포커스를 옮기면 저장 없이 취소한다', async (field) => {
+  ])('$label 편집 중 Esc를 누르면 저장 없이 취소한다', async (field) => {
     // given: Actions 표에서 값을 편집하고 있다
     const { user, row } = await setup()
     const update = vi.spyOn(gateway.actions, 'update')
@@ -29,15 +29,12 @@ describe('Actions 목록 인라인 수정', () => {
     const initial = input.value
     await user.clear(input)
     await user.type(input, field.draft)
-    const outside = screen.getByRole('tab', { name: 'Actions' })
-
-    // when: 편집 그룹 밖의 탭으로 포커스를 이동한다
-    await user.click(outside)
-
-    // then: 저장·취소 버튼이 사라지고 저장 요청 없이 원래 값으로 돌아간다
     expect(within(row).queryByRole('button', { name: `${field.opener} 저장` })).not.toBeInTheDocument()
     expect(within(row).queryByRole('button', { name: `${field.opener} 취소` })).not.toBeInTheDocument()
-    expect(outside).toHaveFocus()
+
+    await user.keyboard('{Escape}')
+
+    expect(within(row).getByRole('button', { name: `${field.opener} 수정` })).toHaveFocus()
     expect(update).not.toHaveBeenCalled()
     await user.click(within(row).getByRole('button', { name: `${field.opener} 수정` }))
     expect(within(row).getByLabelText(field.label)).toHaveValue(initial)
@@ -74,19 +71,19 @@ describe('Actions 목록 인라인 수정', () => {
     const { user, action, row } = await setup()
     await user.click(within(row).getByRole('button', { name: '진행사항 수정' }))
     await user.clear(within(row).getByLabelText('진행사항'))
-    await user.type(within(row).getByLabelText('진행사항'), '목록에서 수정한 진행사항')
-    await user.click(within(row).getByRole('button', { name: '진행사항 저장' }))
-    await waitFor(() => expect(within(row).getByRole('button', { name: '진행사항 수정' })).toHaveTextContent('목록에서 수정한 진행사항'))
+    await user.type(within(row).getByLabelText('진행사항'), '목록에서 수정한 진행사항{Enter}후속 내용')
+    await user.click(screen.getByRole('tab', { name: 'Actions' }))
+    await waitFor(() => expect(within(row).getByRole('button', { name: '진행사항 수정' }).textContent).toBe('목록에서 수정한 진행사항\n후속 내용'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
-    expect(stored).toMatchObject({ progress: '목록에서 수정한 진행사항', nextAction: action.nextAction, dueDate: action.dueDate })
+    expect(stored).toMatchObject({ progress: '목록에서 수정한 진행사항\n후속 내용', nextAction: action.nextAction, dueDate: action.dueDate })
   })
 
   it('saves Next Action in the row while preserving progress', async () => {
     const { user, action, row } = await setup()
     await user.click(within(row).getByRole('button', { name: 'Next Action · Due Date 수정' }))
     await user.type(within(row).getByLabelText('Next Action'), ' 목록 수정')
-    await user.click(within(row).getByRole('button', { name: 'Next Action · Due Date 저장' }))
+    await user.click(screen.getByRole('tab', { name: 'Actions' }))
     await waitFor(() => expect(within(row).getByRole('button', { name: 'Next Action · Due Date 수정' })).toHaveTextContent('요구사항 문서 전달 목록 수정'))
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
     expect(stored).toMatchObject({ progress: action.progress, nextAction: '요구사항 문서 전달 목록 수정', dueDate: action.dueDate })
@@ -97,7 +94,7 @@ describe('Actions 목록 인라인 수정', () => {
     await user.click(within(row).getByRole('button', { name: 'Due Date 수정' }))
     await user.clear(within(row).getByLabelText('Due Date'))
     await user.type(within(row).getByLabelText('Due Date'), '20270201')
-    await user.click(within(row).getByRole('button', { name: 'Due Date 저장' }))
+    await user.click(screen.getByRole('tab', { name: 'Actions' }))
     await waitFor(() => expect(within(row).getByRole('button', { name: 'Due Date 수정' })).toHaveTextContent('2027-02-01'))
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
@@ -112,7 +109,7 @@ describe('Actions 목록 인라인 수정', () => {
     expect(within(dialog).queryByLabelText('Next Action')).not.toBeInTheDocument()
     await user.clear(within(dialog).getByLabelText('Due Date'))
     await user.type(within(dialog).getByLabelText('Due Date'), '20270301')
-    await user.click(within(dialog).getByRole('button', { name: 'Due Date 저장' }))
+    await user.click(within(dialog).getByLabelText('Comment 입력'))
     await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Due Date 수정' })).toHaveTextContent('2027-03-01'))
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
     expect(stored).toMatchObject({ nextAction: action.nextAction, dueDate: '2027-03-01' })
@@ -130,10 +127,10 @@ describe('Actions 목록 인라인 수정', () => {
     const { user, action, row } = await setup()
     await user.click(within(row).getByRole('button', { name: 'Due Date 수정' }))
     await user.clear(within(row).getByLabelText('Due Date'))
-    await user.click(within(row).getByRole('button', { name: 'Due Date 저장' }))
+    await user.click(screen.getByRole('tab', { name: 'Actions' }))
     expect(await within(row).findByRole('alert')).toHaveTextContent('Due Date를 입력하세요.')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    await user.click(within(row).getByRole('button', { name: 'Due Date 취소' }))
+    await user.keyboard('{Escape}')
     expect(within(row).getByRole('button', { name: 'Due Date 수정' })).toHaveTextContent(action.dueDate ?? '')
     const stored = (await gateway.actions.list(action.dealCode, {})).find((item) => item.id === action.id)
     expect(stored?.dueDate).toBe(action.dueDate)

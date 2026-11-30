@@ -1,4 +1,3 @@
-import { useUpdateAction } from '../../../data/actions'
 import { useActionTypes } from '../../../data/actionTypes'
 import { useToday } from '../../../data/today'
 import { canEditAction, type Viewer } from '../../../shared/model/permissions'
@@ -9,7 +8,6 @@ import { Modal } from '../../../shared/ui/Modal'
 import { useCommentWriting } from '../../../data/comments'
 import { ActionComments } from './ActionComments'
 import { ActionDetailFields } from './ActionDetailFields'
-import { updateBody } from './actionEdit'
 import { messageOf } from './detailHelpers'
 import './detail.css'
 
@@ -26,25 +24,20 @@ interface ActionDetailDialogProps {
   error: unknown
   onChangeStatus: (action: DealAction, status: NextActionStatus) => void
   onDelete: (action: DealAction) => void
-  onNotice: (message: string) => void
+  saving: boolean
+  onSave: (patch: Partial<ActionUpdateInput>) => Promise<void>
   onClose: () => void
   /** 열릴 때 Comment 입력 칸에 포커스를 둔다(표의 Comment 아이콘으로 열었을 때). */
   focusComment?: boolean
 }
 
 /** Action 상세 팝업: 모든 항목을 보고, 권한이 있으면 칸별로 고치고 삭제한다. 저장 중에는 닫히지 않는다. */
-export function ActionDetailDialog({ deal, action, canWrite, me, pending, error, onChangeStatus, onDelete, onNotice, onClose, focusComment = false }: ActionDetailDialogProps) {
-  const update = useUpdateAction()
+export function ActionDetailDialog({ deal, action, canWrite, me, pending, error, onChangeStatus, onDelete, saving, onSave, onClose, focusComment = false }: ActionDetailDialogProps) {
   const today = useToday().today
   const types = useActionTypes().data ?? []
   const own = canWrite && me !== null && canEditAction(me, action.actor.id)
   const writing = useCommentWriting()
-  const busy = pending || update.isPending || writing
-
-  async function save(patch: Partial<ActionUpdateInput>) {
-    await update.mutateAsync({ dealCode: deal.code, actionId: action.id, input: updateBody(action, patch) })
-    onNotice('Action이 수정되었습니다.')
-  }
+  const busy = pending || saving || writing
 
   return (
     <Modal
@@ -73,9 +66,9 @@ export function ActionDetailDialog({ deal, action, canWrite, me, pending, error,
         registeredOn={deal.createdAt.slice(0, 10)}
         types={types}
         statusBusy={busy}
-        saving={update.isPending}
+        saving={saving}
         onChangeStatus={onChangeStatus}
-        onSave={save}
+        onSave={onSave}
       />
       <ErrorBanner error={error} format={messageOf} />
       <ActionComments deal={deal} action={action} canWrite={canWrite} me={me} focusInput={focusComment} />

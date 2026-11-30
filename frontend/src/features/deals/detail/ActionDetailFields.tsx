@@ -33,6 +33,7 @@ export function ActionDetailFields({ action, canEdit, today, registeredOn, types
           label="수행일"
           kind="date"
           canEdit={canEdit}
+          otherSaving={saving}
           display={action.actedOn}
           initial={action.actedOn}
           onSave={(value) => onSave(actedOnPatch(value, today, registeredOn))}
@@ -53,6 +54,7 @@ export function ActionDetailFields({ action, canEdit, today, registeredOn, types
           label="유형"
           kind="custom"
           canEdit={canEdit}
+          otherSaving={saving}
           display={action.type}
           initial={action.type}
           control={(ctx) => <ActionTypeInput value={ctx.value} onChange={ctx.onChange} onSelectOption={(o) => ctx.commit(o.value)} />}

@@ -9,7 +9,6 @@ interface AutoGrowTextAreaProps {
   disabled?: boolean
 }
 
-/** 값 버튼 높이로 시작해 내용이 넘치면 늘어나는 여러 줄 칸(줄어들어도 시작 높이 아래로는 내려가지 않는다). Enter 동작은 InlineEdit이 정한다(saveButtons 칸은 Enter·Shift+Enter 모두 줄바꿈, 아니면 Enter 저장·Shift+Enter 줄바꿈). */
 export function AutoGrowTextArea({ label, value, onChange, startHeight, disabled = false }: AutoGrowTextAreaProps) {
   const ref = useRef<HTMLTextAreaElement>(null)
   /** 마지막으로 이 컴포넌트가 정한 높이(px). 이것과 다르면 사용자가 끌어서 바꾼 높이다. */

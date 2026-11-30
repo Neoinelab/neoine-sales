@@ -67,6 +67,7 @@ button.dd-small { padding: 2px 8px; }
 .content .dd-action-scroll .dd-action-table .dd-next-action-status { flex-wrap: nowrap; white-space: nowrap; }
 .content .dd-action-scroll .dd-next-action-status > button { flex: none; white-space: nowrap; }
 .dd-action-table td.dd-col-long { min-width: 40em; overflow-wrap: anywhere; white-space: pre-wrap; }
+.dd-action-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dd-action-table tr.dd-action-row:hover { background: var(--accent-soft); }
 .dd-action-dl dd.dd-pre { white-space: pre-wrap; }
 .dd-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }

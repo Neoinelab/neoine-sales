@@ -143,7 +143,6 @@ describe('Next Action 편집 칸', () => {
     const opener = within(dialog).getByRole('button', { name: 'Next Action · Due Date 수정' })
     expect(opener).toHaveClass('dd-click-fill')
 
-    // when: 수정을 열어 Next Action 칸 끝에 Enter, "추가 자료", Shift+Enter, "참고"를 치고 저장을 누른다
     await view.user.click(opener)
     const next = within(dialog).getByLabelText('Next Action')
     // then: 여러 줄 칸(textarea)이 dd-fill-text, 높이 48px, 포커스로 열리고 Due Date 칸이 함께 있다
@@ -157,7 +156,7 @@ describe('Next Action 편집 칸', () => {
     // then: 저장 전에는 요청이 없고 칸 값에 줄바꿈이 실제로 들어 있다(공백으로 바뀌지 않았다)
     expect(update).not.toHaveBeenCalled()
     expect((next as HTMLTextAreaElement).value).toBe('요구사항 문서 전달\n추가 자료\n참고')
-    await view.user.click(within(dialog).getByRole('button', { name: 'Next Action · Due Date 저장' }))
+    await view.user.click(within(dialog).getByLabelText('Comment 입력'))
 
     // then: 수정 요청은 한 번이고 줄바꿈이 든 Next Action과 Due를 보내며 팝업이 두 줄로 보인다
     await waitFor(() => expect(update).toHaveBeenCalledTimes(1))

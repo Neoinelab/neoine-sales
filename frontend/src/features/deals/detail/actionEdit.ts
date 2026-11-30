@@ -1,7 +1,7 @@
 /** Action 상세 팝업의 칸별 인라인 수정: 화면 검증과 수정 요청 본문 만들기(순수 함수). 서버가 같은 규칙으로 다시 검증한다. */
 import { ACTION_TYPE_NAME_MAX_LENGTH } from '../../../shared/model/constants'
 import { toChoice } from '../../../shared/model/catalogChoice'
-import { dateValueError } from '../../../shared/model/dateText'
+import { dateTextToValue, dateValueError, finalizeDateText } from '../../../shared/model/dateText'
 import type { ActionUpdateInput } from '../../../shared/model/inputs'
 import type { DealAction } from '../../../shared/model/types'
 
@@ -51,9 +51,10 @@ export function nextActionPatch(action: DealAction, value: string): Partial<Acti
     return { nextAction: '', dueDate: null }
   }
   if (due === '') throw new Error('Due Date를 입력하세요.')
-  const invalid = dateValueError(due)
+  const dueDate = dateTextToValue(finalizeDateText(due))
+  const invalid = dateValueError(dueDate)
   if (invalid !== null) throw new Error(invalid)
-  return { nextAction, dueDate: due }
+  return { nextAction, dueDate }
 }
 
 export function dueDatePatch(action: DealAction, due: string): Partial<ActionUpdateInput> {

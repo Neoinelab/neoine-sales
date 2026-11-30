@@ -157,7 +157,8 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           error={error}
           onChangeStatus={requestStatus}
           onDelete={setTarget}
-          onNotice={onNotice}
+          saving={update.isPending}
+          onSave={(patch) => save(shown, patch)}
           focusComment={focusComment}
           onClose={() => setOpened(null)}
         />

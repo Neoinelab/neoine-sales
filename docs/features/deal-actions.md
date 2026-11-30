@@ -37,8 +37,7 @@
 ### 2026-11-25 Actions 상태·인라인 편집 변경 (사용자 요청 확정)
 
 - Actions 표에서는 Open 상태와 종료(수행) 버튼을 한 줄에 표시한다. 종료된 행은 상태 라벨만 표시한다. 미수행 종료와 종료 상태의 변경은 수행일을 눌러 Action 상세 팝업에서 한다. 좁은 화면에서는 표 안에서 가로 스크롤한다.
-- 저장·취소 버튼을 쓰는 인라인 편집은 입력기·달력·저장·취소를 포함한 편집 그룹 내부의 포커스 이동을 허용한다. 그룹 밖으로 포커스가 이동하면 저장 요청 없이 취소하고 원래 값을 표시하며, 이동한 포커스를 되돌리지 않는다. 저장 요청 중에는 기존 동작을 유지한다.
-- 이 규칙은 이전 AC-R56·AC-157의 외부 포커스 이동 후 편집 유지 규칙을 대체한다.
+- Actions 표와 상세 팝업의 진행사항·Next Action·Due Date 인라인 편집은 AC-R56을 따른다.
 
 ### 2.1 용어
 
@@ -164,13 +163,13 @@ Deal History
 - **AC-R47** 상세 팝업 수행일 인라인 편집의 검증·보내기(2026-11-13 추가, 2026-11-16 수정 팝업 → 상세 팝업 인라인으로 변경): 검증은 AC-R41에서 이전 Next Action 비교를 뺀 단계만 위에서부터 한다 — 빈 값 "수행일을 입력하세요." → 덜 쳤거나 틀린 날짜는 `DateInput` 문구(UI-R7)이고 저장하지 않음(DD-R31) → 저장 때 오늘(`useToday`)보다 뒤 "수행일은 오늘 이후로 지정할 수 없습니다." → Deal 등록일(Deal `createdAt` 앞 10자, TM-R14)보다 앞 "수행일은 Deal 등록일(<YYYY-MM-DD>) 이전으로 지정할 수 없습니다.". 기준 행·다른 Action·종료일과의 비교는 하지 않는다(AC-R46). 문구는 그 칸 아래에 보이고 편집이 열린 채이며 요청을 보내지 않는다. 그 Action의 원래 수행일과 같으면 요청 없이 편집을 닫고(DD-R31), 다르면 `acted_on`(ISO 날짜)을 실어 보낸다(AC-R50). 성공하면 알림 "Action이 수정되었습니다."(AC-R28), 팝업 수행일이 새 날짜이고, 목록·요약 바 Next Action을 다시 읽어 그 행이 바뀐 수행일 자리(서버 순서)에 보인다. 서버 422(AC-R45)는 그 칸 아래 오류 배너다.
 - **AC-R48** 수행일 링크 열기: 수행일 링크를 누르거나 링크에 포커스를 두고 Enter를 누르면 그 Action의 상세 팝업(AC-R49)이 열린다. 행 자체·유형·빈 칸의 클릭과 행의 Enter·Space는 팝업을 열지 않는다. 진행사항·Next Action·Due Date는 인라인 수정한다. 팝업을 닫으면 수행일 링크로 포커스가 돌아온다. 상태 버튼은 상태 변경만 처리하며, Comment 아이콘(CM-R40)은 별도로 Comment 영역에 포커스를 둔 상세 팝업을 연다. 주소 `?tab=actions&action=<id>`로도 그 Action 팝업을 연다(CM-R37).
 - **AC-R49** 상세 팝업(2026-11-16, 모달 `wide` + 전용 폭 클래스 AC-R55(2026-11-21), 제목 "Action 상세"): 키·값 줄로 위에서부터 수행일(`YYYY-MM-DD`), 담당자(사용자 표기, 퇴사자 "<이름>(퇴사)"), 등록 시점 Status·Forecast(스냅숏 배지 둘, 현재 Deal 값과 다를 수 있음), 유형(현재 이름), 진행사항(줄바꿈 그대로), Next Action, Due Date(표와 같은 판정으로 기한초과면 RK-R18 배지), Next Action 상태(라벨 Open·종료(수행)·종료(미수행), 종료면 뒤에 " · 종료일 <YYYY-MM-DD>", Next Action이 없으면 "—")를 보이고, 맨 아래에 Comment 영역(CM-R41)이 있다. 빈 값은 "—". 담당자·등록 시점 Status·Forecast는 누구에게나 읽기 전용이다. Next Action 상태는 팝업의 상태 변경 버튼으로 바꿀 수 있다(AC-R54). 아래 버튼: 수정 권한(AC-R50)이 있으면 위험 스타일 "삭제"(AC-R52)와 "닫기". `canWrite`이지만 그 Action을 바꿀 수 없는 사람(다른 sales)에게는 "삭제"가 꺼진 채 title "본인 Action 또는 admin만 삭제할 수 있습니다."이고 팝업 위쪽에 안내 "본인 Action 또는 admin만 수정·삭제할 수 있습니다."가 보인다(확정 Q6). user에게는 "삭제"와 안내가 없고 "닫기"만 있다. 열면 포커스는 UI-R26대로 간다. "닫기"·Esc는 팝업을 닫는다(편집 중인 칸이 있으면 Esc는 그 칸만 닫음, AC-R50). 팝업이 보이는 값은 연 Action의 최신 서버 값(인라인 저장 응답 또는 목록 재조회)이고, 저장 뒤 그 Action이 검색 조건에서 빠져도 팝업은 닫히지 않는다. (2026-11-17 Memo 줄 → Comment 영역)
-- **AC-R50** 상세 팝업 인라인 수정 공통(2026-11-16): 수정 권한 = `canWrite`이고 `canEditAction`(AC-R17: admin은 모든 Action, sales는 본인 Action)이다. 권한이 있으면 수행일·유형·진행사항·Next Action·Due Date 값이 Deal 상세 인라인 편집(DD-R31)처럼 누를 수 있는 값 버튼(접근 이름 "<칸 이름> 수정", Next Action 묶음은 "Next Action · Due Date 수정", Due Date 단독 편집은 "Due Date 수정")이고, 권한이 없으면 값만 보인다. 편집 열기(누름·Enter·Space)·입력기 포커스·값이 그대로면 요청 없음·실패 시 칸 아래 오류 배너와 편집 유지는 DD-R31을 따른다. 저장 방식은 수행일·유형이 DD-R31(Enter와 포커스 이동 저장)이고, 진행사항·Next Action 묶음·Due Date 단독 편집은 "저장"·"취소" 버튼으로만 저장·취소한다(AC-R56, 2026-11-21). 칸 하나를 저장하면 `PUT /deal-actions/{id}`(AC-R13)를 한 번 보낸다: 바꾼 칸만 새 값이고 나머지 내용 칸(`action`·`next_action`·`due_date`)은 팝업이 보이는 현재 값 그대로, `action_type`은 유형 칸을 저장할 때가 아니면 그 Action의 원래 유형 `{id}`다(팝업을 연 뒤 admin이 유형 이름을 바꿔도 원래 id라 새 유형이 생기지 않음 — 예전 AC-R30에서 옮김). `acted_on`은 수행일 칸을 다른 날짜로 저장할 때만 싣는다(AC-R47). 내용이 바뀐 저장마다 Deal History "수정" 이력이 1건씩 남는다(AC-R11). 성공하면 그 칸 편집을 닫고 팝업에 서버 응답 값을 보이며, 탭 알림 "Action이 수정되었습니다."(AC-R28)와 함께 목록·요약 바 Next Action·Deal History를 다시 읽는다. 팝업은 열린 채다. 저장 중(요청 진행 중)에는 "닫기"·"삭제"가 꺼지고 Esc를 무시한다. 편집 중인 칸이 있을 때 Esc는 그 칸 입력을 버리고 편집만 닫으며 팝업은 열려 있다(다음 Esc가 팝업을 닫음). 서버 거절(403 남의 Action, 404 "Action을 찾을 수 없습니다.", 422)은 그 칸 아래 오류 배너(서버 문구)이고 입력을 유지한다. (2026-11-17 Memo 칸 삭제)
+- **AC-R50** 상세 팝업 인라인 수정 공통(2026-11-16): 수정 권한 = `canWrite`이고 `canEditAction`(AC-R17: admin은 모든 Action, sales는 본인 Action)이다. 권한이 있으면 수행일·유형·진행사항·Next Action·Due Date 값이 Deal 상세 인라인 편집(DD-R31)처럼 누를 수 있는 값 버튼(접근 이름 "<칸 이름> 수정", Next Action 묶음은 "Next Action · Due Date 수정", Due Date 단독 편집은 "Due Date 수정")이고, 권한이 없으면 값만 보인다. 편집 열기(누름·Enter·Space)·입력기 포커스·값이 그대로면 요청 없음·실패 시 칸 아래 오류 배너와 편집 유지는 DD-R31을 따른다. 저장 방식은 수행일·유형이 DD-R31(Enter와 포커스 이동 저장)이고, 진행사항·Next Action 묶음·Due Date 단독 편집은 포커스 이동으로 저장하고 Esc로 취소한다(AC-R56). 칸 하나를 저장하면 `PUT /deal-actions/{id}`(AC-R13)를 한 번 보낸다: 바꾼 칸만 새 값이고 나머지 내용 칸(`action`·`next_action`·`due_date`)은 팝업이 보이는 현재 값 그대로, `action_type`은 유형 칸을 저장할 때가 아니면 그 Action의 원래 유형 `{id}`다(팝업을 연 뒤 admin이 유형 이름을 바꿔도 원래 id라 새 유형이 생기지 않음 — 예전 AC-R30에서 옮김). `acted_on`은 수행일 칸을 다른 날짜로 저장할 때만 싣는다(AC-R47). 내용이 바뀐 저장마다 Deal History "수정" 이력이 1건씩 남는다(AC-R11). 성공하면 그 칸 편집을 닫고 팝업에 서버 응답 값을 보이며, 탭 알림 "Action이 수정되었습니다."(AC-R28)와 함께 목록·요약 바 Next Action·Deal History를 다시 읽는다. 팝업은 열린 채다. 저장 중(요청 진행 중)에는 "닫기"·"삭제"가 꺼지고 Esc를 무시한다. 편집 중인 칸이 있을 때 Esc는 그 칸 입력을 버리고 편집만 닫으며 팝업은 열려 있다(다음 Esc가 팝업을 닫음). 서버 거절(403 남의 Action, 404 "Action을 찾을 수 없습니다.", 422)은 그 칸 아래 오류 배너(서버 문구)이고 입력을 유지한다. (2026-11-17 Memo 칸 삭제)
 - **AC-R51** 칸별 편집기와 화면 검증(2026-11-16, 걸리면 그 칸 아래 문구, 편집 유지, 요청 없음): (2026-11-17 Memo 칸 삭제)
   - Due Date 단독 편집: Next Action이 있을 때만 목록과 상세 팝업에 "Due Date 수정" 버튼을 제공한다. Next Action이 없으면 Due Date는 읽기 전용이며 클릭해도 입력기나 상세 팝업을 열지 않는다. 기존 Next Action·진행사항·유형은 유지한다. 날짜 입력 후 "Due Date 저장"·"Due Date 취소"로 처리하고, 빈 날짜는 "Due Date를 입력하세요."로 거절한다. Next Action 묶음 편집을 열 필요는 없다.
   - 수행일: `DateInput`(UI-R1~R11, 처음 값 그 Action의 수행일). 검증·보내기는 AC-R47.
   - 유형: 콤보박스(UI-R18~R21, 서버 순서 CL-R3의 유형 후보, 부분 일치·대소문자 무시, 처음 값 현재 이름). 후보를 고르면 즉시, 직접 입력은 Enter·포커스 이동으로 저장한다. 공백뿐이면 "유형을 입력하세요.", 51자 이상(코드 포인트)이면 "유형은 50자 이내로 입력하세요.". 목록을 읽었고 입력이 어떤 유형과도(대소문자 무시) 같지 않으면 편집 중 안내 "목록에 없는 유형입니다. 저장하면 새 유형으로 추가됩니다."(AC-R25). 보낼 때 CL-R16(같은 이름이 있으면 `{id}`, 없으면 `{name}`). 현재 이름과 같으면 요청 없음.
-  - 진행사항: 여러 줄 칸(처음 값 현재 값, 폭·높이 AC-R55). Enter와 Shift+Enter는 모두 줄바꿈이고 저장하지 않으며, 포커스 이동도 저장하지 않는다. 저장·취소는 칸 아래 "저장"·"취소" 버튼으로만 한다(AC-R56, 2026-11-21 — 예전 "Enter 저장, 포커스 이동 저장(확정 Q3)"과 "한글 조합 중 Enter는 저장하지 않음"은 Enter가 저장하지 않게 되어 없앰). 진행사항을 비웠고 Next Action도 비어 있으면 "저장"을 눌렀을 때 "진행사항 또는 Next Action을 입력하세요.".
-  - Next Action·Due Date(한 묶음, 확정 Q2): 편집을 열면 Next Action 여러 줄 칸(접근 이름 "Next Action", 폭·높이 AC-R55, 2026-11-21 한 줄 입력에서 변경)과 그 아래 줄의 Due Date `DateInput`(접근 이름 "Due Date")이 함께 열리고 Next Action 칸에 포커스가 간다. Due Date 칸 아래 줄의 "저장" 버튼을 누르면 두 값을 한 요청으로 저장하고 "취소"는 두 칸 입력을 모두 버린다(AC-R56, 2026-11-21). Next Action 칸의 Enter와 Shift+Enter는 모두 줄바꿈이다. Due Date 칸의 Enter는 날짜 글자만 확정하고(월·일 0 채우기, UI-R4) 저장하지 않으며, 달력에서 고른 날짜도 칸 값만 바꾼다. 묶음 밖으로 포커스가 나가는 것·묶음 안 칸 사이 이동·달력 버튼 이동은 저장이 아니다(예전 "포커스 이동·Enter로 저장"은 폐지). Next Action을 모두 지우면 Due Date도 비운다. 검증(위에서부터): Next Action과 진행사항이 모두 비면 "진행사항 또는 Next Action을 입력하세요." → Next Action이 있는데 Due Date가 비면 "Due Date를 입력하세요.", 덜 쳤거나 틀린 Due Date는 `DateInput` 문구(UI-R7) → Next Action 없이 Due Date가 있으면 "Next Action 없이 Due Date를 입력할 수 없습니다.". 두 값이 그대로면 요청 없음. yyyymmdd로 친 Due Date는 ISO 날짜로 보낸다. 저장 결과의 Next Action 상태는 AC-R14(비우면 상태 없음, 없던 Next Action을 채우면 Open, 고치면 그대로)다.
+  - 진행사항: 여러 줄 칸(처음 값 현재 값, 폭·높이 AC-R55). Enter와 Shift+Enter는 줄바꿈이다. 편집 그룹 밖으로 포커스가 이동하면 저장하고 Esc로 취소한다(AC-R56). 진행사항과 Next Action이 모두 비면 "진행사항 또는 Next Action을 입력하세요."를 표시한다.
+  - Next Action·Due Date(한 묶음): Next Action 여러 줄 칸과 Due Date `DateInput`을 함께 열고 Next Action 칸에 포커스를 둔다. Next Action에서 Enter와 Shift+Enter는 줄바꿈이다. Due Date에서 Enter나 달력 선택은 날짜 값만 확정한다. 그룹 밖으로 포커스가 이동하면 두 값을 한 요청으로 저장하고 Esc로 두 입력을 버린다(AC-R56). Next Action을 지우면 Due Date도 비운다. 저장할 때 진행사항·Next Action 중 하나가 있는지, Next Action과 Due Date가 짝을 이루고 날짜가 유효한지 검증한다.
 - **AC-R52** 상세 팝업 삭제(2026-11-16): "삭제" 버튼은 상세 팝업 아래쪽에만 있다(표에는 없음). 수정 권한(AC-R50)이 있을 때만 켜지고 다른 sales에게는 꺼진 채 보이며 user에게는 없다(AC-R49). 누르면 삭제 확인(AC-R31)이 상세 팝업 위에 열리고, 확인해야 `DELETE /deal-actions/{id}`(AC-R16)를 보낸다.
 - **AC-R53** 표 칸 폭(2026-11-16): Action 목록 표의 진행사항·Next Action 칸은 최소 폭 `40em`(한글 약 40자가 한 줄에 들어가는 폭)이고 최대 폭 제한이 없으며(공통 `.dd-table td.wrap`의 280px 제한을 받지 않음) 긴 글은 칸 안에서 줄을 바꾼다. 수행일·유형·Due Date·상태 칸은 줄바꿈하지 않는다(`white-space: nowrap`). 화면이 좁으면 표 전체가 가로로 스크롤된다(`dd-scroll`). 다른 표(Deal History 등)의 칸 폭은 바뀌지 않는다. (확정 Q7: 40em, 사용자 변경)
 - **AC-R54** 상세 팝업의 Next Action 상태 변경(2026-11-16, 확정 Q4): 상세 팝업의 Next Action 상태 줄은 라벨(AC-R49)과 함께 현재 상태를 제외한 상태 변경 버튼("종료(수행)"·"종료(미수행)"·"Open으로")을 표시한다. 버튼은 표의 상태 칸과 같은 사람(쓰기 권한이 있고 admin이거나 본인 Action의 sales)에게만 보이고 다른 sales와 `user`는 라벨만 본다. 동작·요청·오류·캐시 무효화는 표와 같다(NA-R22~R24): 모든 상태 변경 버튼은 `NextActionStatusDialog`를 열고, 확인하면 입력한 Comment(빈 값 가능, NA-R22·R23·CM-R43)로 `PUT /deal-actions/{id}/next-action-status`를 보낸다. 성공하면 대화상자만 닫고 상세 팝업은 열린 채 새 상태·종료일과 Comment 영역의 새 Comment를 보이며 표의 상태 칸도 같은 값이다. 실패하면 상태 변경 대화상자에서 오류를 표시하고 입력한 Comment를 유지한다. 요청이 진행 중이면 표·팝업의 모든 상태 버튼과 "닫기"·"삭제"가 꺼진다. Next Action이 없는 Action은 상태 줄이 "—"이고 버튼이 없다. 상태 변경 대화상자의 "취소"·Esc는 그 대화상자만 닫는다.
@@ -179,15 +178,10 @@ Deal History
   - 읽기 상자: 수정 권한(AC-R50)이 있을 때 진행사항·Next Action의 값 버튼(`button.dd-click`)은 클래스 `dd-click-fill`을 더 가져 값 칸 폭 전체를 차지한다(`display: block`, `width: 100%`). 따라서 마우스를 올렸을 때(hover) 강조되는 상자는 값 칸 폭 × 글이 차지하는 높이다. 수행일·유형 값 버튼과 Deal 상세의 다른 인라인 편집(DD-R31)은 바뀌지 않는다. 권한이 없으면 값만 보이는 것은 그대로다.
   - 편집 칸: 그 값 버튼을 눌러 편집을 열면 여러 줄 칸(textarea, 클래스 `dd-fill-text`)이 같은 자리에 같은 상자로 열린다 — 폭은 값 칸 폭 전체(`width: 100%`), 테두리·안쪽 여백·글꼴·줄 높이는 값 버튼과 같다(기존 `.deal-detail .dd-inline-edit textarea` 규칙). 시작 높이는 편집을 연 순간 값 버튼의 테두리 포함 높이(`offsetHeight`, px)다. 입력으로 내용 높이(`scrollHeight`에 위아래 테두리 2px를 더한 값)가 시작 높이보다 커지면 칸이 내용 높이로 늘어나고(스크롤바 없이), 글을 지워도 시작 높이 아래로는 줄지 않는다. 사용자는 세로로 크기를 조절할 수 있다(`resize: vertical`). 값 버튼 높이를 잴 수 없으면(0) 높이를 지정하지 않고 3줄(`rows=3`)로 연다. 이 규칙은 상세 팝업의 진행사항 칸과 Next Action·Due Date 묶음의 Next Action 칸에만 적용한다(Action 추가 팝업의 입력 칸은 그대로).
   - 사람 확인(브라우저, jsdom은 레이아웃을 계산하지 못함): 화면 폭 1920·1280·760·375px에서 팝업 폭, 긴 진행사항(여러 줄)·짧은 값·"—"에서 hover 상자와 편집 칸의 위치·폭·높이가 같아 글자가 움직이지 않음, 입력하며 칸이 늘어남, 겹친 종료 대화상자·삭제 확인의 폭이 예전과 같음, 다크 모드, 720px 이하 1열 배치.
-- **AC-R56** 진행사항·Next Action 편집의 명시적 저장·취소(2026-11-21): 상세 팝업의 진행사항 편집과 Next Action·Due Date 묶음 편집(AC-R51)은 DD-R31의 "Enter·포커스 이동으로 저장"을 쓰지 않는다. 수행일·유형 편집, Deal 상세의 인라인 편집(DD-R31), Action 추가 팝업(AC-R23)은 각 규칙을 따른다. Comment 입력은 CM-R35를 따른다.
-  - 버튼: 편집기 바로 아래 줄(묶음은 Due Date 칸 아래)에 왼쪽부터 "저장"(주 버튼, `primary`)·"취소" 두 버튼이 있다. 보이는 글자는 "저장"·"취소"이고 접근 이름은 "<칸 이름> 저장"·"<칸 이름> 취소" — "진행사항 저장"·"진행사항 취소", "Next Action · Due Date 저장"·"Next Action · Due Date 취소"다. 두 버튼은 편집 그룹("<칸 이름> 편집") 안에 있고, 검증·서버 오류 배너는 버튼 줄 아래에 보인다. 수행일·유형 편집에는 이 버튼이 없다.
-  - 키보드: 여러 줄 칸의 Enter와 Shift+Enter는 줄바꿈(브라우저 기본 동작, 한글 조합 중 Enter도 기본 동작)이고 저장하지 않는다. 저장 단축키(Ctrl·Cmd+Enter 등)는 없다. 버튼에 포커스를 두고 Enter·Space를 누르면 그 버튼을 누른 것이다. Tab 순서는 진행사항 칸 → "저장" → "취소", 묶음은 Next Action 칸 → Due Date 칸 → 달력 버튼 → "저장" → "취소"다. 편집 그룹 안 어디서든(버튼 포함) Esc는 "취소"와 같고 팝업은 닫지 않는다(AC-R50).
-  - 포커스 이동: 편집 그룹 밖으로 포커스가 나가도(Tab, 팝업 안 다른 곳 클릭, 다른 칸 값 버튼 클릭) 저장하지도 닫지도 않고 입력한 값과 편집 상태를 그대로 둔다. 여러 칸의 편집이 동시에 열려 있을 수 있고 각 칸은 자기 버튼으로만 저장·취소한다.
-  - "저장": AC-R51 검증 → AC-R50 요청 순서는 예전 Enter 저장과 같다. 값이 연 때와 같으면 요청 없이 편집을 닫는다(버튼은 값이 같아도 켜져 있다). 화면 검증·서버 거절이면 버튼 줄 아래 문구를 보이고 편집·입력을 유지하며 포커스는 첫 입력 칸(진행사항 칸·Next Action 칸)으로 간다. 성공하면 편집을 닫고 알림 "Action이 수정되었습니다."(AC-R28)를 보이며 포커스는 그 칸의 값 버튼("<칸 이름> 수정")으로 돌아간다.
-  - "취소": 입력을 버리고 요청 없이 편집을 닫으며 포커스는 값 버튼으로 돌아간다. 상세 팝업은 열린 채다.
-  - 저장 중(요청 진행 중, 2026-11-21 리뷰 반영): 두 편집(진행사항, Next Action·Due Date)이 동시에 열려 있어도 한 요청이 끝나기 전에는 **다른 칸의 "저장"도 꺼진다**(요청은 항상 Action 전체 값을 보내므로 동시에 두 저장을 보내면 앞 수정을 덮어쓴다). 응답이 오면 다시 켜지고 그때 다른 칸의 저장은 갱신된 Action 값 위에서 이루어진다. 여러 줄 칸, Due Date 칸과 달력 버튼, "저장"·"취소"가 꺼지고 Esc를 무시하며, 팝업의 "닫기"·"삭제"도 꺼진다(AC-R50). 응답이 오면 다시 켜진다(성공이면 편집이 닫힌다).
-  - 저장하지 않고 팝업을 닫을 때: 편집이 열린 채 팝업 "닫기"를 누르거나 포커스가 편집 그룹 밖에 있을 때 Esc로 팝업을 닫으면, 입력은 저장되지 않고 버려지며 확인 창은 없다(사용자 결정 2026-11-21). 다시 열면 서버 값이 보인다.
-  - 사람 확인(브라우저): 버튼 줄 위치·간격(1920·760·375px, 다크 모드), 한글 입력 중 Enter 줄바꿈, 긴 글에서 칸이 늘어날 때 버튼이 칸 아래로 따라 내려감.
+- **AC-R56** 진행사항·Next Action·Due Date 자동 저장: Actions 표와 상세 팝업에서 편집 그룹 밖으로 포커스를 옮기면 변경 사항을 저장한다. 값이 같으면 요청 없이 닫는다. Esc는 입력을 취소하고 값 버튼으로 포커스를 돌려준다. 저장·취소 버튼은 표시하지 않는다.
+  - 여러 줄 입력의 Enter와 Shift+Enter는 줄바꿈이다. 묶음 안의 입력기 사이를 이동하거나 날짜를 확정하는 동안 편집을 유지한다. 읽기 상태에서도 진행사항과 Next Action의 줄바꿈을 표시한다.
+  - 저장 성공 시 이동한 곳에 포커스를 유지한다. 화면 검증이나 서버 요청이 실패하면 편집과 입력을 유지하고 오류를 표시한다.
+  - 저장 중에는 다른 칸이 이전 값을 덮어쓰지 않도록 다음 편집을 막는다. 응답을 받은 뒤 최신 값으로 편집할 수 있다.
 
 ### 2.4 상태와 전이
 
@@ -478,13 +472,12 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 | AC-154 | 화면: 진행사항 편집 칸은 값 칸 폭 전체이고 값 버튼 높이로 시작한다 | AC-R55, AC-R51, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.size.test.tsx` |
 | AC-155 | 화면: 편집 칸은 글이 길어지면 내용 높이로 늘고 지워도 시작 높이 아래로 줄지 않는다 | AC-R55, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.size.test.tsx` |
 | AC-156 | 화면: Next Action 편집 칸도 같은 크기의 여러 줄 칸이고 Enter·Shift+Enter는 줄바꿈이며 "저장"이 Due Date와 함께 저장한다 | AC-R55, AC-R51, AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.size.test.tsx` |
-| AC-157 | 화면: 진행사항 편집 밖으로 포커스가 나가면 저장 없이 취소한다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-158 | 화면: 묶음 편집에서 Due Date를 달력으로 골라도 저장하지 않는다 | AC-R56, AC-R51, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-159 | 화면: 진행사항·묶음 편집에만 "저장"·"취소" 버튼이 있고 접근 이름과 Tab 순서가 정해져 있다 | AC-R56 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-160 | 화면: "저장" 성공과 "취소" 뒤 포커스는 그 칸의 값 버튼으로 돌아온다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-161 | 화면: 저장하지 않은 편집이 있는 채 팝업을 닫으면 요청 없이 입력이 버려진다 | AC-R56, AC-R49 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-162 | 화면: 한 편집을 저장하는 동안 다른 칸 편집의 "저장"도 꺼져 앞 수정을 덮어쓰지 않는다 | AC-R56, AC-R50 | frontend | `features/deals/detail/ActionDetailDialog.saveButtons.test.tsx` |
-| AC-163 | 화면: Actions 표의 진행사항·Next Action·Due Date 편집 밖으로 포커스를 옮기면 저장 없이 취소한다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionsTab.inline.test.tsx` |
+| AC-157 | 화면: 진행사항에서 Tab으로 이동하면 저장되며 이동한 곳에 포커스가 유지된다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
+| AC-158 | 화면: 묶음 편집에서 날짜를 골라도 그룹을 벗어날 때까지 저장하지 않는다 | AC-R56, AC-R51, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
+| AC-159 | 화면: 진행사항·묶음 편집에는 저장·취소 버튼이 없다 | AC-R56 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
+| AC-160 | 화면: Esc는 묶음 입력을 버리고 값 버튼으로 포커스를 돌려준다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
+| AC-162 | 화면: 저장 중에 다른 칸을 열지 않으며 다음 저장에 갱신된 값을 사용한다 | AC-R56, AC-R50 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
+| AC-163 | 화면: Actions 표에서 포커스를 옮기면 저장하고 Esc는 입력을 취소한다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionsTab.inline.test.tsx` |
 
 ### AC-001 sales가 Action을 등록하면 201과 Location이고 수행일·담당자·스냅숏을 서버가 정한다
 - Given KIM이 Status 제품소개(introduction)·Forecast Best인 Deal을 연 상태이고 서버 시계가 T다
@@ -1199,40 +1192,33 @@ AC-118~AC-127 공통: KIM의 기본 Action X(수행일 2026-11-12, `created_at` 
 - When "Next Action · Due Date 수정"을 눌러 Next Action 칸 끝에 Enter, "추가 자료", Shift+Enter, "참고"를 치고 "Next Action · Due Date 저장"을 누른다
 - Then 열린 "Next Action" 칸은 여러 줄 칸(textarea)이고 클래스 `dd-fill-text`, 인라인 높이 `48px`로 열려 포커스가 있으며 "Due Date" 칸이 함께 있다. 값 버튼은 클래스 `dd-click-fill`을 가진다. 저장을 누르기 전에는 요청이 없고 칸 값은 "요구사항 문서 전달\n추가 자료\n참고"다. 수정 요청은 한 번이고 본문은 Next Action "요구사항 문서 전달\n추가 자료\n참고"·Due `2027-01-15`이며 팝업의 Next Action이 세 줄로 보인다
 
-### AC-157 화면: 진행사항 편집 밖으로 포커스가 나가면 저장 없이 취소한다
+### AC-157 화면: 진행사항 편집 밖으로 포커스가 나가면 자동 저장한다
 - Given KIM의 Action A(진행사항 "킥오프 미팅") 상세 팝업에서 "진행사항 수정"을 열어 끝에 " 후속"을 쳤다
-- When Tab을 세 번 눌러 진행사항 칸 → "진행사항 저장" → "진행사항 취소"를 지나 편집 그룹 밖으로 포커스를 옮기고, 이어서 "유형 수정"을 누른다
-- Then 수정 요청이 없고 진행사항은 원래 값 "킥오프 미팅"으로 돌아온다. 진행사항 저장·취소 버튼은 사라지며 유형 편집으로 이동한다
+- When Tab을 눌러 편집 그룹 밖으로 포커스를 옮긴다
+- Then 수정 요청 한 번으로 "킥오프 미팅 후속"을 저장하고 이동한 곳에 포커스가 남는다
 
 ### AC-158 화면: 묶음 편집에서 Due Date를 달력으로 골라도 저장하지 않는다
 - Given KIM의 Action A(Next Action "요구사항 문서 전달", Due 2027-01-15) 상세 팝업에서 "Next Action · Due Date 수정"을 열었다
 - When Due Date 달력(숨은 날짜 칸)에서 2027-02-01을 고른다
-- Then 수정 요청이 없고 편집은 열린 채 Due Date 칸이 `2027.02.01`이다. 이어서 "Next Action · Due Date 저장"을 누르면 요청 한 번에 Due `2027-02-01`이 실린다
+- Then 수정 요청이 없고 편집은 열린 채 Due Date 칸이 `2027.02.01`이다. 이어서 그룹 밖으로 포커스를 옮기면 요청 한 번에 Due `2027-02-01`이 실린다
 
-### AC-159 화면: 진행사항·묶음 편집에만 "저장"·"취소" 버튼이 있고 접근 이름과 Tab 순서가 정해져 있다
+### AC-159 화면: 진행사항과 묶음 편집을 열면 입력기에 포커스가 간다
+- When 진행사항과 Next Action·Due Date 편집을 연다
+- Then 저장·취소 버튼이 없고, 묶음 내부의 Tab 순서는 Next Action → Due Date → 달력 버튼이다
+
+### AC-160 화면: Esc로 묶음 편집을 취소하면 포커스가 값 버튼으로 돌아온다
 - Given KIM의 Action A 상세 팝업이 열려 있다
-- When "진행사항 수정"·"Next Action · Due Date 수정"·"수행일 수정"·"유형 수정"을 차례로 열어 각 편집 그룹 안에서 Tab을 누른다
-- Then 진행사항 편집 그룹("진행사항 편집") 안에 보이는 글자 "저장"(이름 "진행사항 저장", 클래스 `primary`)·"취소"(이름 "진행사항 취소") 버튼이 이 순서로 있고 Tab 순서는 진행사항 칸 → "진행사항 저장" → "진행사항 취소"다. 묶음 편집 그룹 안에는 "Next Action · Due Date 저장"·"Next Action · Due Date 취소"가 있고 Tab 순서는 Next Action 칸 → Due Date 칸 → 달력 버튼 → 저장 → 취소다. 수행일·유형 편집 그룹에는 "저장"·"취소" 버튼이 없다
+- When Next Action과 Due Date를 고친 뒤 Esc를 누른다
+- Then 기존 값이 보이고, 수정 요청 없이 편집을 닫으며 값 버튼이 포커스를 받는다
 
-### AC-160 화면: "저장" 성공과 "취소" 뒤 포커스는 그 칸의 값 버튼으로 돌아온다
-- Given KIM의 Action A 상세 팝업이 열려 있다
-- When 진행사항을 고쳐 "진행사항 저장"을 누르고, 이어서 "Next Action · Due Date 수정"을 열어 Next Action을 고친 뒤 "Next Action · Due Date 취소"를 누른다
-- Then 저장 성공 뒤 포커스는 "진행사항 수정" 버튼에 있다. 취소 뒤 포커스는 "Next Action · Due Date 수정" 버튼에 있고 Next Action은 "요구사항 문서 전달" 그대로이며 요청은 진행사항 저장 한 번뿐이다
+### AC-162 화면: 한 편집을 저장하는 동안 두 번째 편집을 시작하지 않는다
+- When 진행사항을 바꾸고 포커스를 옮긴 뒤, 응답 전에 Next Action·Due Date 편집을 열려고 한다
+- Then 응답 전에는 두 번째 편집이 열리지 않는다. 응답 뒤 다음 수정 요청은 갱신된 진행사항을 사용한다
 
-### AC-161 화면: 저장하지 않은 편집이 있는 채 팝업을 닫으면 요청 없이 입력이 버려진다
-- Given KIM의 Action A 상세 팝업에서 "진행사항 수정"을 열어 "닫으면 버려질 글"로 바꿨다
-- When 팝업의 "닫기"를 누르고 A 행을 다시 눌러 팝업을 연다
-- Then 확인 창 없이 팝업이 닫히고 수정 요청이 없다. 다시 연 팝업의 진행사항은 "킥오프 미팅"이고 편집은 닫혀 있다
-
-### AC-162 화면: 한 편집을 저장하는 동안 다른 칸 편집의 "저장"도 꺼져 앞 수정을 덮어쓰지 않는다
-- Given 상세 팝업에서 진행사항 편집과 Next Action·Due Date 편집이 동시에 열려 있고, 진행사항을 고친 상태이며 서버 응답을 늦춘다
-- When 진행사항 "저장"을 누르고, 응답 전에 Next Action·Due Date "저장"을 누르려 한다
-- Then 응답 전에는 두 "저장"이 모두 꺼져 있고 두 번째 요청은 가지 않는다. 응답이 오면 진행사항 편집이 닫히고 Next Action·Due Date "저장"이 다시 켜지며, 그 저장 요청의 진행사항 값은 방금 저장한 값이다
-
-### AC-163 화면: Actions 표의 편집 밖으로 포커스를 옮기면 저장 없이 취소한다
+### AC-163 화면: Actions 표의 편집 밖으로 포커스를 옮기면 저장하고 Esc로 취소한다
 - Given Actions 표의 진행사항·Next Action·Due Date 중 하나를 수정 중이다
-- When 편집 그룹 밖의 Actions 탭으로 포커스를 옮긴다
-- Then 저장 요청 없이 저장·취소 버튼이 사라지고, 포커스는 이동한 탭에 유지되며 다시 편집하면 원래 값이 표시된다
+- When 편집 그룹 밖으로 포커스를 옮기거나 Esc를 누른다
+- Then 포커스를 옮기면 변경 사항을 저장한다. Esc를 누르면 요청 없이 편집을 닫고 원래 값을 표시한다
 
 ## 5. 변경 이력
 
