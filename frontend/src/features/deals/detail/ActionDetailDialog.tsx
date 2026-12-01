@@ -71,7 +71,7 @@ export function ActionDetailDialog({ deal, action, canWrite, me, pending, error,
         onSave={onSave}
       />
       <ErrorBanner error={error} format={messageOf} />
-      <ActionComments deal={deal} action={action} canWrite={canWrite} me={me} focusInput={focusComment} />
+      <ActionComments deal={deal} action={action} me={me} focusInput={focusComment} />
     </Modal>
   )
 }

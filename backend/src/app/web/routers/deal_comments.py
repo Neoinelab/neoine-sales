@@ -1,13 +1,13 @@
 """Deal Comment. 작성·Deal별 조회는 Deal 아래에, 개별 조작은 /deal-comments에 둔다."""
 
-from fastapi import Response, status
+from fastapi import APIRouter, Depends, Response, status
 
 from app.application.deal.inputs import Actor
 from app.domain.deal_action.value_objects import DealActionId
 from app.domain.deal_comment.values import DealCommentId
 from app.web.dependencies import Provider
-from app.web.permissions import BusinessRouter
-from app.web.routers.responses import READ_ERRORS, WRITE_ERRORS
+from app.web.permissions import require_write
+from app.web.routers.responses import PROBLEM, READ_ERRORS, STATUS_ERRORS
 from app.web.schemas.deal_comment import (
     DealCommentCounts,
     DealCommentCreateRequest,
@@ -20,7 +20,7 @@ from app.web.schemas.deal_comment import (
 from app.web.schemas.ids import PathId, QueryId
 from app.web.security import CurrentUser
 
-router = BusinessRouter(prefix="/api/v1", tags=["deal-comments"])
+router = APIRouter(prefix="/api/v1", tags=["deal-comments"])
 
 
 def _actor(user: CurrentUser) -> Actor:
@@ -31,7 +31,7 @@ def _actor(user: CurrentUser) -> Actor:
     "/deals/{code}/comments",
     status_code=status.HTTP_201_CREATED,
     response_model=DealCommentResponse,
-    responses=WRITE_ERRORS,
+    responses=STATUS_ERRORS,
 )
 async def write_deal_comment(
     code: str,
@@ -65,7 +65,8 @@ async def get_deal_comment(comment_id: PathId, provider: Provider) -> DealCommen
 @router.post(
     "/deals/{code}/comment-reads",
     status_code=status.HTTP_204_NO_CONTENT,
-    responses=WRITE_ERRORS,
+    responses=STATUS_ERRORS,
+    dependencies=[Depends(require_write)],
 )
 async def mark_deal_comments_read(
     code: str, body: DealCommentReadRequest, user: CurrentUser, provider: Provider
@@ -81,7 +82,9 @@ async def count_unread_deal_comments(code: str, provider: Provider) -> DealComme
 
 
 @router.delete(
-    "/deal-comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT, responses=READ_ERRORS
+    "/deal-comments/{comment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses={403: PROBLEM, **READ_ERRORS},
 )
 async def delete_deal_comment(comment_id: PathId, user: CurrentUser, provider: Provider) -> None:
     await provider.delete_deal_comment().execute(DealCommentId(comment_id), _actor(user))

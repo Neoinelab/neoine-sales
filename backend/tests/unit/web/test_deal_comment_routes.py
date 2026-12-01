@@ -15,7 +15,6 @@ from tests.unit.web.deal_comment_http import (
     DEAL_COMMENTS,
     NOT_FOUND,
     OTHER,
-    READ_ONLY,
     RESPONSE_KEYS,
     SINGLE,
     USERS,
@@ -165,25 +164,24 @@ async def test_blank_and_nul_bodies_and_foreign_actions_are_422_invalid_value() 
     assert use_cases.uow.deal_comments._items == {}
 
 
-@pytest.mark.parametrize("code", [CODE, "20991231-ZZZZ"])
-async def test_a_read_only_user_cannot_write_even_to_a_missing_deal_and_anonymous_gets_401(
-    code: str,
-) -> None:
-    """user의 작성은 없는 Deal이어도 읽기 전용 403, 미인증은 401이고 Comment가 없다.
-
-    테스트 코드: CM-007
-    """
-    # given: Deal과 user, 로그인하지 않은 방문자
+async def test_a_user_can_write_and_delete_an_own_comment_and_anonymous_gets_401() -> None:
     use_cases = await seed()
-    url = f"/api/v1/deals/{code}/comments"
     async with clients(use_cases, USERS) as c:
-        # when: user와 방문자가 쓴다
-        viewer = await c["viewer"].post(url, json={"body": "a"})
-        anon = await c["anon"].post(url, json={"body": "a"})
-
-    # then: user는 403 읽기 전용 문구, 방문자는 401이다
-    assert problem(viewer, 403, "forbidden")["detail"] == READ_ONLY
-    problem(anon, 401, "unauthenticated")
+        problem(await c["anon"].post(DEAL_COMMENTS, json={"body": "a"}), 401, "unauthenticated")
+        problem(
+            await c["viewer"].post(
+                DEAL_COMMENTS, json={"body": "a"}, headers={"X-Requested-With": ""}
+            ),
+            403,
+            "csrf",
+        )
+        problem(
+            await c["viewer"].post("/api/v1/deals/20991231-ZZZZ/comments", json={"body": "a"}),
+            404,
+            "not-found",
+        )
+        created = await post_comment(c["viewer"], "조회 계정 Comment")
+        assert (await c["viewer"].delete(f"{SINGLE}/{created['id']}")).status_code == 204
     assert use_cases.uow.deal_comments._items == {}
 
 
@@ -351,19 +349,14 @@ async def test_delete_returns_204_and_a_second_delete_is_404() -> None:
     problem(read, 404, "not-found")
 
 
-async def test_delete_permissions_other_sales_403_admin_204_user_403_before_lookup() -> None:
-    """다른 sales의 삭제는 403, admin은 남의 Comment를 지우고, user는 없는 id여도 403이다.
-
-    테스트 코드: CM-025
-    """
+async def test_delete_permissions_other_users_403_admin_204() -> None:
     # given: KIM의 Comment k
     use_cases = await seed()
     async with clients(use_cases, USERS) as c:
         created = await post_comment(c["kim"], "원문")
         url = f"{SINGLE}/{created['id']}"
-        # when: PARK, user(없는 id), 방문자, admin이 차례로 지운다
         other = await c["park"].delete(url)
-        viewer = await c["viewer"].delete(f"{SINGLE}/{MISSING_ID}")
+        viewer = await c["viewer"].delete(url)
         anon = await c["anon"].delete(url)
         stored = await c["kim"].get(url)
         admin = await c["boss"].delete(url)
@@ -374,7 +367,6 @@ async def test_delete_permissions_other_sales_403_admin_204_user_403_before_look
         == "본인 Comment 또는 admin만 삭제할 수 있습니다."
     )
     assert stored.status_code == 200
-    # then: user는 없는 id여도 읽기 전용 403, 방문자는 401, admin은 204다
-    assert problem(viewer, 403, "forbidden")["detail"] == READ_ONLY
+    problem(viewer, 403, "forbidden")
     problem(anon, 401, "unauthenticated")
     assert admin.status_code == 204

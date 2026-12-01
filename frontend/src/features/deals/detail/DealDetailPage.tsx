@@ -124,7 +124,7 @@ export function DealDetailPage() {
         )}
         {tab === 'history' && <HistoryTab dealCode={data.code} />}
         {tab === 'comments' && (
-          <CommentsTab deal={data} canWrite={canWrite} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} />
+          <CommentsTab deal={data} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} />
         )}
         {tab === 'actions' && (
           <ActionsTab

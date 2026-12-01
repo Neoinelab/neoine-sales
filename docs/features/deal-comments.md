@@ -13,7 +13,7 @@
 ## 1. 개요
 
 - 목적: Action에 딸린 글 칸이던 Memo를 **Comment**라는 별도 엔티티로 분리한다. **Comment는 항상 Deal 하나에 연결되고, 추가로 그 Deal의 특정 Action 하나에 연결될 수도 있다(CM-R2).** 한 Deal·Action에 여러 Comment를 남길 수 있고, 작성자·작성 시각이 Comment마다 남는다.
-- 사용자(역할): 조회는 로그인한 모든 역할(admin·sales·user)이다. 작성은 sales·admin이 하며 어느 Deal·어느 Action에든 쓸 수 있다. 삭제는 작성자 본인 sales와 admin이 한다. 수정 기능은 없다(CM-R10, 2026-11-17 폐지). 읽음 처리는 그 Deal의 Owner만 한다(CM-R28).
+- 사용자(역할): 로그인한 모든 역할(admin·sales·user)은 어느 Deal·어느 Action의 Comment든 조회하고 작성할 수 있다. 삭제는 작성자 본인과 admin이 한다. 수정 기능은 없다(CM-R10, 2026-11-17 폐지). 읽음 처리는 그 Deal의 Owner만 한다(CM-R28).
 - 범위
   - API: `POST /deals/{code}/comments`, `GET /deals/{code}/comments`, `GET /deal-comments/{comment_id}`, `DELETE /deal-comments/{comment_id}`, `POST /deals/{code}/comment-reads`(Owner 읽음 처리), `GET /deals/{code}/comment-counts`(읽지 않은 수)
   - Action 등록 요청의 `comment`(새 Action에 Action Comment를 함께 남김), Next Action 종료 요청의 `comment`(종료한 Action에 Action Comment를 남김) — 예전 `memo`를 대신한다
@@ -93,10 +93,10 @@
   통과하면 앞뒤 공백을 지운 값을 저장한다. 안쪽 줄바꿈·공백은 그대로다. 길이 상한이 없어 자르지 않는다(예: 20,000자). 선택인 곳(Action 등록 `comment`, 종료 Comment)은 비었거나 공백뿐이면 Comment를 만들지 않는다.
 
 작성 API
-- **CM-R3** `POST /deals/{code}/comments`는 업무 쓰기다(sales·admin, user는 PL-R6 403). 본문 `{"body": <문자열>, "action_id": <정수|null>}` — `body` 필수(누락·null·문자열 아님은 422 `request-validation`), `action_id` 선택(JSON 정수 1~2^53−1 또는 null, 형식 위반 422 `request-validation`, PL-R15와 같은 범위). 모르는 키(`author`·`author_user_id`·`deal_code`·`memo` 등)는 422 `request-validation`. 성공은 201, 헤더 `Location: /api/v1/deal-comments/<id>`, 본문 `DealCommentResponse`(CM-R9).
+- **CM-R3** `POST /deals/{code}/comments`는 로그인한 모든 역할이 사용할 수 있다. 본문 `{"body": <문자열>, "action_id": <정수|null>}` — `body` 필수(누락·null·문자열 아님은 422 `request-validation`), `action_id` 선택(JSON 정수 1~2^53−1 또는 null, 형식 위반 422 `request-validation`, PL-R15와 같은 범위). 모르는 키(`author`·`author_user_id`·`deal_code`·`memo` 등)는 422 `request-validation`. 성공은 201, 헤더 `Location: /api/v1/deal-comments/<id>`, 본문 `DealCommentResponse`(CM-R9).
 - **CM-R4** 서버가 정하는 값: 작성자 = 요청자, `created_at` = `updated_at` = 요청 시각, 소속 Deal = 경로의 Deal. Deal Owner 여부와 Action 작성자 여부는 보지 않는다(남의 Action에도 쓴다). 작성자가 그 순간의 Deal Owner이면 `read_at` = 요청 시각이다. 그 밖의 사람(admin 포함)이 쓰면 null이다(CM-R26).
 - **CM-R5** `action_id`가 있으면 그 id의 Action이 있고 경로의 Deal 소속이어야 한다. 없는 id, 다른 Deal의 Action이면 422 `invalid-value` "선택한 Action이 이 Deal에 없습니다."다(경로 자원은 Deal이므로 404가 아님).
-- **CM-R6** 작성 판정 순서: 401 → CSRF 403(PL-R9) → user 403(PL-R6) → 요청 형식 422 `request-validation` → 없는 Deal·형식이 틀린 code 404 `not-found` "Deal을 찾을 수 없습니다."(DD-R1) → 본문 422(CM-R1) → 연결 Action 422(CM-R5). 거절되면 Comment·History가 그대로다. 성공하면 Comment와 History 항목(CM-R13)이 한 트랜잭션으로 저장된다.
+- **CM-R6** 작성 판정 순서: 401 → CSRF 403(PL-R9) → 요청 형식 422 `request-validation` → 없는 Deal·형식이 틀린 code 404 `not-found` "Deal을 찾을 수 없습니다."(DD-R1) → 본문 422(CM-R1) → 연결 Action 422(CM-R5). 거절되면 Comment·History가 그대로다. 성공하면 Comment와 History 항목(CM-R13)이 한 트랜잭션으로 저장된다.
 
 조회 API
 - **CM-R7** `GET /deals/{code}/comments`는 로그인한 모든 역할이 부른다. 없는 Deal·형식이 틀린 code는 404 "Deal을 찾을 수 없습니다.". 쿼리 `action_id`(선택, 정수, 형식은 PL-R15): 없으면 그 Deal 소속 Comment 전부(Deal Comment와 Action Comment 모두), 있으면 그 Action의 Action Comment만이다. 그 Deal에 없는 Action id는 오류 없이 0건이다. 응답은 `{"items": DealCommentResponse[]}`(키 `items`뿐), 페이지 없음, 다른 Deal의 Comment는 섞이지 않는다. 순서는 `created_at` 내림차순이고, 같으면 `id` 내림차순이다(최근 것이 먼저, 2026-11-17 변경). Reports의 이어 붙이기 순서(RQ-R60·R61, 오래된 순)는 바뀌지 않는다.
@@ -107,10 +107,10 @@
 - **CM-R10** (폐지 2026-11-17) Comment 수정. Comment는 메신저 메시지처럼 고칠 수 없다. `PUT /deal-comments/{comment_id}` 경로는 없다. 같은 경로에 GET·DELETE가 있으므로 PUT 요청은 405 Method Not Allowed다. 잘못 쓴 Comment는 지우고 다시 쓴다(CM-R11).
 
 삭제 API
-- **CM-R11** `DELETE /deal-comments/{comment_id}`는 업무 쓰기다. 성공은 204(본문 없음)이고 행을 물리 삭제하며 History 1건(CM-R13)을 남긴다. 판정 순서: 401 → CSRF 403 → user 403(없는 id여도 먼저) → id 형식 422(PL-R15) → 없는 Comment·이미 지운 Comment 404 → 작성자가 아님 403 `forbidden` "본인 Comment 또는 admin만 삭제할 수 있습니다.". 거절되면 Comment·History가 그대로다.
+- **CM-R11** `DELETE /deal-comments/{comment_id}`는 작성자 본인과 admin에게 허용된다. 성공은 204(본문 없음)이고 행을 물리 삭제하며 History 1건(CM-R13)을 남긴다. 판정 순서: 401 → CSRF 403 → id 형식 422(PL-R15) → 없는 Comment·이미 지운 Comment 404 → 작성자가 아님 403 `forbidden` "본인 Comment 또는 admin만 삭제할 수 있습니다.". 거절되면 Comment·History가 그대로다.
 
 권한
-- **CM-R12** 작성은 sales·admin 누구나 모든 Deal·모든 Action에 한다. 삭제는 `can_delete_comment`를 따른다. admin은 모든 Comment를, sales는 자기가 작성자인 Comment만 지운다. user는 자기 것이어도 지우지 못한다(Action의 AC-R17과 같은 규칙). admin이 남의 Comment를 지우면 History 변경자는 admin이다. Action 작성자나 Deal Owner라는 이유로 남이 쓴 Comment를 지울 수는 없다. 읽음 처리 권한은 CM-R28이 정한다.
+- **CM-R12** 모든 로그인 계정은 모든 Deal·Action에 Comment를 작성할 수 있다. 삭제는 `can_delete_comment`를 따른다. admin은 모든 Comment를 지울 수 있고, 나머지 역할은 자신이 작성한 Comment를 지울 수 있다. admin이 남의 Comment를 지우면 History 변경자는 admin이다. Action 작성자나 Deal Owner라는 이유로 남이 쓴 Comment를 지울 수는 없다. 읽음 처리 권한은 CM-R28이 정한다.
 
 Deal History
 - **CM-R13** Comment 작성·삭제는 소속 Deal의 History에 1건씩 남긴다. 구분 `comment`(새 값), 변경자 = 요청자, 시각 = 요청 시각, 자르기 DD-R20.
@@ -238,15 +238,15 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - `action_id`가 있는 항목은 본문 아래에 "Action 보기" 버튼만 표시하고, 누르면 CM-R37로 그 Action 상세 팝업으로 간다.
   - `action_id`가 null인 Deal Comment는 "Action 보기" 버튼 없이 작은 표시 "Deal Comment"를 보인다.
   - 탭의 입력 칸에는 Action 선택이 없다.
-- **CM-R35** 입력 칸(탭·팝업 공통, `canWrite`(sales·admin)에게만): 목록 **아래**에 기본으로 펼쳐진 여러 줄 칸 하나(접근 이름 "Comment 입력", placeholder "Comment를 입력하세요")가 있다. 입력 칸 오른쪽의 **"저장"** 버튼으로 저장한다.
+- **CM-R35** 입력 칸(탭·팝업 공통, 로그인한 모든 역할): 목록 **아래**에 기본으로 펼쳐진 여러 줄 칸 하나(접근 이름 "Comment 입력", placeholder "Comment를 입력하세요")가 있다. 입력 칸 오른쪽의 **"저장"** 버튼으로 저장한다.
   - 입력 칸 안에서 Enter와 Shift+Enter는 모두 줄을 바꾼다.
   - 화면 검증: 빈 글이나 공백뿐인 글의 저장 버튼은 비활성화한다. 보내는 본문은 입력 그대로다(정규화는 서버 CM-R1).
   - Comments 탭은 Deal Comment(`action_id` 없음)를 만든다. Action 상세 팝업은 그 Action의 Action Comment(`action_id` = 그 Action id)를 만든다. Action 작성자나 Owner가 아니어도 된다.
   - 저장 중에는 입력 칸과 저장 버튼을 비활성화한다.
   - 성공하면 칸을 비우고 포커스를 칸에 둔다. 새 Comment는 목록 **맨 위**에 보인다(최근순). 별도 알림은 없다.
-  - 실패하면 칸 아래 오류 배너(서버 문구)를 보이고 입력을 유지한다. user에게는 입력 칸이 없다.
+  - 실패하면 칸 아래 오류 배너(서버 문구)를 보이고 입력을 유지한다.
 - **CM-R36** 삭제(탭·팝업 공통):
-  - `can_delete_comment`(admin은 모든 Comment, sales는 본인 Comment)인 항목에만 버튼 "삭제"(접근 이름 "Comment 삭제")가 있다.
+  - `can_delete_comment`(admin은 모든 Comment, 그 외 역할은 본인 Comment)인 항목에만 버튼 "삭제"(접근 이름 "Comment 삭제")가 있다.
   - 누르면 확인 대화상자가 열린다: 제목 "Comment 삭제", 문구 "이 Comment를 삭제합니다. 삭제는 Deal History에 기록됩니다.", 버튼 "취소"와 위험 "삭제"(겹친 대화상자 UI-R27·R28).
   - 성공하면 목록에서 사라지고 배지가 줄어든다. 실패하면 대화상자를 닫고 목록 위에 오류 배너(서버 문구)를 보인다.
   - "취소"·Esc는 대화상자만 닫는다.
@@ -269,9 +269,9 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - 숫자는 접근 이름에 들어간다(탭 "Comments 읽지 않은 Comment 3건", 아이콘은 CM-R40).
   - Deal 상세를 열면 탭과 무관하게 집계를 한 번 읽는다. Actions 탭 이름에는 배지가 없다. Deals 목록 배지는 CM-R48이다(2026-11-18).
 - **CM-R40** Actions 표 Comment 열(AC-R21의 7번째, 맨 오른쪽): 머리글은 "Comment"(정렬 없음)다.
-  - 행마다 말풍선 아이콘 버튼이 있다. 접근 이름은 `canWrite`이면 "Comment 추가", user이면 "Comment 보기"다. 읽지 않은 수가 있으면 뒤에 " (읽지 않은 <N>건)"을 붙인다. 버튼 옆에 숫자 배지(CM-R39)가 있다.
+  - 행마다 말풍선 아이콘 버튼이 있다. 접근 이름은 "Comment 추가"다. 읽지 않은 수가 있으면 뒤에 " (읽지 않은 <N>건)"을 붙인다. 버튼 옆에 숫자 배지(CM-R39)가 있다.
   - 모든 역할에게 보인다.
-  - 누르면(Enter·Space 포함) 그 Action의 상세 팝업(AC-R49)이 열린다. `canWrite`이면 Comment 입력 칸에 포커스가 가고 그 칸이 보이게 스크롤한다. user이면 Comment 영역으로 스크롤한다.
+  - 누르면(Enter·Space 포함) 그 Action의 상세 팝업(AC-R49)이 열린다. Comment 입력 칸으로 포커스를 옮기고 그 칸이 보이게 스크롤한다.
   - 행의 다른 곳을 누르면 AC-R48대로 열리고 포커스는 UI-R26을 따른다. 별도 팝업은 없다.
 - **CM-R41** Action 상세 팝업의 Comment 영역(AC-R49의 맨 아래, 키·값 줄 다음):
   - 제목은 "Comment (<그 Action Comment 수>)"다.

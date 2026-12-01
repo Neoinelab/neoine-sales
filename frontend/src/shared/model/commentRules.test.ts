@@ -22,13 +22,13 @@ describe('badgeText', () => {
 })
 
 describe('canDeleteComment', () => {
-  // admin은 모든 Comment, sales는 본인 Comment만, user는 자기 것이어도 못 지운다.
   // 테스트 코드: CM-083
   it.each([
     ['sales 본인', { id: USER_ID.kim, role: 'sales' }, USER_ID.kim, true],
     ['sales 남의 것', { id: USER_ID.kim, role: 'sales' }, USER_ID.park, false],
     ['admin 남의 것', { id: USER_ID.root, role: 'admin' }, USER_ID.park, true],
-    ['user 본인', { id: USER_ID.lee, role: 'user' }, USER_ID.lee, false],
+    ['user 본인', { id: USER_ID.lee, role: 'user' }, USER_ID.lee, true],
+    ['user 남의 것', { id: USER_ID.lee, role: 'user' }, USER_ID.park, false],
   ] as const)('%s → %s', (_label, viewer, authorId, expected) => {
     // when: 삭제 판정에 (보는 사람, 작성자)를 넣는다
     const allowed = canDeleteComment(viewer, authorId)

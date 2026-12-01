@@ -151,7 +151,7 @@ def test_another_sales_and_a_user_are_rejected_with_the_fixed_message() -> None:
     comment = make_comment(author=KIM)
 
     # when·then: 정해진 문구로 거절된다
-    for user, role in ((PARK, Role.SALES), (KIM, Role.USER)):
+    for user, role in ((PARK, Role.SALES), (PARK, Role.USER)):
         with raises_with(DealCommentDeleteForbiddenError, DELETE_FORBIDDEN):
             comment.ensure_deletable_by(user, role)
 

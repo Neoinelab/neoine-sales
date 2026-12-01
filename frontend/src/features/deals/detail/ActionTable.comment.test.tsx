@@ -50,9 +50,7 @@ describe('Actions 표의 Comment 열', () => {
     expect(within(pRow).queryByText(/^\d+\+?$/)).not.toBeInTheDocument()
   })
 
-  // user에게는 같은 열이 "Comment 보기"다.
-  // 테스트 코드: CM-073
-  it('names the button "Comment 보기" for a read-only user', async () => {
+  it('names the button "Comment 추가" for a user', async () => {
     // given: A에 읽지 않은 Comment 2건이 있고 한조회(user)가 Actions 탭을 연다
     const { view, a } = await openWithAP({ role: 'user' })
     await seedComments(view, [
@@ -60,9 +58,8 @@ describe('Actions 표의 Comment 열', () => {
       { dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '읽지 않은 2', createdAt: '2026-11-12T09:10:00+09:00' },
     ])
 
-    // when·then: A 행 버튼이 "Comment 보기 (읽지 않은 2건)"이고 P 행은 "Comment 보기"다
-    await screen.findByRole('button', { name: 'Comment 보기 (읽지 않은 2건)' })
-    expect(commentButton(rowWith(view.table, '현장 점검'))).toHaveAccessibleName('Comment 보기')
+    await screen.findByRole('button', { name: 'Comment 추가 (읽지 않은 2건)' })
+    expect(commentButton(rowWith(view.table, '현장 점검'))).toHaveAccessibleName('Comment 추가')
   })
 
   // 100건 이상의 읽지 않은 수는 배지에 "99+"로 보인다.
@@ -97,21 +94,20 @@ describe('Comment 아이콘', () => {
     expect(within(rowWith(view.table, '킥오프 미팅')).queryByRole('button', { name: '종료(수행)' })).not.toBeInTheDocument()
   })
 
-  // user가 누르면 팝업의 Comment 영역이 보이고 입력 칸은 없다.
-  // 테스트 코드: CM-074
-  it('opens the popup with the Comment area and no input box for a read-only user', async () => {
+  it('lets a user add a Comment from the Action popup', async () => {
     // given: A에 Comment가 있고 한조회(user)가 본다
     const { view, a } = await openWithAP({ role: 'user' })
     await seedComments(view, [{ dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '보기만', createdAt: '2026-11-12T09:00:00+09:00' }])
 
     // when: A 행의 Comment 아이콘을 누른다
-    await view.user.click(await screen.findByRole('button', { name: 'Comment 보기 (읽지 않은 1건)' }))
+    await view.user.click(await screen.findByRole('button', { name: 'Comment 추가 (읽지 않은 1건)' }))
 
-    // then: 팝업 Comment 영역에 글이 보이고 입력 칸이 없다
     const dialog = await screen.findByRole('dialog', { name: DETAIL })
     expect(within(dialog).getByRole('heading', { name: 'Comment (1)' })).toBeVisible()
     expect(within(dialog).getByRole('list', { name: 'Comment 목록' })).toHaveTextContent('보기만')
-    expect(within(dialog).queryByLabelText('Comment 입력')).not.toBeInTheDocument()
+    await view.user.type(within(dialog).getByLabelText('Comment 입력'), '조회 계정 Action Comment')
+    await view.user.click(within(dialog).getByRole('button', { name: '저장' }))
+    expect(await within(dialog).findByText('조회 계정 Action Comment')).toBeVisible()
   })
 
   // 테스트 코드: CM-074

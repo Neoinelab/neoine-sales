@@ -197,9 +197,7 @@ describe('Comments 탭의 입력 칸', () => {
     expect(screen.getByLabelText('Comment 입력')).toHaveValue('가\u0000나')
   })
 
-  // user는 목록만 보고 입력 칸·삭제 버튼이 없으며 누구에게도 수정 버튼이 없다.
-  // 테스트 코드: CM-066
-  it('gives a read-only user the list only, and nobody an edit button', async () => {
+  it('lets a user post a Deal Comment while restricting deletion to their own comments', async () => {
     // given: 김영업의 Comment와 Action A
     const view = await openActionsTab({ role: 'user' })
     const a = await addAction(view, A_INPUT, USER_ID.kim, USER_ID.han)
@@ -209,17 +207,17 @@ describe('Comments 탭의 입력 칸', () => {
     await view.user.click(screen.getByRole('tab', { name: /^Comments/ }))
     await screen.findByRole('list', { name: 'Comment 목록' })
 
-    // then: 목록만 있고 입력 칸·저장·삭제 버튼이 없다
     expect(commentItems()).toHaveLength(2)
-    expect(screen.queryByLabelText('Comment 입력')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '저장' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Comment 삭제' })).not.toBeInTheDocument()
+    await view.user.type(screen.getByLabelText('Comment 입력'), '조회 계정 Deal Comment')
+    await view.user.click(screen.getByRole('button', { name: '저장' }))
+    expect(await screen.findByText('조회 계정 Deal Comment')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Comment 삭제' })).toHaveLength(1)
 
     // when: A 상세 팝업을 연다
     await view.user.click(screen.getAllByRole('button', { name: 'Action 보기' })[0]!)
     const dialog = await screen.findByRole('dialog', { name: DETAIL })
-    // then: 팝업에도 목록만 있다
-    expect(within(dialog).queryByLabelText('Comment 입력')).not.toBeInTheDocument()
+    expect(within(dialog).getByLabelText('Comment 입력')).toBeVisible()
     expect(within(dialog).queryByRole('button', { name: 'Comment 삭제' })).not.toBeInTheDocument()
   })
 

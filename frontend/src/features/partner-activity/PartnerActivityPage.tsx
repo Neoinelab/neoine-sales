@@ -60,7 +60,7 @@ export function PartnerActivityPage() {
         sort={sort}
         order={order}
         onSort={toggleSort}
-        manage={canWrite}
+        manage={viewer !== null}
         canEdit={(meeting) => viewer !== null && canEditMeeting(viewer, meeting.author.id)}
         onEdit={setEditing}
         onDelete={setDeleting}

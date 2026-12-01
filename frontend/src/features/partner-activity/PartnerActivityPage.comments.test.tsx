@@ -12,8 +12,8 @@ const OTHER_MEETING = '수주 후 일정 점검'
 const FIRST = '견적을 확인했습니다.'
 const SECOND = '다음 미팅을 잡겠습니다.'
 
-it('saves a comment to the selected activity under its meeting content and in creation order', async () => {
-  const { user } = await renderAt(PAGE)
+it('lets a user save comments to the selected activity in creation order', async () => {
+  const { user } = await renderAt(PAGE, { role: 'user' })
   await waitForRows(10)
   const row = rowWithContent(OTHER_MEETING)
   for (const content of [FIRST, SECOND]) {
@@ -32,7 +32,8 @@ it('saves a comment to the selected activity under its meeting content and in cr
   const first = comments[0]
   if (!first) throw new Error('첫 댓글이 목록에 없습니다.')
   expect(within(first).getByText('2027-03-15 10:00:00')).toHaveAttribute('datetime', '2027-03-15T10:00:00+09:00')
-  expect(within(first).getByText(/김영업/)).toBeVisible()
+  expect(within(first).getByText(/한조회/)).toBeVisible()
+  expect(within(first).getByRole('button', { name: '댓글 삭제' })).toBeVisible()
   expect(within(rowWithContent('ITDR 가격 협상')).queryByText(FIRST)).not.toBeInTheDocument()
 })
 
@@ -53,7 +54,7 @@ it.each(['sales', 'admin', 'user'] as const)('limits comment deletion for role %
     partnerMeetings: seed.partnerMeetings?.map((meeting) => meeting.content === OTHER_MEETING ? {
       ...meeting,
       comments: [
-        { id: 1, content: FIRST, authorId: USER_ID.kim, createdAt: meeting.createdAt },
+        { id: 1, content: FIRST, authorId: role === 'user' ? USER_ID.han : USER_ID.kim, createdAt: meeting.createdAt },
         { id: 2, content: SECOND, authorId: USER_ID.park, createdAt: meeting.createdAt },
       ],
     } : meeting),
@@ -64,11 +65,6 @@ it.each(['sales', 'admin', 'user'] as const)('limits comment deletion for role %
   if (!first || !second) throw new Error('미팅 댓글이 목록에 없습니다.')
   const ownDelete = within(first).queryByRole('button', { name: '댓글 삭제' })
   expect(within(second).queryByRole('button', { name: '댓글 삭제' }) !== null).toBe(role === 'admin')
-  if (role === 'user') {
-    expect(ownDelete).toBeNull()
-    expect(screen.queryByRole('button', { name: '댓글' })).not.toBeInTheDocument()
-    return
-  }
   if (!ownDelete) throw new Error('삭제 권한이 있는 댓글의 버튼이 없습니다.')
   await user.click(ownDelete)
   const dialog = within(screen.getByRole('dialog', { name: '댓글 삭제' }))

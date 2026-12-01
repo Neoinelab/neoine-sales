@@ -6,13 +6,13 @@
 from collections import defaultdict
 from typing import Annotated, Any
 
-from fastapi import Query, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.application.deal.inputs import Actor
 from app.domain.partner_meeting.comments import MeetingCommentId
 from app.domain.partner_meeting.values import PartnerMeetingId
 from app.web.dependencies import Provider
-from app.web.permissions import BusinessRouter
+from app.web.permissions import require_write
 from app.web.routers.responses import PROBLEM, READ_ERRORS
 from app.web.schemas.ids import PathId
 from app.web.schemas.meeting_comment import MeetingCommentRequest, MeetingCommentResponse
@@ -29,11 +29,11 @@ from app.web.schemas.partner_meeting import (
 from app.web.schemas.user_ref import resolve_refs
 from app.web.security import CurrentUser
 
-router = BusinessRouter(prefix="/api/v1/partner-meetings", tags=["partner-meetings"])
+router = APIRouter(prefix="/api/v1/partner-meetings", tags=["partner-meetings"])
 CREATED = status.HTTP_201_CREATED
 NO_CONTENT = status.HTTP_204_NO_CONTENT
 LIST_ERRORS: dict[int | str, dict[str, Any]] = {422: PROBLEM}
-CHANGE_ERRORS: dict[int | str, dict[str, Any]] = {404: PROBLEM, 422: PROBLEM}
+CHANGE_ERRORS: dict[int | str, dict[str, Any]] = {403: PROBLEM, **READ_ERRORS}
 
 
 def _actor(user: CurrentUser) -> Actor:
@@ -65,7 +65,13 @@ async def list_partner_meetings(
     )
 
 
-@router.post("", status_code=CREATED, response_model=MeetingBatchResponse, responses=LIST_ERRORS)
+@router.post(
+    "",
+    status_code=CREATED,
+    response_model=MeetingBatchResponse,
+    responses={403: PROBLEM, **LIST_ERRORS},
+    dependencies=[Depends(require_write)],
+)
 async def register_partner_meetings(
     body: MeetingBatchRequest, user: CurrentUser, provider: Provider
 ) -> MeetingBatchResponse:
@@ -74,7 +80,12 @@ async def register_partner_meetings(
     return MeetingBatchResponse(items=meeting_responses(meetings, refs))
 
 
-@router.put("/{meeting_id}", response_model=PartnerMeetingResponse, responses=CHANGE_ERRORS)
+@router.put(
+    "/{meeting_id}",
+    response_model=PartnerMeetingResponse,
+    responses=CHANGE_ERRORS,
+    dependencies=[Depends(require_write)],
+)
 async def update_partner_meeting(
     meeting_id: PathId, body: MeetingItemRequest, user: CurrentUser, provider: Provider
 ) -> PartnerMeetingResponse:
@@ -86,7 +97,11 @@ async def update_partner_meeting(
 
 
 @router.delete(
-    "/{meeting_id}", status_code=NO_CONTENT, response_class=Response, responses=READ_ERRORS
+    "/{meeting_id}",
+    status_code=NO_CONTENT,
+    response_class=Response,
+    responses=CHANGE_ERRORS,
+    dependencies=[Depends(require_write)],
 )
 async def delete_partner_meeting(meeting_id: PathId, user: CurrentUser, provider: Provider) -> None:
     await provider.delete_partner_meeting().execute(PartnerMeetingId(meeting_id), _actor(user))
@@ -112,7 +127,7 @@ async def write_meeting_comment(
     "/{meeting_id}/comments/{comment_id}",
     status_code=NO_CONTENT,
     response_class=Response,
-    responses=READ_ERRORS,
+    responses=CHANGE_ERRORS,
 )
 async def delete_meeting_comment(
     meeting_id: PathId, comment_id: PathId, user: CurrentUser, provider: Provider

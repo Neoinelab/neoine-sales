@@ -36,17 +36,15 @@ describe('목록', () => {
     expect(headers).toEqual([...COLUMNS, '관리'])
   })
 
-  // 읽기 전용 사용자에게는 관리 열이 없다.
-  // 테스트 코드: PA-049
-  it('has no management column for a read-only user', async () => {
+  it('shows the comment button in the management column for a user', async () => {
     // when: user 역할로 화면을 연다
     await renderAt(PAGE, { role: 'user' })
     await waitForRows(10)
-    // then: 네 열뿐이다
     const headers = within(meetingTable())
       .getAllByRole('columnheader')
       .map((h) => h.textContent?.trim())
-    expect(headers).toEqual([...COLUMNS])
+    expect(headers).toEqual([...COLUMNS, '관리'])
+    expect(within(meetingTable()).getAllByRole('button', { name: '댓글' })).toHaveLength(10)
   })
 
   // Deal 열은 없다.
@@ -249,9 +247,7 @@ describe('역할별 버튼', () => {
     }
   })
 
-  // user에게는 입력 버튼을 포함해 아무 버튼도 없다.
-  // 테스트 코드: PA-056, PA-075
-  it('shows no buttons at all to a read-only user, not even the entry button', async () => {
+  it('keeps meeting creation, editing and deletion unavailable to a user', async () => {
     // when: user 역할로 화면을 연다
     await renderAt(PAGE, { role: 'user' })
     await waitForRows(10)

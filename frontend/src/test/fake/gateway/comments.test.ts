@@ -39,15 +39,12 @@ describe('comments 작성', () => {
     expect((await mock.gateway.history.list(code, {}))[0]).toMatchObject({ category: 'comment', target: 'Comment', before: '', after: '등록: 남의 글', by: { id: USER_ID.root } })
   })
 
-  // 판정 순서: user 403 → 없는 Deal 404가 본문 오류보다 먼저 → NUL → 빈 값 → 연결 Action.
-  // 테스트 코드: CM-082
-  it('judges in the server order: read-only 403, missing deal 404, NUL, blank, then the action', async () => {
+  it('validates the Deal, body and linked Action for any logged-in role', async () => {
     // given: sales와 user
     const code = dealCode(2)
     const sales = await mockAs('kim')
     const user = await mockAs('han')
-    // when·then: user는 없는 Deal이어도 읽기 전용 403
-    await expectApiError(user.gateway.comments.create('20000101-ZZZZ', { body: 'x' }), 403, '이 작업을 할 권한이 없습니다(읽기 전용 계정)')
+    await expectApiError(user.gateway.comments.create('20000101-ZZZZ', { body: 'x' }), 404, 'Deal을 찾을 수 없습니다.')
     // when·then: 없는 Deal·형식이 틀린 code는 본문이 잘못돼도 404가 먼저
     await expectApiError(sales.gateway.comments.create('20000101-ZZZZ', { body: '' }), 404, 'Deal을 찾을 수 없습니다.')
     await expectApiError(sales.gateway.comments.create('bad', { body: '' }), 404, 'Deal을 찾을 수 없습니다.')
@@ -126,15 +123,13 @@ describe('comments 조회와 삭제', () => {
     expect((await mock.gateway.comments.list(code))[0]?.author).toMatchObject({ id: USER_ID.jung, status: 'resigned' })
   })
 
-  // 삭제 판정: user 403(없는 id여도) → 없는 Comment 404 → 작성자 아님 403.
-  // 테스트 코드: CM-082
-  it('judges a delete as read-only 403, then 404, then the author rule', async () => {
+  it('checks existence and authorship when a user or sales account deletes a comment', async () => {
     // given: 김영업의 Comment
     const mock = await mockAs('kim')
     const mine = await mock.gateway.comments.create(dealCode(2), { body: '내 글' })
-    // when·then: user는 없는 id여도 403, 다른 sales는 403 고정 문구, 없는 id는 404
     await mock.signInAs(USER_ID.han)
-    await expectApiError(mock.gateway.comments.remove(NO_SUCH_ID), 403, '이 작업을 할 권한이 없습니다(읽기 전용 계정)')
+    await expectApiError(mock.gateway.comments.remove(NO_SUCH_ID), 404, 'Comment를 찾을 수 없습니다.')
+    await expectApiError(mock.gateway.comments.remove(mine.id), 403, '본인 Comment 또는 admin만 삭제할 수 있습니다.')
     await mock.signInAs(USER_ID.park)
     await expectApiError(mock.gateway.comments.remove(mine.id), 403, '본인 Comment 또는 admin만 삭제할 수 있습니다.')
     await expectApiError(mock.gateway.comments.remove(NO_SUCH_ID), 404, 'Comment를 찾을 수 없습니다.')

@@ -27,7 +27,7 @@ async def test_comments_are_scoped_to_the_activity_and_ordered_for_readers() -> 
 async def test_only_comment_author_or_admin_can_delete_and_the_route_is_activity_scoped() -> None:
     use_cases = FakeUseCases()
     await seed_partners(use_cases)
-    async with clients(use_cases, {"kim": Role.SALES, "lee": Role.SALES, "root": Role.ADMIN}) as c:
+    async with clients(use_cases, {"kim": Role.SALES, "lee": Role.USER, "root": Role.ADMIN}) as c:
         meeting = await post_one(c["kim"])
         other = await post_one(c["kim"], content="다른 활동")
         url = f"{URL}/{meeting['id']}/comments"
@@ -42,14 +42,18 @@ async def test_only_comment_author_or_admin_can_delete_and_the_route_is_activity
         assert all(not row["comments"] for row in response.json()["items"])
 
 
-async def test_comment_creation_requires_write_access_a_body_and_an_existing_activity() -> None:
+async def test_comment_creation_requires_login_a_body_and_an_existing_activity() -> None:
     use_cases = FakeUseCases()
     await seed_partners(use_cases)
     async with clients(use_cases, {"kim": Role.SALES, "viewer": Role.USER, "anon": Role.USER}) as c:
         meeting = await post_one(c["kim"])
         url = f"{URL}/{meeting['id']}/comments"
         problem(await c["anon"].post(url, json={"content": "미인증"}), 401, "unauthenticated")
-        problem(await c["viewer"].post(url, json={"content": "읽기 전용"}), 403, "forbidden")
+        problem(
+            await c["viewer"].post(url, json={"content": "댓글"}, headers={"X-Requested-With": ""}),
+            403,
+            "csrf",
+        )
         assert (await c["kim"].post(url, json={"content": " \n "})).status_code == 422
         problem(
             await c["kim"].post(f"{URL}/999999/comments", json={"content": "없음"}),
@@ -59,3 +63,5 @@ async def test_comment_creation_requires_write_access_a_body_and_an_existing_act
 
         response = await c["kim"].get(URL)
         assert response.json()["items"][0]["comments"] == []
+        created = await c["viewer"].post(url, json={"content": "조회 계정 댓글"})
+        assert created.status_code == 201

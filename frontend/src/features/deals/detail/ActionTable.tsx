@@ -39,10 +39,9 @@ function isOverdueAction(action: DealAction, deal: DealDetail, today: string): b
 
 const noop = () => undefined
 
-/** Comment 열의 아이콘 버튼: 쓰기 권한자는 "Comment 추가", user는 "Comment 보기". 읽지 않은 수가 있으면 이름 끝에 붙고 배지로도 보인다. */
-function CommentButton({ unread, canWrite, onClick }: { unread: number; canWrite: boolean; onClick: () => void }) {
+function CommentButton({ unread, onClick }: { unread: number; onClick: () => void }) {
   const badge = badgeText(unread)
-  const name = `${canWrite ? 'Comment 추가' : 'Comment 보기'}${badge === null ? '' : ` (읽지 않은 ${unread}건)`}`
+  const name = `Comment 추가${badge === null ? '' : ` (읽지 않은 ${unread}건)`}`
   return (
     <button type="button" className="cm-icon-btn" aria-label={name} onClick={onClick}>
       <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
@@ -96,7 +95,7 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
                 <NextActionStatusCell action={a} surface="table" canChange={canEdit && own(a) && onChangeStatus !== undefined} busy={statusBusy} describedBy={`next-action-${a.id}`} onChange={onChangeStatus ?? noop} />
               </td>
               <td className="dd-col-short">
-                {onOpenComment && <CommentButton unread={commentCounts?.[a.id] ?? 0} canWrite={canEdit} onClick={() => onOpenComment(a)} />}
+                {onOpenComment && <CommentButton unread={commentCounts?.[a.id] ?? 0} onClick={() => onOpenComment(a)} />}
               </td>
             </tr>
           ))}

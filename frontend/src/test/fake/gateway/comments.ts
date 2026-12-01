@@ -32,8 +32,6 @@ const recentFirst = (a: CommentRecord, b: CommentRecord): number =>
 
 /**
  * 서버 Comment API와 같은 규칙·판정 순서·문구(CM-R3~R12, R26~R29). 수정은 없다.
- * - 작성: 로그인 → user 403 → 요청 형식 422 → 없는 Deal 404 → 본문 422(NUL → 빈 값) → 연결 Action 422.
- * - 삭제: user 403 → 없는 Comment 404 → 작성자·admin이 아니면 403.
  * - 읽음 처리: user 403 → 형식 422 → 없는 Deal 404 → Owner가 아니면 403 → 그 Deal의 읽지 않은 Comment만 채운다(그 밖의 id는 건너뜀).
  */
 export function createCommentsGateway(ctx: MockContext): CommentsGateway {
@@ -48,7 +46,7 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
       }),
     create: (dealCode, input) =>
       write(ctx, () => {
-        const user = requireWrite(ctx)
+        const user = requireUser(ctx)
         const { data } = ctx.store
         const actionId = input.actionId ?? null
         if (typeof input.body !== 'string' || (actionId !== null && !isId(actionId))) throw requestValidation()
@@ -59,11 +57,10 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
       }),
     remove: (commentId) =>
       write(ctx, () => {
-        const user = requireWrite(ctx)
+        const user = requireUser(ctx)
         const { data } = ctx.store
         const record = data.comments.find((c) => c.id === commentId)
         if (!record) throw notFound(COMMENT_NOT_FOUND)
-        // 서버 CM-R12: admin은 모든 Comment, sales는 본인 Comment만(운영 판정 함수와 별개로 서버 규칙을 그대로 둔다).
         if (!(user.role === 'admin' || user.id === record.authorId)) throw forbidden(COMMENT_DELETE_FORBIDDEN)
         const target = commentTarget(ctx, record.actionId)
         data.comments.splice(data.comments.indexOf(record), 1)

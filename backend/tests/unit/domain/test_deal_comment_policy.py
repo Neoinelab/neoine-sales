@@ -22,7 +22,7 @@ PARK = uid("cm-park")
         pytest.param(PARK, Role.SALES, False, id="other-sales"),
         pytest.param(PARK, Role.ADMIN, True, id="admin-of-someone-else"),
         pytest.param(KIM, Role.ADMIN, True, id="admin-author"),
-        pytest.param(KIM, Role.USER, False, id="read-only-user-even-as-author"),
+        pytest.param(KIM, Role.USER, True, id="user-author"),
         pytest.param(PARK, Role.USER, False, id="read-only-user-other"),
     ],
 )

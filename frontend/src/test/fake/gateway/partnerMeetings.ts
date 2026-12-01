@@ -248,7 +248,7 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
       }),
     addComment: (id, raw) =>
       write(ctx, () => {
-        const user = requireWrite(ctx)
+        const user = requireUser(ctx)
         const data = ctx.store.data
         const content = raw.trim()
         if (raw.includes('\u0000')) throw validation('댓글에는 NUL 문자를 쓸 수 없습니다')
@@ -261,11 +261,11 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
       }),
     removeComment: (id, commentId) =>
       write(ctx, () => {
-        const user = requireWrite(ctx)
+        const user = requireUser(ctx)
         const meeting = records(ctx.store.data).find((record) => record.id === id)
         const comment = meeting?.comments?.find((entry) => entry.id === commentId)
         if (!meeting || !comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
-        if (!canEdit(user.role, user.id, comment.authorId)) throw forbidden('댓글 작성자 또는 admin만 댓글을 삭제할 수 있습니다.')
+        if (user.role !== 'admin' && user.id !== comment.authorId) throw forbidden('댓글 작성자 또는 admin만 댓글을 삭제할 수 있습니다.')
         meeting.comments = meeting.comments?.filter((entry) => entry.id !== commentId)
       }),
   }
