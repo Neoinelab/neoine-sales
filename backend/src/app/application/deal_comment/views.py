@@ -28,8 +28,11 @@ class DealCommentView:
 
 
 @dataclass(frozen=True, slots=True)
-class UnreadCommentCounts:
-    """total은 Deal 전체, by_action은 1 이상인 Action만."""
-
+class CommentCount:
+    unread: int
     total: int
-    by_action: Mapping[DealActionId, int]
+
+
+@dataclass(frozen=True, slots=True)
+class CommentCounts(CommentCount):
+    by_action: Mapping[DealActionId, CommentCount]

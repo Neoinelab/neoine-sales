@@ -146,6 +146,7 @@ class SqlDealRepository(SavepointWriter):
                 earliest_open_due=row.earliest_open_due,
                 license_contract_count=int(row.license_contract_count),
                 unread_comment_count=int(row.unread_comment_count),
+                comment_count=int(row.comment_count),
                 has_issued_license_contract=bool(row.has_issued_license_contract),
             )
             for row, deal in zip(rows, deals, strict=True)

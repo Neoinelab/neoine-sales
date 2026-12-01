@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from app.application.deal_comment.views import CommentCount, CommentCounts
 from app.domain.common.errors import AlreadyExistsError, InvalidReferenceError
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
@@ -250,13 +251,13 @@ async def test_unread_counts_gives_the_deal_total_and_actions_with_one_or_more(
     await deal_case.add_comment(other.id, "e3", later(7), action=foreign)
 
     # when: 센다
-    counts = await deal_case.comments.unread_counts(deal.id)
-    none_left = await deal_case.comments.unread_counts(DealCode(OTHER_EMPTY))
+    counts = await deal_case.comments.counts(deal.id)
+    none_left = await deal_case.comments.counts(DealCode(OTHER_EMPTY))
 
-    # then: 전체 3, A만 2다. 소속 Comment가 없는 Deal은 0·빈 맵이다
-    assert counts.total == 3
-    assert dict(counts.by_action) == {first.id: 2}
-    assert (none_left.total, dict(none_left.by_action)) == (0, {})
+    assert counts == CommentCounts(
+        3, 4, {first.id: CommentCount(2, 2), second.id: CommentCount(0, 1)}
+    )
+    assert none_left == CommentCounts(0, 0, {})
 
 
 async def test_delete_removes_the_row_and_a_second_delete_raises_not_found(

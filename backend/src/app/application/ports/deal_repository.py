@@ -191,6 +191,7 @@ class DealListItem:
     license_contract_count: int  # 이 Deal의 라이선스 계약 수(Won 이탈 확인용)
     has_issued_license_contract: bool  # 발급 상태 계약이 있음(Won 이탈 차단 표시용)
     unread_comment_count: int  # 읽지 않은 Comment 수(Deal+Action Comment, read_at IS NULL, 0 이상)
+    comment_count: int
 
 
 @dataclass(frozen=True, slots=True)

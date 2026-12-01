@@ -94,8 +94,8 @@ describe('상세 팝업의 Comment 영역', () => {
     await view.user.click(screen.getByRole('tab', { name: /^Comments/ }))
     const mine = commentItems().find((li) => li.textContent?.includes('견적서 초안 공유함')) as HTMLElement
     expect(within(mine).getByRole('button', { name: 'Action 보기' })).toBeVisible()
-    expect(mine).not.toHaveTextContent('킥오프 미팅')
-    expect(mine).not.toHaveTextContent('요구사항 문서 전달')
+    expect(mine).toHaveTextContent('Action 킥오프 미팅')
+    expect(mine).toHaveTextContent('Next Action 요구사항 문서 전달')
   })
 })
 
@@ -122,10 +122,9 @@ describe('Owner가 상세 팝업을 열 때', () => {
     // then: 읽음 처리 요청의 comment_ids는 A Comment 2건이다
     await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1))
     expect([...(markRead.mock.calls[0]?.[1] ?? [])].sort()).toEqual([added[0]!.id, added[1]!.id].sort())
-    // then: A 행 배지는 사라지고 탭 배지는 "3"에서 "1"로 바뀌며 P 행 배지 "1"은 그대로다
     await waitFor(() => expect(tabBadge().getByText('1')).toBeVisible())
-    expect(within(rowWith(view.table, '킥오프 미팅')).queryByText(/^\d+\+?$/)).not.toBeInTheDocument()
-    expect(within(rowWith(view.table, '현장 점검')).getByText('1')).toBeVisible()
+    expect(within(rowWith(view.table, '킥오프 미팅')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('0/2')
+    expect(within(rowWith(view.table, '현장 점검')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('1/1')
   })
 
   // Owner가 아닌 사람이 팝업을 열면 읽음 처리 요청이 없고 "읽지 않음"이 그대로다.

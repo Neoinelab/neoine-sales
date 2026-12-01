@@ -6,11 +6,9 @@ interface CommentComposerProps {
   dealCode: string
   /** 있으면 그 Action의 Comment, 없으면 Deal Comment. */
   actionId?: number
-  /** 열릴 때 입력 칸에 포커스를 둔다(Actions 표의 Comment 아이콘으로 열었을 때). */
-  focusOnOpen?: boolean
 }
 
-export function CommentComposer({ dealCode, actionId, focusOnOpen = false }: CommentComposerProps) {
+export function CommentComposer({ dealCode, actionId }: CommentComposerProps) {
   const create = useCreateComment()
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +48,6 @@ export function CommentComposer({ dealCode, actionId, focusOnOpen = false }: Com
             placeholder="Comment를 입력하세요"
             disabled={writing}
             value={body}
-            data-autofocus={focusOnOpen ? '' : undefined}
             aria-invalid={error ? true : undefined}
             onChange={(e) => {
               setBody(e.target.value)

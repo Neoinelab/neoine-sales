@@ -25,7 +25,8 @@ ROW_KEYS = {
     "forecast_key", "revenue_amount", "revenue_date", "customer", "active_partner",
     "partner_links", "quote", "poc", "procurement", "bant", "next_action", "last_updated_on",
     "risk", "status_changed_on", "status_days", "license_contract_count",
-    "has_issued_license_contract", "unread_comment_count", "created_at", "updated_at",
+    "has_issued_license_contract", "unread_comment_count", "comment_count",
+    "created_at", "updated_at",
 }  # fmt: skip
 
 
@@ -593,6 +594,8 @@ async def test_rows_carry_the_unread_comment_count_equal_to_the_comment_counts_u
     # then: D 행은 3(정수)이고 unread와 같으며 F 행은 0이다
     assert rows[d]["unread_comment_count"] == 3
     assert rows[d]["unread_comment_count"] == counts["unread"]
+    assert rows[d]["comment_count"] == counts["total"] == 3
+    assert rows[f]["comment_count"] == 0
     assert rows[f]["unread_comment_count"] == 0
 
 

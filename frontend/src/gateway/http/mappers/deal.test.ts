@@ -54,6 +54,7 @@ describe('toDealRow', () => {
       licenseContractCount: 3,
       hasIssuedLicenseContract: true,
       unreadCommentCount: 0,
+      commentCount: 0,
       bant: { budget: 1, authority: null, need: 3, timeline: null },
       nextAction: { text: '견적 재송부', dueDate: '2026-10-20', status: 'open', actionId: 77 },
       lastUpdatedOn: '2026-10-15',

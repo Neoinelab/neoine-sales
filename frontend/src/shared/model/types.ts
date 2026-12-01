@@ -269,6 +269,7 @@ export interface DealRow extends Omit<Deal, 'vendorId'> {
   risk: Risk
   /** 이 Deal의 읽지 않은 Comment 수(Deal Owner 기준, 서버 값). */
   unreadCommentCount: number
+  commentCount: number
 }
 
 export interface DealDetail extends DealRow {
@@ -330,10 +331,13 @@ export interface DealComment {
   readAt: string | null
 }
 
-/** Deal의 읽지 않은 Comment 수와 Action별 읽지 않은 수(없는 Action은 0). */
-export interface CommentCounts {
+export interface CommentCount {
   unread: number
-  byAction: Record<number, number>
+  total: number
+}
+
+export interface CommentCounts extends CommentCount {
+  byAction: Record<number, CommentCount>
 }
 
 export type HistoryCategory =

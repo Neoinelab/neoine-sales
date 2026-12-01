@@ -19,7 +19,7 @@ const bodyRows = (table: HTMLElement) => within(table).getAllByRole('row').slice
 const firstStatus = (table: HTMLElement) => within(bodyRows(table)[0]!).getAllByRole('cell')[5]!
 
 async function openActionDetail(user: View['user'], row: HTMLElement) {
-  await user.click(within(row).getByRole('link'))
+  await user.click(within(row).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ }))
   return screen.findByRole('dialog', { name: 'Action 상세' })
 }
 

@@ -155,13 +155,13 @@ def test_the_counts_response_has_unread_and_by_action(schema: dict[str, Any]) ->
     counts = schemas[str(ok["schema"]["$ref"]).rsplit("/", 1)[-1]]
 
     # then: unread는 정수, by_action은 배열이고 둘 다 필수다
-    assert set(counts["properties"]) == {"unread", "by_action"}
-    assert set(counts["required"]) == {"unread", "by_action"}
+    assert set(counts["properties"]) == {"unread", "total", "by_action"}
+    assert set(counts["required"]) == {"unread", "total", "by_action"}
     assert counts["properties"]["unread"]["type"] == "integer"
     assert counts["properties"]["by_action"]["type"] == "array"
     item = schemas[str(counts["properties"]["by_action"]["items"]["$ref"]).rsplit("/", 1)[-1]]
-    assert set(item["properties"]) == {"action_id", "unread"}
-    assert set(item["required"]) == {"action_id", "unread"}
+    assert set(item["properties"]) == {"action_id", "unread", "total"}
+    assert set(item["required"]) == {"action_id", "unread", "total"}
 
 
 def test_the_action_requests_and_response_drop_memo_and_the_create_request_gets_comment(

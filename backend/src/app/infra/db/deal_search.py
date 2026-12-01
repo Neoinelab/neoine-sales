@@ -46,7 +46,7 @@ if TYPE_CHECKING:
 # 목록 질의의 한 행: (Deal 행, last_updated_on, 기준 행의 next_action·due_date·상태, 계약 수)
 # 기준 행 outer join이라 Next Action이 없는 Deal은 세 값이 모두 NULL이다.
 type ItemSelect = Select[
-    tuple[DealRow, date, str | None, date | None, str | None, date | None, int, int, bool]
+    tuple[DealRow, date, str | None, date | None, str | None, date | None, int, int, int, bool]
 ]
 
 
@@ -184,14 +184,11 @@ def _contract_count() -> ColumnElement[int]:
     )
 
 
-def _unread_comment_count() -> ColumnElement[int]:
-    """이 Deal의 읽지 않은 Comment 수(read_at IS NULL, 부분 인덱스 사용)."""
-    return (
-        select(func.count(DealCommentRow.id))
-        .where(DealCommentRow.deal_id == DealRow.id, DealCommentRow.read_at.is_(None))
-        .correlate(DealRow)
-        .scalar_subquery()
-    )
+def _comment_count(*, unread_only: bool = False) -> ColumnElement[int]:
+    statement = select(func.count()).where(DealCommentRow.deal_id == DealRow.id)
+    if unread_only:
+        statement = statement.where(DealCommentRow.read_at.is_(None))
+    return statement.correlate(DealRow).scalar_subquery()
 
 
 def _has_issued_contract() -> ColumnElement[bool]:
@@ -224,7 +221,8 @@ def item_select(today: date) -> ItemSelect:
             basis.c.next_action_status.label("basis_status"),
             earliest_open_due_scalar().label("earliest_open_due"),
             _contract_count().label("license_contract_count"),
-            _unread_comment_count().label("unread_comment_count"),
+            _comment_count(unread_only=True).label("unread_comment_count"),
+            _comment_count().label("comment_count"),
             _has_issued_contract().label("has_issued_license_contract"),
         )
         .outerjoin_from(DealRow, LATEST_ACTED, LATEST_ACTED.c.deal_id == DealRow.id)

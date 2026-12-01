@@ -89,6 +89,7 @@ function detail(over: Partial<DealDetail> = {}): DealDetail {
     licenseContractCount: 0,
     hasIssuedLicenseContract: false,
     unreadCommentCount: 0,
+    commentCount: 0,
     nextAction: null,
     lastUpdatedOn: '2026-10-01',
     risk: null,

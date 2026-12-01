@@ -6,7 +6,7 @@ import { NEXT_ACTION_STATUS_LABEL } from '../../../shared/model/nextActionStatus
 import { isOverdueRow } from '../../../shared/model/risk'
 import { userLabel } from '../../../shared/model/period'
 import type { DealRow } from '../../../shared/model/types'
-import { CommentBadge } from '../../../shared/ui/CommentBadge'
+import { CommentCountLink } from '../../../shared/ui/CommentCountLink'
 import { RiskBadge, riskRowClass } from '../../../shared/ui/RiskBadge'
 import { InlineCell } from './InlineCell'
 import { QuickView } from './QuickView'
@@ -69,7 +69,7 @@ export function DealRowItem({ row, columnCount, canWrite, onSaved }: DealRowItem
           </button>
           <span className="deal-name">
             <Link to={`/deals/${row.code}`}>{row.name}</Link>
-            <CommentBadge count={row.unreadCommentCount} />
+            <CommentCountLink to={`/deals/${row.code}?tab=comments`} unread={row.unreadCommentCount} total={row.commentCount} />
             <RiskBadge risk={row.risk} />
           </span>
           </div>

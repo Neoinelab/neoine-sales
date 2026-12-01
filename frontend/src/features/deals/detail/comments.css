@@ -8,9 +8,7 @@
 .cm-mark { padding: 0 8px; border-radius: 999px; background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
 .cm-mark--new { background: var(--ui-info-bg); color: var(--ui-info-fg); }
 .cm-deal-mark { color: var(--muted); }
-.cm-action { justify-self: start; }
+.cm-action { display: grid; gap: 2px; justify-self: start; max-inline-size: 100%; min-inline-size: 0; text-align: start; }
+.cm-action > span { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cm-composer { display: grid; gap: 6px; }
 .cm-section { display: grid; gap: 8px; }
-/* Actions 표 Comment 열: 아이콘 버튼과 읽지 않은 수 배지. */
-.cm-icon-btn { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; }
-.cm-count { display: inline-block; min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; text-align: center; }

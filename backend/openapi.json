@@ -1,6 +1,29 @@
 {
   "components": {
     "schemas": {
+      "ActionCommentCount": {
+        "properties": {
+          "action_id": {
+            "title": "Action Id",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "action_id",
+          "unread",
+          "total"
+        ],
+        "title": "ActionCommentCount",
+        "type": "object"
+      },
       "ActionFilter": {
         "description": "Action 필드가 쓰이는 방식: 없음 / 조건에만(EXISTS) / 컬럼(JOIN).",
         "enum": [
@@ -98,24 +121,6 @@
           "usage_count"
         ],
         "title": "ActionTypeResponse",
-        "type": "object"
-      },
-      "ActionUnreadCount": {
-        "properties": {
-          "action_id": {
-            "title": "Action Id",
-            "type": "integer"
-          },
-          "unread": {
-            "title": "Unread",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "action_id",
-          "unread"
-        ],
-        "title": "ActionUnreadCount",
         "type": "object"
       },
       "Aggregate": {
@@ -2214,14 +2219,17 @@
         "type": "object"
       },
       "DealCommentCounts": {
-        "description": "읽지 않은 Comment 수. by_action은 1 이상인 Action만.",
         "properties": {
           "by_action": {
             "items": {
-              "$ref": "#/components/schemas/ActionUnreadCount"
+              "$ref": "#/components/schemas/ActionCommentCount"
             },
             "title": "By Action",
             "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
           },
           "unread": {
             "title": "Unread",
@@ -2230,6 +2238,7 @@
         },
         "required": [
           "unread",
+          "total",
           "by_action"
         ],
         "title": "DealCommentCounts",
@@ -2496,6 +2505,11 @@
             "title": "Code",
             "type": "string"
           },
+          "comment_count": {
+            "minimum": 0.0,
+            "title": "Comment Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2675,6 +2689,7 @@
           "license_contract_count",
           "has_issued_license_contract",
           "unread_comment_count",
+          "comment_count",
           "created_at",
           "updated_at",
           "partner_history"
@@ -2879,6 +2894,11 @@
             "title": "Code",
             "type": "string"
           },
+          "comment_count": {
+            "minimum": 0.0,
+            "title": "Comment Count",
+            "type": "integer"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3051,6 +3071,7 @@
           "license_contract_count",
           "has_issued_license_contract",
           "unread_comment_count",
+          "comment_count",
           "created_at",
           "updated_at"
         ],

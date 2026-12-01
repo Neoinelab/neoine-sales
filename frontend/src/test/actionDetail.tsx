@@ -56,7 +56,7 @@ export const A_INPUT: Partial<ActionInput> = {
 }
 
 export async function openDetail(view: DetailView, text: string) {
-  await view.user.click(within(rowWith(view.table, text)).getByRole('link'))
+  await view.user.click(within(rowWith(view.table, text)).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ }))
   return await screen.findByRole('dialog', { name: DETAIL })
 }
 

@@ -16,7 +16,7 @@ from app.web.schemas.user_ref import UserRef, ref_of, resolve_refs
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
 
-    from app.application.deal_comment.views import DealCommentView, UnreadCommentCounts
+    from app.application.deal_comment.views import CommentCounts, DealCommentView
     from app.domain.user.value_objects import UserRef as DomainUserRef
     from app.web.use_case_provider import UseCaseProvider
 
@@ -87,24 +87,25 @@ class DealCommentList(BaseModel):
     items: list[DealCommentResponse]
 
 
-class ActionUnreadCount(BaseModel):
+class ActionCommentCount(BaseModel):
     action_id: int
     unread: int
+    total: int
 
 
 class DealCommentCounts(BaseModel):
-    """읽지 않은 Comment 수. by_action은 1 이상인 Action만."""
-
     unread: int
-    by_action: list[ActionUnreadCount]
+    total: int
+    by_action: list[ActionCommentCount]
 
     @classmethod
-    def from_counts(cls, counts: UnreadCommentCounts) -> DealCommentCounts:
+    def from_counts(cls, counts: CommentCounts) -> DealCommentCounts:
         return cls(
-            unread=counts.total,
+            unread=counts.unread,
+            total=counts.total,
             by_action=[
-                ActionUnreadCount(action_id=action_id, unread=unread)
-                for action_id, unread in counts.by_action.items()
+                ActionCommentCount(action_id=action_id, unread=count.unread, total=count.total)
+                for action_id, count in counts.by_action.items()
             ],
         )
 

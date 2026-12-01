@@ -28,11 +28,10 @@ interface ActionDetailDialogProps {
   onSave: (patch: Partial<ActionUpdateInput>) => Promise<void>
   onClose: () => void
   /** 열릴 때 Comment 입력 칸에 포커스를 둔다(표의 Comment 아이콘으로 열었을 때). */
-  focusComment?: boolean
 }
 
 /** Action 상세 팝업: 모든 항목을 보고, 권한이 있으면 칸별로 고치고 삭제한다. 저장 중에는 닫히지 않는다. */
-export function ActionDetailDialog({ deal, action, canWrite, me, pending, error, onChangeStatus, onDelete, saving, onSave, onClose, focusComment = false }: ActionDetailDialogProps) {
+export function ActionDetailDialog({ deal, action, canWrite, me, pending, error, onChangeStatus, onDelete, saving, onSave, onClose }: ActionDetailDialogProps) {
   const today = useToday().today
   const types = useActionTypes().data ?? []
   const own = canWrite && me !== null && canEditAction(me, action.actor.id)
@@ -71,7 +70,7 @@ export function ActionDetailDialog({ deal, action, canWrite, me, pending, error,
         onSave={onSave}
       />
       <ErrorBanner error={error} format={messageOf} />
-      <ActionComments deal={deal} action={action} me={me} focusInput={focusComment} />
+      <ActionComments deal={deal} action={action} me={me} />
     </Modal>
   )
 }

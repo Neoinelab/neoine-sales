@@ -63,7 +63,7 @@ describe('행을 눌러 여는 상세 팝업의 내용', () => {
     const oldest = bodyRows(view.table).at(-1)!
 
     // when: 그 행을 누른다
-    await view.user.click(within(oldest).getByRole('link'))
+    await view.user.click(within(oldest).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ }))
     const dialog = await screen.findByRole('dialog', { name: DETAIL })
 
     // then: 등록 당시 Status가 보이고 Deal의 지금 Status는 아니다
@@ -126,7 +126,7 @@ describe('키보드로 행 열기', () => {
     // given: Actions 탭의 두 번째 행(Tab으로 닿는 행)
     const view = await openActionsTab()
     const row = bodyRows(view.table)[1]!
-    const link = within(row).getByRole('link')
+    const link = within(row).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ })
     const progress = '임원 보고용 ROI 자료 전달'
 
     // when: 행에 포커스를 두고 Enter를 누른다
@@ -218,7 +218,7 @@ describe('행 안의 상태 칸 버튼', () => {
     })
 
     expect(within(row).queryByRole('button', { name: 'Open으로' })).not.toBeInTheDocument()
-    await view.user.click(within(row).getByRole('link'))
+    await view.user.click(within(row).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ }))
     const dialog = await screen.findByRole('dialog', { name: 'Action 상세' })
     await view.user.click(within(dialog).getByRole('button', { name: 'Open으로' }))
     const confirm = await screen.findByRole('dialog', { name: 'Next Action Open' })

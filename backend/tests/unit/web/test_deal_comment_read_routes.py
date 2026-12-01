@@ -262,7 +262,14 @@ async def test_counts_returns_the_total_and_the_actions_with_unread_only() -> No
 
     # then: user도 200이고 전체 3, A만 2다. 방문자는 401이다
     assert viewer.status_code == 200, viewer.text
-    assert viewer.json() == {"unread": 3, "by_action": [{"action_id": action_a, "unread": 2}]}
+    assert viewer.json() == {
+        "unread": 3,
+        "total": 4,
+        "by_action": [
+            {"action_id": action_a, "unread": 2, "total": 2},
+            {"action_id": action_b, "unread": 0, "total": 1},
+        ],
+    }
     problem(anon, 401, "unauthenticated")
 
 

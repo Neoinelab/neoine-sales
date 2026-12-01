@@ -21,13 +21,11 @@ async function seedUnread(client: Parameters<typeof seedComments>[0]['client'], 
 }
 
 describe('Deals 목록 읽지 않은 Comment 배지', () => {
-  // 읽지 않은 Comment가 있는 행은 이름 링크 바로 뒤·경고 배지 앞에 배지를 보이고 0이면 없으며 100 이상은 99+다.
-  // 테스트 코드: DL-109
   it.each([
     ['admin', { role: 'admin' as const }],
     ['sales(김영업)', { userId: USER_ID.kim }],
     ['user(한조회)', { role: 'user' as const }],
-  ])('shows the unread badge right after the deal name link and before the risk badge for %s, hiding it at zero and capping at 99+', async (_who, who) => {
+  ])('shows exact unread and total counts next to the Deal name for %s', async (_who, who) => {
     // given: Deal 3(기한초과)에 3건, Deal 6에 150건, Deal 10에는 읽은 Comment만 있다
     const overdue = await dealCodeOf(3)
     const many = await dealCodeOf(6)
@@ -43,21 +41,14 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     // when: 목록을 본다(이미 열려 있다)
     const row = await rowOf(/미래전자 EDR 교체/)
 
-    // then: 이름 링크, 배지 "3", "기한초과" 배지 순서이고 배지의 접근 이름·title이 "읽지 않은 Comment 3건"이다
     const link = within(row).getByRole('link', { name: '미래전자 EDR 교체' })
-    const badge = await within(row).findByLabelText('읽지 않은 Comment 3건')
-    expect(badge).toHaveTextContent('3')
-    expect(badge).toHaveAttribute('title', '읽지 않은 Comment 3건')
+    const badge = await within(row).findByRole('link', { name: 'Comments 보기 (읽지 않은 3건 / 전체 3건)' })
+    expect(badge).toHaveTextContent('3/3')
     const risk = within(row).getByText('기한초과')
     expect(link.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(badge.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    // then: 배지는 링크·버튼이 아니고 링크 안에 있지 않다
-    expect(badge.closest('a, button')).toBeNull()
-    // then: 읽은 Comment만 있는 행에는 배지가 없다
-    expect(within(await rowOf(/우주항공연구원 ZTNA/)).queryByLabelText(/읽지 않은 Comment/)).not.toBeInTheDocument()
-    // then: 150건은 글자 "99+"이고 접근 이름은 실제 수다
-    const capped = within(await rowOf(/푸른물류 SSO 도입/)).getByLabelText('읽지 않은 Comment 150건')
-    expect(capped).toHaveTextContent('99+')
+    expect(within(await rowOf(/우주항공연구원 ZTNA/)).getByRole('link', { name: 'Comments 보기 (읽지 않은 0건 / 전체 1건)' })).toHaveTextContent('0/1')
+    expect(within(await rowOf(/푸른물류 SSO 도입/)).getByRole('link', { name: 'Comments 보기 (읽지 않은 150건 / 전체 150건)' })).toHaveTextContent('150/150')
   })
 
   // 상세에서 Comment를 쓰고 목록으로 돌아오면 배지가 새 값이다(목록 캐시 무효화, CM-R44).
@@ -68,11 +59,12 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     const { client, user } = await renderAt(ALL_DEALS, { userId: USER_ID.park })
     await rowOf(/한빛은행 ITDR 도입/)
     await seedUnread(client, unread(code, 1))
-    expect(await within(await rowOf(/한빛은행 ITDR 도입/)).findByLabelText('읽지 않은 Comment 1건')).toHaveTextContent('1')
+    const counts = await within(await rowOf(/한빛은행 ITDR 도입/)).findByRole('link', { name: 'Comments 보기 (읽지 않은 1건 / 전체 1건)' })
+    expect(counts).toHaveTextContent('1/1')
 
     // when: 상세의 Comments 탭에서 Comment를 저장하고 상단 메뉴 Deals로 돌아온다
-    await user.click(within(await rowOf(/한빛은행 ITDR 도입/)).getByRole('link', { name: '한빛은행 ITDR 도입' }))
-    await user.click(await screen.findByRole('tab', { name: /^Comments/ }))
+    await user.click(counts)
+    expect(await screen.findByRole('tab', { name: /^Comments/, selected: true })).toBeVisible()
     await user.type(await screen.findByLabelText('Comment 입력'), '새 Comment')
     await user.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(commentItems()).toHaveLength(2))
@@ -85,22 +77,19 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     await user.click(screen.getByRole('link', { name: 'Deals' }))
 
     // then: 돌아온 목록 배지는 "2"다
-    expect(await within(await rowOf(/한빛은행 ITDR 도입/)).findByLabelText('읽지 않은 Comment 2건')).toHaveTextContent('2')
+    expect(await within(await rowOf(/한빛은행 ITDR 도입/)).findByRole('link', { name: 'Comments 보기 (읽지 않은 2건 / 전체 2건)' })).toHaveTextContent('2/2')
   })
 
-  // Owner가 Comments 탭을 열어 읽음 처리하면 돌아온 목록에서 그 배지가 사라진다.
-  // 테스트 코드: DL-110
-  it('removes the badge on the returned list after the owner opens the Comments tab', async () => {
+  it('keeps the total on the returned list after the owner reads the comments', async () => {
     // given: Deal 1에 읽지 않은 Comment 1건, Owner 김영업이 목록을 연다
     const code = await dealCodeOf(1)
     const { client, user } = await renderAt(ALL_DEALS, { userId: USER_ID.kim })
     await rowOf(/한빛은행 ITDR 도입/)
     await seedUnread(client, unread(code, 1))
-    expect(await within(await rowOf(/한빛은행 ITDR 도입/)).findByLabelText('읽지 않은 Comment 1건')).toBeVisible()
+    const counts = await within(await rowOf(/한빛은행 ITDR 도입/)).findByRole('link', { name: 'Comments 보기 (읽지 않은 1건 / 전체 1건)' })
 
     // when: 상세의 Comments 탭을 열고(읽음 처리) 상단 메뉴 Deals로 돌아온다
-    await user.click(within(await rowOf(/한빛은행 ITDR 도입/)).getByRole('link', { name: '한빛은행 ITDR 도입' }))
-    await user.click(await screen.findByRole('tab', { name: /^Comments/ }))
+    await user.click(counts)
     await screen.findByRole('list', { name: 'Comment 목록' })
     await waitFor(() => {
       const lists = client.getQueryCache().findAll({ queryKey: ['deals', 'list'] })
@@ -109,8 +98,7 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     })
     await user.click(screen.getByRole('link', { name: 'Deals' }))
 
-    // then: 돌아온 목록의 그 행에는 배지가 없다
     const row = await rowOf(/한빛은행 ITDR 도입/)
-    await waitFor(() => expect(within(row).queryByLabelText(/읽지 않은 Comment/)).not.toBeInTheDocument())
+    expect(await within(row).findByRole('link', { name: 'Comments 보기 (읽지 않은 0건 / 전체 1건)' })).toHaveTextContent('0/1')
   })
 })

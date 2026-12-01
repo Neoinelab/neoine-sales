@@ -145,9 +145,9 @@ Owner 읽음 상태(2026-11-17 추가)
   - 판정 순서: 401 → CSRF 403 → user 403(PL-R6) → 요청 형식 422 → 없는 Deal·형식이 틀린 code 404 "Deal을 찾을 수 없습니다." → Owner가 아님 403 `forbidden` "Deal Owner만 Comment를 읽음 처리할 수 있습니다."(admin 포함) → 처리.
   - 처리: 경로 Deal 소속이고 `read_at`이 null인 Comment의 `read_at`을 요청 시각으로 채운다. 다른 Deal의 id, 없는(지워진) id, 이미 읽은 id는 오류 없이 건너뛴다. 이미 읽은 Comment의 `read_at`은 바뀌지 않는다(멱등).
   - 성공은 204(본문 없음)다. History, Deal·Action 값과 `updated_at`·`last_updated_on`, Comment의 본문과 `updated_at`은 바뀌지 않는다.
-- **CM-R29** `GET /deals/{code}/comment-counts`는 로그인한 모든 역할이 부른다. 응답은 `{"unread": <정수>, "by_action": [{"action_id": <정수>, "unread": <정수>}, …]}`이다.
+- **CM-R29** `GET /deals/{code}/comment-counts`는 로그인한 모든 역할이 부른다. 응답은 `{"unread": <정수>, "total": <정수>, "by_action": [{"action_id": <정수>, "unread": <정수>, "total": <정수>}, …]}`이다.
   - `unread`는 그 Deal 소속 Comment(Deal Comment와 Action Comment) 중 `read_at`이 null인 수다.
-  - `by_action`에는 읽지 않은 Comment가 1건 이상인 Action만 `action_id` 오름차순으로 넣는다. 다른 Deal의 Comment는 섞이지 않는다.
+  - `total`은 읽은 Comment까지 포함한다. `by_action`에는 Comment가 1건 이상인 Action을 `action_id` 오름차순으로 넣는다. 읽은 Comment만 있는 Action도 포함한다.
   - 없는 Deal·형식이 틀린 code는 404 "Deal을 찾을 수 없습니다."다.
   - 결정 근거(2026-11-17): Action 응답에 필드를 넣는 대신 집계 경로 하나로 준다. 그러면 AC 응답 계약과 Action 응답을 만드는 유스케이스 5곳을 바꾸지 않는다. Deal 상세 화면은 계속 이 경로를 쓴다(CM-R39). (2026-11-18) Deals 목록용으로 Deal 응답에 같은 값 `unread_comment_count`(CM-R47)를 추가했다.
 - **CM-R30** 읽음 시각은 Comment 행에 있으므로 Comment·Action·Deal을 지우면 함께 사라진다. 사용자 연결(US-R17)은 바뀌지 않는다(새 사용자 FK 없음).
@@ -160,7 +160,7 @@ Owner 읽음 상태(2026-11-17 추가)
   - product 적용은 사람 승인과 `pg_dump` 뒤에만 한다.
 
 Deal 응답의 읽지 않은 수(2026-11-18 추가)
-- **CM-R47** Deal을 돌려주는 응답에 `unread_comment_count`가 있다. 대상은 `GET /deals` 행 `DealRowResponse`(DL-R14)와 `DealDetailResponse`(DD-R2, 상세·등록·수정·변경 적용 응답 포함)다.
+- **CM-R47** `DealRowResponse`와 `DealDetailResponse`에 `unread_comment_count`와 `comment_count`가 있다. 두 값은 집계 응답의 `unread`와 `total`에 대응한다.
   - 형식: JSON 정수, 0 이상, 키는 항상 있고 null이 아니다.
   - 값: 그 Deal 소속 Comment(Deal Comment와 Action Comment) 중 `read_at`이 null인 수다. 같은 순간 `GET /deals/{code}/comment-counts`의 `unread`(CM-R29)와 같다. 다른 Deal의 Comment는 섞이지 않는다.
   - 응답할 때마다 계산하고 저장하지 않는다. 그래서 Comment 작성·삭제·읽음 처리, Action·Deal 삭제가 다음 조회에 바로 반영된다. Deal 값과 `updated_at`·`last_updated_on`은 이 값 때문에 바뀌지 않는다.
@@ -234,8 +234,8 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - 처음 읽는 동안은 "불러오는 중…", 0건이면 "등록된 Comment가 없습니다.", 읽기 오류는 오류 배너(PL-R37, 서버 문구)다.
   - "수정" 버튼은 없다(CM-R10).
 - **CM-R34** 연결 Action 표시(Comments 탭만):
-  - 사용자 Comment 본문을 먼저 표시하며 Action의 수행일·진행사항·Next Action은 목록에 표시하지 않는다.
-  - `action_id`가 있는 항목은 본문 아래에 "Action 보기" 버튼만 표시하고, 누르면 CM-R37로 그 Action 상세 팝업으로 간다.
+  - Comment 본문 아래에 연결 Action의 진행사항과 Next Action을 한 줄씩 표시한다. 빈 값은 "—"로 표시한다.
+  - 두 줄을 누르면 CM-R37에 따라 해당 Action의 상세 팝업을 연다.
   - `action_id`가 null인 Deal Comment는 "Action 보기" 버튼 없이 작은 표시 "Deal Comment"를 보인다.
   - 탭의 입력 칸에는 Action 선택이 없다.
 - **CM-R35** 입력 칸(탭·팝업 공통, 로그인한 모든 역할): 목록 **아래**에 기본으로 펼쳐진 여러 줄 칸 하나(접근 이름 "Comment 입력", placeholder "Comment를 입력하세요")가 있다. 입력 칸 오른쪽의 **"저장"** 버튼으로 저장한다.
@@ -264,15 +264,13 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - 실패하면 화면에 오류를 보이지 않는다. 배지가 그대로 남고, 다음 열람에서 다시 보낸다.
   - 배지만 보거나 목록 밖에 있는 Comment는 읽음이 되지 않는다.
 - **CM-R39** 읽지 않은 수 배지(모든 사람에게 같다):
-  - Comments 탭 배지는 `GET /deals/{code}/comment-counts`의 `unread`다. Actions 표 Comment 열 배지는 그 Action의 `by_action` 값이고, 없으면 0이다.
+  - Comments 탭 배지는 `GET /deals/{code}/comment-counts`의 `unread`다. Actions 표의 집계 링크는 CM-R40을 따른다.
   - 1 이상일 때만 숫자를 보이고, 100 이상은 "99+"다. 0이면 배지가 없다.
-  - 숫자는 접근 이름에 들어간다(탭 "Comments 읽지 않은 Comment 3건", 아이콘은 CM-R40).
+  - 숫자는 접근 이름에 들어간다(예: 탭 "Comments 읽지 않은 Comment 3건").
   - Deal 상세를 열면 탭과 무관하게 집계를 한 번 읽는다. Actions 탭 이름에는 배지가 없다. Deals 목록 배지는 CM-R48이다(2026-11-18).
 - **CM-R40** Actions 표 Comment 열(AC-R21의 7번째, 맨 오른쪽): 머리글은 "Comment"(정렬 없음)다.
-  - 행마다 말풍선 아이콘 버튼이 있다. 접근 이름은 "Comment 추가"다. 읽지 않은 수가 있으면 뒤에 " (읽지 않은 <N>건)"을 붙인다. 버튼 옆에 숫자 배지(CM-R39)가 있다.
-  - 모든 역할에게 보인다.
-  - 누르면(Enter·Space 포함) 그 Action의 상세 팝업(AC-R49)이 열린다. Comment 입력 칸으로 포커스를 옮기고 그 칸이 보이게 스크롤한다.
-  - 행의 다른 곳을 누르면 AC-R48대로 열리고 포커스는 UI-R26을 따른다. 별도 팝업은 없다.
+  - 해당 Action의 읽지 않은 수/전체 수를 링크로 표시하며, 읽지 않은 수에는 주황색 원형 배경이 있다. 댓글이 없으면 `0/0`을 표시한다.
+  - 링크를 누르면 해당 Deal의 Comments 탭이 열린다. 수행일 링크는 해당 Action 상세 팝업을 연다.
 - **CM-R41** Action 상세 팝업의 Comment 영역(AC-R49의 맨 아래, 키·값 줄 다음):
   - 제목은 "Comment (<그 Action Comment 수>)"다.
   - 그 Action의 Comment 목록을 최근순으로 보인다(CM-R33, 연결 Action 상자 없음).
@@ -303,12 +301,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - CM-R20: 사용자 연결.
   - CM-R26~R29: Owner 읽음, 읽음 처리, 읽지 않은 수.
   - CM-R47: Deal 목록 행·상세의 `unreadCommentCount`(그 Deal의 읽지 않은 Comment 수).
-- **CM-R48** Deals 목록 배지(2026-11-18, 화면 `/deals`):
-  - 위치: 표 Deal 칸에서 Deal 이름 링크 **바로 오른쪽**, 경고 배지(RK-R15) **앞**이다. 배지는 링크 밖에 있다.
-  - 값: 그 행의 `unreadCommentCount`(CM-R47)다. 목록은 Comment 집계 경로(`comments.counts`)를 행마다 부르지 않는다.
-  - 표기는 Comments 탭 배지(CM-R39)와 같다. 1 이상일 때만 숫자를 보이고, 100 이상은 "99+"다. 0이면 배지가 없다(공통 함수 `badgeText`, CM-083).
-  - 모양은 Comments 탭 배지와 같다(같은 색·크기의 둥근 숫자 배지). 표기 규칙은 탭과 같은 함수(`badgeText`)를 쓰고, 목록 배지는 `shared/ui/CommentBadge.tsx`다(탭 배지 `.tab-badge`와 모양을 맞춘 별도 컴포넌트).
-  - 접근 이름은 "읽지 않은 Comment <N>건"이다. N은 실제 수이고 99+로 보여도 실제 수를 쓴다. 마우스를 올리면 같은 문구(title)가 보인다.
+- **CM-R48** Deals 목록의 Comment 집계(`/deals`): Deal 이름 링크 뒤에 그 Deal의 읽지 않은 수/전체 수를 표시한다. 읽지 않은 수에는 주황색 원형 배경이 있으며 링크를 누르면 해당 Deal의 Comments 탭이 열린다. 값은 목록 응답의 집계 값(CM-R47)을 사용한다.
   - 배지는 누를 수 없다(링크·버튼 아님, Tab 순서에 들지 않음). Deal 이름 링크의 접근 이름은 Deal 이름 그대로다.
   - 모든 역할(admin·sales·user)에게 같게 보인다. 빠른 보기·인라인 편집·정렬 머리글·열 순서는 바뀌지 않는다.
 

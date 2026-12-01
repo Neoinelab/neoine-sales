@@ -1402,6 +1402,15 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActionCommentCount */
+        ActionCommentCount: {
+            /** Action Id */
+            action_id: number;
+            /** Total */
+            total: number;
+            /** Unread */
+            unread: number;
+        };
         /**
          * ActionFilter
          * @description Action 필드가 쓰이는 방식: 없음 / 조건에만(EXISTS) / 컬럼(JOIN).
@@ -1442,13 +1451,6 @@ export interface components {
             updated_at: string;
             /** Usage Count */
             usage_count: number;
-        };
-        /** ActionUnreadCount */
-        ActionUnreadCount: {
-            /** Action Id */
-            action_id: number;
-            /** Unread */
-            unread: number;
         };
         /**
          * Aggregate
@@ -2055,7 +2057,7 @@ export interface components {
             action_type: components["schemas"]["CatalogChoiceRequest"];
             /**
              * Close Previous Next Action Id
-             * @description 저장하며 종료(수행)로 바꿀 이전 Next Action의 Action id. 그 Deal의 기준 행(지난 Open Next Action이 있으면 그중 Due가 가장 이른 것, 같으면 id가 큰 것, 없으면 Next Action이 있는 가장 최근 Action = Deal 응답 next_action.action_id의 행)과 다르면 409(invalid-state), 담당자 본인·admin이 아니면 403. 이미 종료된 행이면 상태를 바꾸지 않는다. 생략하거나 null이면 이전 행을 바꾸지 않는다.
+             * @description 저장하며 종료(수행)로 바꿀 같은 Deal의 Open Next Action id. 대상이 없거나 조건이 맞지 않으면 409(invalid-state), 담당자 본인·admin이 아니면 403. 이미 종료된 기준 행을 보내면 상태는 그대로다. 생략하거나 null이면 이전 행을 바꾸지 않는다.
              */
             close_previous_next_action_id?: number | null;
             /**
@@ -2193,13 +2195,12 @@ export interface components {
             /** Next Action */
             next_action: string | null;
         };
-        /**
-         * DealCommentCounts
-         * @description 읽지 않은 Comment 수. by_action은 1 이상인 Action만.
-         */
+        /** DealCommentCounts */
         DealCommentCounts: {
             /** By Action */
-            by_action: components["schemas"]["ActionUnreadCount"][];
+            by_action: components["schemas"]["ActionCommentCount"][];
+            /** Total */
+            total: number;
             /** Unread */
             unread: number;
         };
@@ -2291,6 +2292,8 @@ export interface components {
             bant: components["schemas"]["BantResponse"];
             /** Code */
             code: string;
+            /** Comment Count */
+            comment_count: number;
             /**
              * Created At
              * Format: date-time
@@ -2396,6 +2399,8 @@ export interface components {
             bant: components["schemas"]["BantResponse"];
             /** Code */
             code: string;
+            /** Comment Count */
+            comment_count: number;
             /**
              * Created At
              * Format: date-time

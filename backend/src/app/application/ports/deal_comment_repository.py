@@ -4,7 +4,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from app.application.deal_comment.views import UnreadCommentCounts
+    from app.application.deal_comment.views import CommentCounts
     from app.domain.deal.code import DealCode
     from app.domain.deal_action.value_objects import DealActionId
     from app.domain.deal_comment.entities import DealComment
@@ -41,9 +41,7 @@ class DealCommentRepository(Protocol):
         """그 Deal 소속이고 read_at이 비어 있는 행만 at으로 채운다. 그 밖의 id는 건너뛴다."""
         ...
 
-    async def unread_counts(self, deal_code: DealCode) -> UnreadCommentCounts:
-        """read_at이 비어 있는 Comment 수. by_action에는 1 이상인 Action만 담는다."""
-        ...
+    async def counts(self, deal_code: DealCode) -> CommentCounts: ...
 
     async def delete(self, comment_id: DealCommentId) -> None:
         """물리 삭제한다. 없으면 DealCommentNotFoundError."""

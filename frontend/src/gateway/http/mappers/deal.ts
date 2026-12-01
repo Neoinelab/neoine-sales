@@ -53,6 +53,7 @@ export function toDealRow(row: Schemas['DealRowResponse']): DealRow {
     statusDays: row.status_days,
     risk: row.risk,
     unreadCommentCount: row.unread_comment_count,
+    commentCount: row.comment_count,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   }

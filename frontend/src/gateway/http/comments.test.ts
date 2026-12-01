@@ -87,7 +87,7 @@ describe('comments.create over HTTP', () => {
     await createCommentsHttp().create(CODE, { body: '  1줄\n2줄  ' })
 
     // then: 그대로 간다
-    expect((calls[0]?.body as { body: string }).body).toBe('  1줄\n2줄  ')
+    expect(calls[0]?.body).toMatchObject({ body: '  1줄\n2줄  ' })
   })
 
   // 서버 거절(403·404·422)은 상태·문구 그대로 넘긴다.
@@ -163,14 +163,14 @@ describe('comments.counts over HTTP', () => {
   // 테스트 코드: CM-081
   it('reads GET /deals/{code}/comment-counts and maps it to {unread, byAction}', async () => {
     // given: 서버가 집계를 준다
-    const { calls } = stubFetch(json({ unread: 3, by_action: [{ action_id: 41, unread: 2 }] }))
+    const { calls } = stubFetch(json({ unread: 3, total: 5, by_action: [{ action_id: 41, unread: 2, total: 4 }] }))
 
     // when: 집계를 읽는다
     const counts = await createCommentsHttp().counts(CODE)
 
     // then: 경로가 맞고 byAction이 action id 키 객체다
     expect(calls[0]).toMatchObject({ method: 'GET', path: `/api/v1/deals/${CODE}/comment-counts` })
-    expect(counts).toEqual({ unread: 3, byAction: { 41: 2 } })
+    expect(counts).toEqual({ unread: 3, total: 5, byAction: { 41: { unread: 2, total: 4 } } })
   })
 })
 

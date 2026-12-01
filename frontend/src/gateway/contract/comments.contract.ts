@@ -82,7 +82,7 @@ export function commentsContract(make: MakeGateway): void {
       // then: Owner 글은 읽음이고 admin 글은 읽지 않음이며 집계가 맞다
       expect(own.readAt).not.toBeNull()
       expect([dealOne.readAt, actionOne.readAt]).toEqual([null, null])
-      expect(await admin.comments.counts(deal.code)).toEqual({ unread: 2, byAction: { [act.id]: 1 } })
+      expect(await admin.comments.counts(deal.code)).toEqual({ unread: 2, total: 2, byAction: { [act.id]: { unread: 1, total: 1 } } })
       await admin.deals.remove(deal.code, deal.code)
     })
 

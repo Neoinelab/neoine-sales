@@ -13,13 +13,13 @@
   created_at 내림차순, 같으면 id 내림차순(최근순, CM-R7)
 - mark_read(deal_code, comment_ids, at): 그 Deal 소속이면서 read_at이 None인 행만 at으로 채운다.
   다른 Deal의 id·없는 id·이미 읽은 id는 건너뛴다(CM-R28)
-- unread_counts(deal_code): read_at이 None인 행을 센다. by_action에는 1 이상인 Action만(CM-R29)
 - delete: 물리 삭제. 없으면 DealCommentNotFoundError
 - count_for_action: 그 Action에 연결된 Comment 수
 - remove_of_deal / remove_of_action: Deal·Action 삭제의 CASCADE
 """
 
 import copy
+from collections import Counter
 from typing import TYPE_CHECKING, Any
 
 from tests.fakes.in_memory import InMemoryStore
@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
+    from app.application.deal_comment.views import CommentCounts
     from app.domain.deal.code import DealCode
     from app.domain.deal_action.value_objects import DealActionId
     from app.domain.deal_comment.entities import DealComment
@@ -117,15 +118,21 @@ class FakeDealCommentRepository(InMemoryStore["DealComment"]):
         found.sort(key=lambda c: (c.created_at, c.id), reverse=True)
         return [copy.deepcopy(c) for c in found]
 
-    async def unread_counts(self, deal_code: DealCode) -> Any:  # noqa: ANN401 - UnreadCommentCounts
-        from app.application.deal_comment.views import UnreadCommentCounts  # noqa: PLC0415
+    async def counts(self, deal_code: DealCode) -> CommentCounts:
+        from app.application.deal_comment.views import CommentCount, CommentCounts  # noqa: PLC0415
 
-        unread = [c for c in self._items.values() if c.deal_code == deal_code and c.read_at is None]
-        by_action: dict[Any, int] = {}
-        for comment in unread:
-            if comment.action_id is not None:
-                by_action[comment.action_id] = by_action.get(comment.action_id, 0) + 1
-        return UnreadCommentCounts(total=len(unread), by_action=dict(sorted(by_action.items())))
+        comments = [c for c in self._items.values() if c.deal_code == deal_code]
+        unread = [c for c in comments if c.read_at is None]
+        unread_by_action = Counter(c.action_id for c in unread)
+        totals_by_action = Counter(c.action_id for c in comments if c.action_id is not None)
+        return CommentCounts(
+            unread=len(unread),
+            total=len(comments),
+            by_action={
+                action_id: CommentCount(unread_by_action[action_id], total)
+                for action_id, total in sorted(totals_by_action.items())
+            },
+        )
 
     async def count_for_action(self, action_id: DealActionId) -> int:
         return sum(1 for c in self._items.values() if c.action_id == action_id)

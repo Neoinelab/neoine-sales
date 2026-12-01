@@ -1,9 +1,8 @@
 import { useToday } from '../../../data/today'
 import { canEditAction, type Viewer } from '../../../shared/model/permissions'
 import { isOverdueRow } from '../../../shared/model/risk'
-import { badgeText } from '../../../shared/model/commentBadge'
-import type { ActionSortKey, DealAction, DealDetail, NextActionStatus } from '../../../shared/model/types'
-import './comments.css'
+import type { ActionSortKey, CommentCount, DealAction, DealDetail, NextActionStatus } from '../../../shared/model/types'
+import { CommentCountLink } from '../../../shared/ui/CommentCountLink'
 import { RiskBadge } from '../../../shared/ui/RiskBadge'
 import { SortableHeader } from '../../../shared/ui/SortableHeader'
 import type { ActionSortState } from './actionSort'
@@ -23,10 +22,7 @@ interface ActionTableProps {
   /** 없으면 상태 변경 버튼을 보이지 않는다. */
   onChangeStatus?: (action: DealAction, status: NextActionStatus) => void
   statusBusy?: boolean
-  /** Action id → 읽지 않은 Comment 수(없으면 0). */
-  commentCounts?: Readonly<Record<number, number>>
-  /** 없으면 Comment 열의 아이콘 버튼을 보이지 않는다. 누르면 그 Action의 상세 팝업을 Comment 입력 칸에 포커스를 둔 채 연다. */
-  onOpenComment?: (action: DealAction) => void
+  commentCounts?: Readonly<Record<number, CommentCount>>
   onSave?: (action: DealAction, patch: Partial<ActionUpdateInput>) => Promise<void>
   saving?: boolean
 }
@@ -39,20 +35,7 @@ function isOverdueAction(action: DealAction, deal: DealDetail, today: string): b
 
 const noop = () => undefined
 
-function CommentButton({ unread, onClick }: { unread: number; onClick: () => void }) {
-  const badge = badgeText(unread)
-  const name = `Comment 추가${badge === null ? '' : ` (읽지 않은 ${unread}건)`}`
-  return (
-    <button type="button" className="cm-icon-btn" aria-label={name} onClick={onClick}>
-      <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
-        <path d="M3 4.5h14v9H9l-4 3v-3H3z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
-      </svg>
-      {badge !== null && <span className="cm-count">{badge}</span>}
-    </button>
-  )
-}
-
-export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, onChangeStatus, statusBusy = false, commentCounts, onOpenComment, onSave, saving = false }: ActionTableProps) {
+export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, onChangeStatus, statusBusy = false, commentCounts, onSave, saving = false }: ActionTableProps) {
   const header = (label: string, key: ActionSortKey) => (
     <SortableHeader label={label} active={sort.sort === key} order={sort.order} onSort={() => onSort(key)} />
   )
@@ -95,7 +78,7 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
                 <NextActionStatusCell action={a} surface="table" canChange={canEdit && own(a) && onChangeStatus !== undefined} busy={statusBusy} describedBy={`next-action-${a.id}`} onChange={onChangeStatus ?? noop} />
               </td>
               <td className="dd-col-short">
-                {onOpenComment && <CommentButton unread={commentCounts?.[a.id] ?? 0} onClick={() => onOpenComment(a)} />}
+                {commentCounts ? <CommentCountLink to="?tab=comments" unread={commentCounts[a.id]?.unread ?? 0} total={commentCounts[a.id]?.total ?? 0} /> : '—'}
               </td>
             </tr>
           ))}

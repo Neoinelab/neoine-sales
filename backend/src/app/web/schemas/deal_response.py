@@ -106,6 +106,7 @@ class DealRowResponse(BaseModel):
     license_contract_count: int
     has_issued_license_contract: bool
     unread_comment_count: Annotated[int, Field(ge=0)]
+    comment_count: Annotated[int, Field(ge=0)]
     created_at: ServerDateTime
     updated_at: ServerDateTime
 
@@ -184,6 +185,7 @@ def _row_fields(view: DealView) -> dict[str, object]:
         "license_contract_count": view.item.license_contract_count,
         "has_issued_license_contract": view.item.has_issued_license_contract,
         "unread_comment_count": view.item.unread_comment_count,
+        "comment_count": view.item.comment_count,
         "created_at": deal.created_at,
         "updated_at": deal.updated_at,
     }

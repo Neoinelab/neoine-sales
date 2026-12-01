@@ -73,16 +73,16 @@ describe('toCommentCounts', () => {
   // 테스트 코드: CM-081
   it('maps by_action to a record keyed by action id', () => {
     // when: 집계 응답을 바꾼다
-    const mapped = toCommentCounts({ unread: 3, by_action: [{ action_id: 41, unread: 2 }, { action_id: 42, unread: 1 }] })
+    const mapped = toCommentCounts({ unread: 2, total: 5, by_action: [{ action_id: 41, unread: 2, total: 3 }, { action_id: 42, unread: 0, total: 1 }] })
 
     // then: {unread, byAction}이다
-    expect(mapped).toEqual({ unread: 3, byAction: { 41: 2, 42: 1 } })
+    expect(mapped).toEqual({ unread: 2, total: 5, byAction: { 41: { unread: 2, total: 3 }, 42: { unread: 0, total: 1 } } })
   })
 
   // 읽지 않은 것이 없으면 byAction은 빈 객체다.
   // 테스트 코드: CM-081
-  it('gives an empty record when nothing is unread', () => {
+  it('gives an empty record when there are no comments', () => {
     // when·then: 0건 응답은 빈 byAction이다
-    expect(toCommentCounts({ unread: 0, by_action: [] })).toEqual({ unread: 0, byAction: {} })
+    expect(toCommentCounts({ unread: 0, total: 0, by_action: [] })).toEqual({ unread: 0, total: 0, byAction: {} })
   })
 })

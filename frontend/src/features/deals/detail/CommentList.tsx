@@ -62,8 +62,15 @@ export function CommentList({ dealCode, comments, me, fresh, onViewAction }: Com
               <p className="cm-body">{c.body}</p>
               {showLinked &&
                 (c.actionId !== null ? (
-                  <button type="button" className="dd-small cm-action" onClick={onViewAction.bind(null, c.actionId)}>
-                    Action 보기
+                  <button
+                    type="button"
+                    className="dd-small cm-action"
+                    aria-label="Action 보기"
+                    aria-describedby={`comment-action-${c.id} comment-next-action-${c.id}`}
+                    onClick={onViewAction.bind(null, c.actionId)}
+                  >
+                    <span id={`comment-action-${c.id}`} title={c.action?.progress ?? undefined}><strong>Action</strong> {c.action?.progress ?? '—'}</span>
+                    <span id={`comment-next-action-${c.id}`} title={c.action?.nextAction ?? undefined}><strong>Next Action</strong> {c.action?.nextAction ?? '—'}</span>
                   </button>
                 ) : (
                   <span className="cm-deal-mark">Deal Comment</span>

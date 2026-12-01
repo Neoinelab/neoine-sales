@@ -81,10 +81,18 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
       read(ctx, () => {
         requireUser(ctx)
         dealOf(ctx, dealCode)
-        const unread = ctx.store.data.comments.filter((c) => c.dealCode === dealCode && c.readAt === null)
-        const byAction: Record<number, number> = {}
-        for (const c of unread) if (c.actionId !== null) byAction[c.actionId] = (byAction[c.actionId] ?? 0) + 1
-        return { unread: unread.length, byAction }
+        const comments = ctx.store.data.comments.filter((c) => c.dealCode === dealCode)
+        const byAction: Record<number, { unread: number; total: number }> = {}
+        let unread = 0
+        for (const c of comments) {
+          if (c.readAt === null) unread += 1
+          if (c.actionId === null) continue
+          const count = byAction[c.actionId] ?? { unread: 0, total: 0 }
+          count.total += 1
+          if (c.readAt === null) count.unread += 1
+          byAction[c.actionId] = count
+        }
+        return { unread, total: comments.length, byAction }
       }),
   }
 }

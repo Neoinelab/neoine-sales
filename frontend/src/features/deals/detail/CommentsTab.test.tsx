@@ -48,7 +48,7 @@ describe('Comments 탭의 목록', () => {
   })
 
   // 테스트 코드: CM-061
-  it('shows the user comment before the action button and hides action content', async () => {
+  it('shows the user comment before a clickable Action and Next Action summary', async () => {
     // given: Action A(수행일 2026-11-10)에 연결된 Comment, 진행사항만 있는 Action P에 연결된 Comment, Deal Comment
     const view = await openActionsTab({ role: 'admin' })
     const a = await addAction(view, A_INPUT, USER_ID.kim, USER_ID.root)
@@ -72,9 +72,12 @@ describe('Comments 탭의 목록', () => {
       expect(comment.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     }
     expect(commentList()).not.toHaveTextContent('수행일 2026-11-10')
-    expect(commentList()).not.toHaveTextContent('킥오프 미팅')
-    expect(commentList()).not.toHaveTextContent('요구사항 문서 전달')
-    expect(commentList()).not.toHaveTextContent('현장 점검')
+    const actionSummary = within(byBody('자료 전달')).getByRole('button', { name: 'Action 보기' })
+    expect(actionSummary).toHaveTextContent('Action 킥오프 미팅')
+    expect(actionSummary).toHaveTextContent('Next Action 요구사항 문서 전달')
+    const progressOnly = within(byBody('점검 결과 공유')).getByRole('button', { name: 'Action 보기' })
+    expect(progressOnly).toHaveTextContent('Action 현장 점검')
+    expect(progressOnly).toHaveTextContent('Next Action —')
     // then: Deal Comment에는 "Deal Comment" 표시가 있고 상자가 없다
     const dealItem = byBody('예산 회의 예정')
     expect(within(dealItem).getByText('Deal Comment')).toBeVisible()

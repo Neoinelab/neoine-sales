@@ -1,12 +1,8 @@
-"""CountUnreadDealComments: Deal의 읽지 않은 Comment 수와 Action별 수(CM-R29).
-
-`execute(code) -> UnreadCommentCounts`(`.total`, `.by_action`: Action id -> 1 이상의 수).
-"""
-
 from typing import TYPE_CHECKING
 
 import pytest
 
+from app.application.deal_comment.views import CommentCount, CommentCounts
 from app.domain.deal.errors import DealNotFoundError
 from tests.support.expect import raises_with
 from tests.unit.application.action_env import BOSS, KIM, PARK
@@ -38,27 +34,21 @@ async def test_counts_unread_for_the_deal_and_per_action_without_other_deals(
     # when: D의 읽지 않은 수를 센다
     counts = await comment_env.counts.execute(comment_env.code)
 
-    # then: 전체 3, Action별은 A만 2다(P는 0이라 빠진다)
-    assert counts.total == 3
-    assert dict(counts.by_action) == {comment_env.action.id: 2}
+    assert counts == CommentCounts(
+        3, 4, {comment_env.action.id: CommentCount(2, 2), action_p.id: CommentCount(0, 1)}
+    )
 
 
-async def test_a_deal_without_unread_comments_has_zero_and_an_empty_by_action(
+async def test_a_deal_with_only_read_comments_retains_its_totals(
     comment_env: CommentEnv,
 ) -> None:
-    """읽지 않은 Comment가 없으면 total 0이고 by_action이 비어 있다.
-
-    테스트 코드: CM-055
-    """
     # given: Owner가 쓴(읽은) Comment만 있다
     await comment_env.say(KIM, "mine", action_id=comment_env.action.id)
 
     # when: 센다
     counts = await comment_env.counts.execute(comment_env.code)
 
-    # then: 0과 빈 by_action이다
-    assert counts.total == 0
-    assert dict(counts.by_action) == {}
+    assert counts == CommentCounts(0, 1, {comment_env.action.id: CommentCount(0, 1)})
 
 
 async def test_marking_read_lowers_the_counts(comment_env: CommentEnv) -> None:
@@ -74,9 +64,7 @@ async def test_marking_read_lowers_the_counts(comment_env: CommentEnv) -> None:
     await comment_env.mark_read.execute(comment_env.code, KIM, [first.id])
     counts = await comment_env.counts.execute(comment_env.code)
 
-    # then: 전체 1, A 1이다
-    assert counts.total == 1
-    assert dict(counts.by_action) == {comment_env.action.id: 1}
+    assert counts == CommentCounts(1, 2, {comment_env.action.id: CommentCount(1, 2)})
 
 
 @pytest.mark.parametrize("code", ["20991231-ZZZZ", "not-a-code"])

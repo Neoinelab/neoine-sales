@@ -13,9 +13,9 @@ if TYPE_CHECKING:
     from tests.unit.repositories.deal_case import DealCase
 
 
-async def _row_counts(case: DealCase) -> dict[str, int]:
+async def _row_counts(case: DealCase) -> dict[str, tuple[int, int]]:
     found = await case.deals.search(DealQuery(limit=200))
-    return {item.deal.id.value: item.unread_comment_count for item in found}
+    return {item.deal.id.value: (item.unread_comment_count, item.comment_count) for item in found}
 
 
 async def test_search_and_get_item_count_unread_comments_of_that_deal_only(
@@ -42,8 +42,9 @@ async def test_search_and_get_item_count_unread_comments_of_that_deal_only(
     item = await deal_case.deals.get_item(single)
 
     # then: D 3, E 1, F 0이고 단건 값도 3이다
-    assert counts == {d.id.value: 3, e.id.value: 1, f.id.value: 0}
+    assert counts == {d.id.value: (3, 4), e.id.value: (1, 1), f.id.value: (0, 0)}
     assert item.unread_comment_count == 3
+    assert item.comment_count == 4
 
 
 async def test_the_count_follows_read_marking_and_comment_and_action_deletion(
@@ -70,5 +71,4 @@ async def test_the_count_follows_read_marking_and_comment_and_action_deletion(
     await deal_case.actions.delete(action.id)
     seen.append((await _row_counts(deal_case))[deal.id.value])
 
-    # then: 3, 2, 1, 0이다
-    assert seen == [3, 2, 1, 0]
+    assert seen == [(3, 3), (2, 3), (1, 2), (0, 1)]

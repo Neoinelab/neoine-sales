@@ -33,8 +33,6 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   const [creating, setCreating] = useState(false)
   // 상세 팝업: 연 Action(목록에서 사라져도 마지막 값으로 남는다)과 지금 값(수정·종료가 반영된 목록).
   const [opened, setOpened] = useState<DealAction | null>(null)
-  // 표의 Comment 아이콘으로 열었으면 팝업이 Comment 입력 칸에 포커스를 둔다.
-  const [focusComment, setFocusComment] = useState(false)
   const [target, setTarget] = useState<DealAction | null>(null)
   const [statusTarget, setStatusTarget] = useState<{ action: DealAction; status: NextActionStatus } | null>(null)
   const [statusError, setStatusError] = useState<unknown>(null)
@@ -49,7 +47,6 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   // Comments 탭의 "Action 보기"로 들어오면(주소 `action`) 그 Action의 상세 팝업을 연다.
   const linkError = useActionDeepLink(all, (action) => {
     setError(null)
-    setFocusComment(false)
     setOpened(action)
   })
   // 삭제 확인 문구의 건수. 팝업이 이미 읽은 그 Action의 Comment 목록을 같은 키로 쓴다.
@@ -133,15 +130,9 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           onSort={(key) => setSort((current) => nextActionSort(current, key))}
           onOpen={(action) => {
             setError(null)
-            setFocusComment(false)
             setOpened(action)
           }}
           commentCounts={commentCounts.data?.byAction}
-          onOpenComment={(action) => {
-            setError(null)
-            setFocusComment(true)
-            setOpened(action)
-          }}
           onChangeStatus={requestStatus}
           statusBusy={changeStatus.isPending || update.isPending}
           onSave={save}
@@ -160,7 +151,6 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           onDelete={setTarget}
           saving={update.isPending}
           onSave={(patch) => save(shown, patch)}
-          focusComment={focusComment}
           onClose={() => setOpened(null)}
         />
       )}

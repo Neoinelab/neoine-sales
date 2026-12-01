@@ -189,7 +189,7 @@ describe('comments 읽음 처리와 집계', () => {
     const c1 = await mock.gateway.comments.create(code, { body: 'A1', actionId: a1.id })
     await mock.gateway.comments.create(code, { body: 'A1b', actionId: a1.id })
     // when·then: 집계는 전체 3, Action1만 2다
-    expect(await mock.gateway.comments.counts(code)).toEqual({ unread: 3, byAction: { [a1.id]: 2 } })
+    expect(await mock.gateway.comments.counts(code)).toEqual({ unread: 3, total: 3, byAction: { [a1.id]: { unread: 2, total: 2 } } })
     // when: Owner가 하나를 읽고 Deal의 Owner가 박영업으로 바뀐다
     await mock.signInAs(USER_ID.kim)
     await mock.gateway.comments.markRead(code, [c1.id])
@@ -203,7 +203,7 @@ describe('comments 읽음 처리와 집계', () => {
     await expectApiError(mock.gateway.comments.markRead(code, [1]), 403, 'Deal Owner만 Comment를 읽음 처리할 수 있습니다.')
     await mock.signInAs(USER_ID.park)
     await mock.gateway.comments.markRead(code, (await mock.gateway.comments.list(code)).map((c) => c.id))
-    expect(await mock.gateway.comments.counts(code)).toEqual({ unread: 0, byAction: {} })
+    expect(await mock.gateway.comments.counts(code)).toEqual({ unread: 0, total: 3, byAction: { [a1.id]: { unread: 0, total: 2 } } })
   })
 })
 

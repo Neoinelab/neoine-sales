@@ -222,6 +222,11 @@ class FakeDealRepository(DealCountsMixin, InMemoryStore["Deal"]):
                 action_id=basis.id,
             )
         contracts = self._license_contracts._items.values() if self._license_contracts else ()
+        comments = (
+            [c for c in self._comments._items.values() if c.deal_code == deal.id]
+            if self._comments is not None
+            else []
+        )
         return DealListItem(
             deal=copy.deepcopy(deal),
             next_action=summary,
@@ -231,15 +236,8 @@ class FakeDealRepository(DealCountsMixin, InMemoryStore["Deal"]):
             has_issued_license_contract=any(
                 c.deal_code == deal.id and c.status.is_issued for c in contracts
             ),
-            unread_comment_count=self._unread_comment_count(deal.id),
-        )
-
-    def _unread_comment_count(self, code: DealCode) -> int:
-        """그 Deal 소속(Deal·Action Comment 모두) read_at이 없는 Comment 수(CM-R47)."""
-        if self._comments is None:
-            return 0
-        return sum(
-            1 for c in self._comments._items.values() if c.deal_code == code and c.read_at is None
+            unread_comment_count=sum(c.read_at is None for c in comments),
+            comment_count=len(comments),
         )
 
     async def get_item(self, code: DealCode, *, today: date) -> DealListItem:

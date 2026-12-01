@@ -18,7 +18,10 @@ export function toDealComment(row: Schemas['DealCommentResponse']): DealComment 
   }
 }
 
-/** 읽지 않은 수. `by_action` 배열은 action id를 키로 한 객체가 된다. */
 export function toCommentCounts(row: Schemas['DealCommentCounts']): CommentCounts {
-  return { unread: row.unread, byAction: Object.fromEntries(row.by_action.map((c) => [c.action_id, c.unread])) }
+  return {
+    unread: row.unread,
+    total: row.total,
+    byAction: Object.fromEntries(row.by_action.map((c) => [c.action_id, { unread: c.unread, total: c.total }])),
+  }
 }

@@ -53,6 +53,7 @@ DETAIL_KEYS = {
     "license_contract_count",
     "has_issued_license_contract",
     "unread_comment_count",
+    "comment_count",
     "created_at",
     "updated_at",
     "partner_history",

@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import exists, func, select, update
 
-from app.application.deal_comment.views import UnreadCommentCounts
+from app.application.deal_comment.views import CommentCount, CommentCounts
 from app.domain.common.errors import AlreadyExistsError, InvalidReferenceError
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
@@ -130,17 +130,28 @@ class SqlDealCommentRepository(SqlRepository[DealCommentRow]):
         )
         await self._session.execute(statement)
 
-    async def unread_counts(self, deal_code: DealCode) -> UnreadCommentCounts:
+    async def counts(self, deal_code: DealCode) -> CommentCounts:
         statement = (
-            select(DealCommentRow.action_id, func.count())
+            select(
+                DealCommentRow.action_id,
+                func.count().filter(DealCommentRow.read_at.is_(None)),
+                func.count(),
+            )
             .join(DealRow, DealRow.id == DealCommentRow.deal_id)
-            .where(DealRow.deal_code == deal_code.value, DealCommentRow.read_at.is_(None))
+            .where(DealRow.deal_code == deal_code.value)
             .group_by(DealCommentRow.action_id)
             .order_by(DealCommentRow.action_id)
         )
         rows = (await self._session.execute(statement)).all()
-        by_action = {DealActionId(a): int(n) for a, n in rows if a is not None}
-        return UnreadCommentCounts(total=sum(int(n) for _, n in rows), by_action=by_action)
+        return CommentCounts(
+            unread=sum(int(unread) for _, unread, _ in rows),
+            total=sum(int(total) for _, _, total in rows),
+            by_action={
+                DealActionId(action_id): CommentCount(int(unread), int(total))
+                for action_id, unread, total in rows
+                if action_id is not None
+            },
+        )
 
     async def delete(self, comment_id: DealCommentId) -> None:
         row = await self._find(comment_id)

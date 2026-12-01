@@ -4,6 +4,8 @@
   --ui-ok-fg: #15803d; /* green-700 */
   --ui-warn-bg: #fef9c3; /* yellow-100 */
   --ui-warn-fg: #a16207; /* yellow-700 */
+  --ui-orange-bg: #fb923c;
+  --ui-orange-fg: #431407;
   --ui-bad-bg: #fee2e2; /* red-100 */
   --ui-bad-fg: #b91c1c; /* red-700 */
   --ui-info-bg: #dbeafe; /* blue-100 */
@@ -17,6 +19,7 @@
     --ui-ok-fg: #86efac;
     --ui-warn-bg: #3a300f;
     --ui-warn-fg: #fde047;
+    --ui-orange-bg: #fdba74;
     --ui-bad-bg: #3f1d1f;
     --ui-bad-fg: #fca5a5;
     --ui-info-bg: #172a4f;
@@ -55,7 +58,9 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); border-col
 .tabs-prominent .tab[aria-selected='true'] { font-weight: 700; }
 .tabs-prominent .tab > span { font-size: inherit; }
 .tabs-prominent .tab-icon { display: inline-flex; }
-.comment-badge { display: inline-block; min-width: 1.4em; margin-left: 6px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--font-base); font-weight: 700; line-height: 1.5; text-align: center; }
+.comment-count-link { display: inline-flex; align-items: center; gap: 2px; min-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: none; }
+.comment-count-link:hover { text-decoration: underline; }
+.comment-count-unread { display: inline-grid; place-items: center; min-inline-size: 1.65em; block-size: 1.65em; padding-inline: .25em; border-radius: 999px; background: var(--ui-orange-bg); color: var(--ui-orange-fg); font-weight: 700; }
 .tab .tab-badge { display: inline-block; min-width: 1.4em; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: var(--font-base); font-weight: 700; line-height: 1.5; text-align: center; }
 .tabs-prominent .tab > .tab-badge { font-size: var(--font-base); }
 

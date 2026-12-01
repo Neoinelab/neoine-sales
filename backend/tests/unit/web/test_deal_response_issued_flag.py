@@ -23,6 +23,7 @@ def _view(*, issued: bool) -> DealView:
             license_contract_count=1,
             has_issued_license_contract=issued,
             unread_comment_count=0,
+            comment_count=0,
         ),
         owner=UserRef(id=OWNER_ID, name="김영업", resigned=False, role=Role.SALES),
         customer=make_customer(),
