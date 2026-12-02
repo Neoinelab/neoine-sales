@@ -11,7 +11,7 @@ import type { ActionSortState } from './actionSort'
 import { ActionTable } from './ActionTable'
 
 const SORTABLE = ['수행일', '유형', 'Due Date', '상태']
-const PLAIN = ['진행사항', 'Next Action', 'Comment']
+const PLAIN = ['진행사항', 'Next Action', 'Comments']
 const DEFAULT: ActionSortState = { sort: 'actedAt', order: 'desc' }
 
 beforeEach(() => resetMock({ now: '2030-06-15T09:00:00+09:00' }))

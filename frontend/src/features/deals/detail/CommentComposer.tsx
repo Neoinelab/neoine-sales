@@ -6,15 +6,20 @@ interface CommentComposerProps {
   dealCode: string
   /** 있으면 그 Action의 Comment, 없으면 Deal Comment. */
   actionId?: number
+  focus?: 'inline' | 'modal'
 }
 
-export function CommentComposer({ dealCode, actionId }: CommentComposerProps) {
+export function CommentComposer({ dealCode, actionId, focus }: CommentComposerProps) {
   const create = useCreateComment()
   const [body, setBody] = useState('')
   const [error, setError] = useState<string | null>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const writing = useCommentWriting()
   const refocus = useRef(false)
+
+  useEffect(() => {
+    if (focus === 'inline') boxRef.current?.focus()
+  }, [focus])
 
   // 저장 중에는 입력 칸이 꺼져 포커스를 둘 수 없으므로, 다시 켜진 뒤에 포커스를 돌려준다.
   useEffect(() => {
@@ -47,6 +52,7 @@ export function CommentComposer({ dealCode, actionId }: CommentComposerProps) {
             rows={3}
             placeholder="Comment를 입력하세요"
             disabled={writing}
+            data-autofocus={focus === 'modal' ? '' : undefined}
             value={body}
             aria-invalid={error ? true : undefined}
             onChange={(e) => {

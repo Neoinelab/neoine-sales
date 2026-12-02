@@ -62,8 +62,10 @@ button.dd-small { padding: 2px 8px; }
 .dd-table td.wrap { max-width: 280px; }
 .dd-action-table td.dd-col-short { white-space: nowrap; }
 .content .dd-scroll.dd-action-scroll { overflow-x: auto; }
-.content .dd-action-scroll > .dd-action-table { min-width: 560px; max-width: none; }
+.content .dd-action-scroll > .dd-action-table { min-width: 840px; max-width: none; }
+.content .dd-action-table :is(th, td):nth-child(5) { width: 7rem; white-space: nowrap; overflow-wrap: normal; }
 .dd-action-table th:nth-child(6) { width: 10rem; }
+.content .dd-action-table :is(th, td):last-child { width: 7.75rem; padding-inline: 4px; }
 .content .dd-action-scroll .dd-action-table .dd-next-action-status { flex-wrap: nowrap; white-space: nowrap; }
 .content .dd-action-scroll .dd-next-action-status > button { flex: none; white-space: nowrap; }
 .dd-action-table td.dd-col-long { min-width: 40em; overflow-wrap: anywhere; white-space: pre-wrap; }

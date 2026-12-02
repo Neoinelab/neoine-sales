@@ -29,7 +29,7 @@ describe('Actions 탭 목록', () => {
     // when: 표 머리글과 첫 행들을 읽는다
     const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent)
     // then: 열이 수행일·유형·진행사항·Next Action·Due Date·상태 6개와 맨 오른쪽 Comment 열 7개뿐이다
-    expect(headers).toEqual(['수행일', '유형', '진행사항', 'Next Action', 'Due Date', '상태', 'Comment'])
+    expect(headers).toEqual(['수행일', '유형', '진행사항', 'Next Action', 'Due Date', '상태', 'Comments'])
     // then: 최신 Action이 위이고 내용이 보이며 등록 시점 배지·Comment 글·수정·삭제 버튼은 없다
     const first = bodyRows(table)[0]!
     expect(first).toHaveTextContent('최종 가격 협의')

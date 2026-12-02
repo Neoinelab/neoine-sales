@@ -71,6 +71,7 @@ export function DealDetailPage() {
   function changeTab(id: string) {
     const next = new URLSearchParams(params)
     next.delete('action')
+    next.delete('compose')
     if (id === 'actions' || id === 'history' || id === 'comments') next.set('tab', id)
     else next.delete('tab')
     setParams(next)
@@ -79,6 +80,7 @@ export function DealDetailPage() {
   /** Comments 탭의 "Action 보기": Actions 탭으로 가서 그 Action의 상세 팝업을 연다(주소의 action은 Actions 탭이 읽고 지운다). */
   function viewAction(actionId: number) {
     const next = new URLSearchParams(params)
+    next.delete('compose')
     next.set('tab', 'actions')
     next.set('action', String(actionId))
     setParams(next)
@@ -124,7 +126,7 @@ export function DealDetailPage() {
         )}
         {tab === 'history' && <HistoryTab dealCode={data.code} />}
         {tab === 'comments' && (
-          <CommentsTab deal={data} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} />
+          <CommentsTab deal={data} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} focusComment={params.get('compose') === '1'} />
         )}
         {tab === 'actions' && (
           <ActionsTab

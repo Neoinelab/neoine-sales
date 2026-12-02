@@ -32,7 +32,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   const [sort, setSort] = useState<ActionSortState>(DEFAULT_ACTION_SORT)
   const [creating, setCreating] = useState(false)
   // 상세 팝업: 연 Action(목록에서 사라져도 마지막 값으로 남는다)과 지금 값(수정·종료가 반영된 목록).
-  const [opened, setOpened] = useState<DealAction | null>(null)
+  const [opened, setOpened] = useState<{ action: DealAction; focusComment: boolean } | null>(null)
   const [target, setTarget] = useState<DealAction | null>(null)
   const [statusTarget, setStatusTarget] = useState<{ action: DealAction; status: NextActionStatus } | null>(null)
   const [statusError, setStatusError] = useState<unknown>(null)
@@ -45,10 +45,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   const changeStatus = useChangeNextActionStatus()
   const commentCounts = useCommentCounts(deal.code)
   // Comments 탭의 "Action 보기"로 들어오면(주소 `action`) 그 Action의 상세 팝업을 연다.
-  const linkError = useActionDeepLink(all, (action) => {
-    setError(null)
-    setOpened(action)
-  })
+  const linkError = useActionDeepLink(all, openAction)
   // 삭제 확인 문구의 건수. 팝업이 이미 읽은 그 Action의 Comment 목록을 같은 키로 쓴다.
   const targetComments = useComments(target ? deal.code : undefined, target?.id ?? null)
   const items = useLatest(list.data) ?? []
@@ -56,7 +53,12 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   const basis = deal.nextAction === null ? null : (all.data?.find((a) => a.id === deal.nextAction?.actionId) ?? null)
   const openActions = creating ? (all.data ?? []).filter((action) => action.nextActionStatus === 'open') : []
   const filtered = Object.keys(query).length > 0
-  const shown = opened === null ? null : (all.data?.find((a) => a.id === opened.id) ?? opened)
+  const shown = opened === null ? null : (all.data?.find((a) => a.id === opened.action.id) ?? opened.action)
+
+  function openAction(action: DealAction, focusComment = false) {
+    setError(null)
+    setOpened({ action, focusComment })
+  }
 
   async function confirmDelete() {
     if (!target) return
@@ -128,11 +130,9 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           me={me}
           sort={sort}
           onSort={(key) => setSort((current) => nextActionSort(current, key))}
-          onOpen={(action) => {
-            setError(null)
-            setOpened(action)
-          }}
+          onOpen={openAction}
           commentCounts={commentCounts.data?.byAction}
+          onComposeComment={me ? (action) => openAction(action, true) : undefined}
           onChangeStatus={requestStatus}
           statusBusy={changeStatus.isPending || update.isPending}
           onSave={save}
@@ -151,6 +151,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           onDelete={setTarget}
           saving={update.isPending}
           onSave={(patch) => save(shown, patch)}
+          focusComment={opened?.focusComment}
           onClose={() => setOpened(null)}
         />
       )}

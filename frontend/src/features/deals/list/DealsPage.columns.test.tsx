@@ -22,6 +22,7 @@ const HEADERS = [
   'Next Action',
   'Due Date',
   'Next Action 상태',
+  'Comments',
 ]
 
 /** 머리글 이름으로 같은 위치의 칸(td)을 찾는다. 열이 없으면 오류로 실패한다. */
@@ -44,7 +45,7 @@ async function nextActionOf(name: string) {
 
 describe('목록 열 정리: 헤더 (AC1·AC2)', () => {
   // 테스트 코드: DL-058
-  it('shows the ten remaining headers in order with their percentage widths', async () => {
+  it('shows eleven headers in order with their percentage widths', async () => {
     // given: 시드 목록
     await renderAt(ALL_DEALS)
 
@@ -53,7 +54,7 @@ describe('목록 열 정리: 헤더 (AC1·AC2)', () => {
 
     expect(screen.getAllByRole('columnheader').map((h) => h.textContent?.trim())).toEqual(HEADERS)
     expect(Array.from(screen.getByRole('table').querySelectorAll('col'), (col) => col.style.width))
-      .toEqual(['19.5%', '8%', '6.58%', '6.58%', '8%', '10.5%', '6.58%', '18.68%', '9%', '6.58%'])
+      .toEqual(['15.5%', '8%', '6.58%', '6.58%', '8%', '10.5%', '6.58%', '14.68%', '9%', '6.58%', '8%'])
     expect(screen.queryByRole('columnheader', { name: 'BANT' })).not.toBeInTheDocument()
   })
 
@@ -85,7 +86,7 @@ describe('목록 열 정리: 헤더 (AC1·AC2)', () => {
     await rowOf(/한빛은행 ITDR 도입/)
 
     // then: Next Action·Due·Next Action 상태 머리글에 정렬 버튼이 없다
-    for (const name of ['Next Action', 'Due Date', 'Next Action 상태']) {
+    for (const name of ['Next Action', 'Due Date', 'Next Action 상태', 'Comments']) {
       const header = screen.getByRole('columnheader', { name })
       expect(within(header).queryByRole('button')).not.toBeInTheDocument()
       expect(header).not.toHaveAttribute('aria-sort')

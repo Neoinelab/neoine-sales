@@ -36,7 +36,7 @@ describe('Actions 표의 Comment 열', () => {
     const headers = within(view.table).getAllByRole('columnheader').map((h) => h.textContent)
     await screen.findByRole('link', { name: 'Comments 보기 (읽지 않은 2건 / 전체 2건)' })
 
-    expect(headers.at(-1)).toBe('Comment')
+    expect(headers.at(-1)).toBe('Comments')
     const aRow = rowWith(view.table, '킥오프 미팅')
     expect(commentLink(aRow)).toHaveTextContent('2/2')
     const pRow = rowWith(view.table, '현장 점검')
@@ -79,19 +79,25 @@ describe('Comment 탐색', () => {
     expect(change).not.toHaveBeenCalled()
   })
 
-  it('lets a user add a Comment from the Action popup', async () => {
+  it('focuses the linked Action composer from the icon and saves a Comment as a user', async () => {
     // given: A에 Comment가 있고 한조회(user)가 본다
     const { view, a } = await openWithAP({ role: 'user' })
     await seedComments(view, [{ dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '보기만', createdAt: '2026-11-12T09:00:00+09:00' }])
 
-    await view.user.click(within(rowWith(view.table, '킥오프 미팅')).getByRole('link', { name: '2026-11-10' }))
+    const icon = within(rowWith(view.table, '킥오프 미팅')).getByRole('button', { name: 'Comment 추가' })
+    await view.user.click(icon)
 
     const dialog = await screen.findByRole('dialog', { name: DETAIL })
     expect(await within(dialog).findByRole('heading', { name: 'Comment (1)' })).toBeVisible()
     expect(within(dialog).getByRole('list', { name: 'Comment 목록' })).toHaveTextContent('보기만')
-    await view.user.type(within(dialog).getByLabelText('Comment 입력'), '조회 계정 Action Comment')
+    const composer = within(dialog).getByLabelText('Comment 입력')
+    expect(composer).toHaveFocus()
+    await view.user.type(composer, '조회 계정 Action Comment')
     await view.user.click(within(dialog).getByRole('button', { name: '저장' }))
     expect(await within(dialog).findByText('조회 계정 Action Comment')).toBeVisible()
+    await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
+    expect(icon).toHaveFocus()
+    expect(commentLink(rowWith(view.table, '킥오프 미팅'))).toHaveTextContent('2/2')
   })
 
   // 테스트 코드: CM-074

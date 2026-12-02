@@ -4,7 +4,7 @@ import { gateway } from '../../../gateway'
 import { renderAt } from '../../../test/mockApp'
 import { ALL_DEALS, dataRows, rowOf } from './testHelpers'
 
-const HEADERS = ['Deal', '담당자', 'Vendor', 'Forecast', '금액(단위:원)', 'Expected Close', '최종 업데이트', 'Next Action', 'Due Date', 'Next Action 상태']
+const HEADERS = ['Deal', '담당자', 'Vendor', 'Forecast', '금액(단위:원)', 'Expected Close', '최종 업데이트', 'Next Action', 'Due Date', 'Next Action 상태', 'Comments']
 
 afterEach(() => vi.restoreAllMocks())
 

@@ -2,7 +2,7 @@ import { useToday } from '../../../data/today'
 import { canEditAction, type Viewer } from '../../../shared/model/permissions'
 import { isOverdueRow } from '../../../shared/model/risk'
 import type { ActionSortKey, CommentCount, DealAction, DealDetail, NextActionStatus } from '../../../shared/model/types'
-import { CommentCountLink } from '../../../shared/ui/CommentCountLink'
+import { CommentCell } from '../../../shared/ui/CommentCell'
 import { RiskBadge } from '../../../shared/ui/RiskBadge'
 import { SortableHeader } from '../../../shared/ui/SortableHeader'
 import type { ActionSortState } from './actionSort'
@@ -23,6 +23,7 @@ interface ActionTableProps {
   onChangeStatus?: (action: DealAction, status: NextActionStatus) => void
   statusBusy?: boolean
   commentCounts?: Readonly<Record<number, CommentCount>>
+  onComposeComment?: (action: DealAction) => void
   onSave?: (action: DealAction, patch: Partial<ActionUpdateInput>) => Promise<void>
   saving?: boolean
 }
@@ -35,7 +36,7 @@ function isOverdueAction(action: DealAction, deal: DealDetail, today: string): b
 
 const noop = () => undefined
 
-export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, onChangeStatus, statusBusy = false, commentCounts, onSave, saving = false }: ActionTableProps) {
+export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, onChangeStatus, statusBusy = false, commentCounts, onComposeComment, onSave, saving = false }: ActionTableProps) {
   const header = (label: string, key: ActionSortKey) => (
     <SortableHeader label={label} active={sort.sort === key} order={sort.order} onSort={() => onSort(key)} />
   )
@@ -52,7 +53,7 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
             <SortableHeader label="Next Action" active={false} order={sort.order} />
             {header('Due Date', 'dueDate')}
             {header('상태', 'nextActionStatus')}
-            <SortableHeader label="Comment" active={false} order={sort.order} />
+            <SortableHeader label="Comments" active={false} order={sort.order} />
           </tr>
         </thead>
         <tbody>
@@ -78,7 +79,11 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
                 <NextActionStatusCell action={a} surface="table" canChange={canEdit && own(a) && onChangeStatus !== undefined} busy={statusBusy} describedBy={`next-action-${a.id}`} onChange={onChangeStatus ?? noop} />
               </td>
               <td className="dd-col-short">
-                {commentCounts ? <CommentCountLink to="?tab=comments" unread={commentCounts[a.id]?.unread ?? 0} total={commentCounts[a.id]?.total ?? 0} /> : '—'}
+                <CommentCell
+                  to="?tab=comments"
+                  count={commentCounts ? (commentCounts[a.id] ?? { unread: 0, total: 0 }) : undefined}
+                  compose={onComposeComment ? () => onComposeComment(a) : undefined}
+                />
               </td>
             </tr>
           ))}

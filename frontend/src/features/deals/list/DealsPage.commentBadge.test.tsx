@@ -25,7 +25,7 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     ['admin', { role: 'admin' as const }],
     ['sales(김영업)', { userId: USER_ID.kim }],
     ['user(한조회)', { role: 'user' as const }],
-  ])('shows exact unread and total counts next to the Deal name for %s', async (_who, who) => {
+  ])('shows exact unread and total counts and the compose icon in the Comments cell for %s', async (_who, who) => {
     // given: Deal 3(기한초과)에 3건, Deal 6에 150건, Deal 10에는 읽은 Comment만 있다
     const overdue = await dealCodeOf(3)
     const many = await dealCodeOf(6)
@@ -44,28 +44,33 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     const link = within(row).getByRole('link', { name: '미래전자 EDR 교체' })
     const badge = await within(row).findByRole('link', { name: 'Comments 보기 (읽지 않은 3건 / 전체 3건)' })
     expect(badge).toHaveTextContent('3/3')
-    const risk = within(row).getByText('기한초과')
-    expect(link.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(badge.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const commentsCell = within(row).getAllByRole('cell').at(-1)
+    if (!commentsCell) throw new Error('Comments 셀이 없습니다.')
+    expect(commentsCell).toContainElement(badge)
+    expect(within(commentsCell).getByRole('link', { name: 'Comment 추가' })).toBeVisible()
+    expect(link.closest('td')).not.toContainElement(badge)
     expect(within(await rowOf(/우주항공연구원 ZTNA/)).getByRole('link', { name: 'Comments 보기 (읽지 않은 0건 / 전체 1건)' })).toHaveTextContent('0/1')
     expect(within(await rowOf(/푸른물류 SSO 도입/)).getByRole('link', { name: 'Comments 보기 (읽지 않은 150건 / 전체 150건)' })).toHaveTextContent('150/150')
   })
 
   // 상세에서 Comment를 쓰고 목록으로 돌아오면 배지가 새 값이다(목록 캐시 무효화, CM-R44).
   // 테스트 코드: DL-110
-  it('shows the new unread count after the user writes a comment on the detail and returns to the list', async () => {
+  it('focuses the Deal composer from the icon and updates the count after saving', async () => {
     // given: Deal 1에 읽지 않은 Comment 1건, 박영업이 목록을 연다
     const code = await dealCodeOf(1)
     const { client, user } = await renderAt(ALL_DEALS, { userId: USER_ID.park })
     await rowOf(/한빛은행 ITDR 도입/)
     await seedUnread(client, unread(code, 1))
-    const counts = await within(await rowOf(/한빛은행 ITDR 도입/)).findByRole('link', { name: 'Comments 보기 (읽지 않은 1건 / 전체 1건)' })
+    const deal = within(await rowOf(/한빛은행 ITDR 도입/))
+    const counts = await deal.findByRole('link', { name: 'Comments 보기 (읽지 않은 1건 / 전체 1건)' })
     expect(counts).toHaveTextContent('1/1')
 
     // when: 상세의 Comments 탭에서 Comment를 저장하고 상단 메뉴 Deals로 돌아온다
-    await user.click(counts)
+    await user.click(deal.getByRole('link', { name: 'Comment 추가' }))
     expect(await screen.findByRole('tab', { name: /^Comments/, selected: true })).toBeVisible()
-    await user.type(await screen.findByLabelText('Comment 입력'), '새 Comment')
+    const composer = await screen.findByLabelText('Comment 입력')
+    expect(composer).toHaveFocus()
+    await user.type(composer, '새 Comment')
     await user.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(commentItems()).toHaveLength(2))
     // then: 저장 직후 Deal 목록 캐시는 모두 무효화되어 있다(CM-R44)

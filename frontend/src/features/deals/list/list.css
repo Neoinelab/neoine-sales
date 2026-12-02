@@ -23,7 +23,7 @@
 .table-scroll { overflow-x: auto; border-radius: 8px; }
 .content .table-scroll.deals-table-scroll { overflow-x: auto; }
 .content .deals-table-scroll > .deals-table { min-width: 80rem; max-width: none; }
-.content .deals-table :is(th, td):is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(9)) {
+.content .deals-table :is(th, td):is(:nth-child(2), :nth-child(5), :nth-child(6), :nth-child(9), :last-child) {
   padding-inline: 4px;
 }
 .deals-table { font-size: var(--font-base); }

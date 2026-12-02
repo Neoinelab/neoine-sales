@@ -6,7 +6,7 @@ import { NEXT_ACTION_STATUS_LABEL } from '../../../shared/model/nextActionStatus
 import { isOverdueRow } from '../../../shared/model/risk'
 import { userLabel } from '../../../shared/model/period'
 import type { DealRow } from '../../../shared/model/types'
-import { CommentCountLink } from '../../../shared/ui/CommentCountLink'
+import { CommentCell } from '../../../shared/ui/CommentCell'
 import { RiskBadge, riskRowClass } from '../../../shared/ui/RiskBadge'
 import { InlineCell } from './InlineCell'
 import { QuickView } from './QuickView'
@@ -49,6 +49,7 @@ export function DealRowItem({ row, columnCount, canWrite, onSaved }: DealRowItem
   const [open, setOpen] = useState(false)
   const { now, today } = useToday()
   const lastUpdated = formatRelativeDays(row.lastUpdatedOn, now)
+  const commentsPath = `/deals/${row.code}?tab=comments`
   const cell = (field: 'forecastKey' | 'revenueAmount' | 'revenueDate') => (
     <InlineCell row={row} field={field} canWrite={canWrite} onSaved={onSaved} />
   )
@@ -69,7 +70,6 @@ export function DealRowItem({ row, columnCount, canWrite, onSaved }: DealRowItem
           </button>
           <span className="deal-name">
             <Link to={`/deals/${row.code}`}>{row.name}</Link>
-            <CommentCountLink to={`/deals/${row.code}?tab=comments`} unread={row.unreadCommentCount} total={row.commentCount} />
             <RiskBadge risk={row.risk} />
           </span>
           </div>
@@ -85,6 +85,9 @@ export function DealRowItem({ row, columnCount, canWrite, onSaved }: DealRowItem
           </time>
         </td>
         <NextActionCells row={row} today={today} canWrite={canWrite} onSaved={onSaved} />
+        <td>
+          <CommentCell to={commentsPath} count={{ unread: row.unreadCommentCount, total: row.commentCount }} compose={`${commentsPath}&compose=1`} />
+        </td>
       </tr>
       {open && (
         <tr className="quick-view-row">
