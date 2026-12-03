@@ -48,7 +48,7 @@ async def _leave(contract_env: ContractEnv, path: str, code: str, flag: bool | N
 
 @pytest.mark.parametrize("flag", [None, True, False])
 @pytest.mark.parametrize("path", PATHS)
-@pytest.mark.parametrize("status", ["issued_new", "issued_renewal"])
+@pytest.mark.parametrize("status", ["issued_new", "renewal_negotiating", "issued_renewal"])
 async def test_leave_won_with_issued_contract_raises_blocked_and_keeps_everything(
     contract_env: ContractEnv, status: str, path: str, flag: bool | None
 ) -> None:

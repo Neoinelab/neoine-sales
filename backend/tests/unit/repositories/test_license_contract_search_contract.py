@@ -160,10 +160,19 @@ async def test_search_filters_by_status(
         made[each] = await contract_case.contract(deal, status=each.value)
 
     # when: 상태별로 검색한다
-    result = await contract_case.row_ids(status=status)
+    statuses = frozenset({status})
+    result = await contract_case.row_ids(statuses=statuses)
     # then: 해당 상태의 계약만 오고 total은 1이다
     assert result == [made[status].id]
-    assert await contract_case.total(status=status) == 1
+    assert await contract_case.total(statuses=statuses) == 1
+
+    if status is not ContractStatus.ENDED:
+        with_ended = statuses | {ContractStatus.ENDED}
+        assert set(await contract_case.row_ids(statuses=with_ended)) == {
+            made[status].id,
+            made[ContractStatus.ENDED].id,
+        }
+        assert await contract_case.total(statuses=with_ended) == 2
 
 
 async def test_search_start_range_is_inclusive_and_excludes_contracts_without_dates(
@@ -243,7 +252,9 @@ async def test_search_conditions_are_anded(contract_case: ContractCase) -> None:
 
     # when: 고객사명·Vendor·상태를 함께 주고 검색한다
     found = await contract_case.row_ids(
-        customer="공통", vendor_id=sap.details.vendor_id, status=ContractStatus.ISSUED_NEW
+        customer="공통",
+        vendor_id=sap.details.vendor_id,
+        statuses=frozenset({ContractStatus.ISSUED_NEW}),
     )
 
     # then: 모두 만족하는 계약 하나만 온다

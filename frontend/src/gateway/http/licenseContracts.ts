@@ -18,6 +18,8 @@ export function createLicenseContractsHttp(): LicenseContractsGateway {
       toLicenseContract(await unwrap(api.POST('/api/v1/license-contracts/{contract_id}/issue', { ...path(id), body: toIssueBody(input) }))),
     renew: async (id, input) =>
       toLicenseContract(await unwrap(api.POST('/api/v1/license-contracts/{contract_id}/renewal', { ...path(id), body: toIssueBody(input) }))),
+    startRenewalNegotiation: async (id) =>
+      toLicenseContract(await unwrap(api.POST('/api/v1/license-contracts/{contract_id}/renewal-negotiation', path(id)))),
     end: async (id) => toLicenseContract(await unwrap(api.POST('/api/v1/license-contracts/{contract_id}/end', path(id)))),
     remove: (id) => unwrapVoid(api.DELETE('/api/v1/license-contracts/{contract_id}', path(id))),
     attachments: {

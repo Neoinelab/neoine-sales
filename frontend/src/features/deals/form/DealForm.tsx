@@ -6,7 +6,6 @@ import { formatWon } from '../../../shared/model/money'
 import type { SyncApplied } from '../../../shared/model/sync'
 import type { DealDetail, Me } from '../../../shared/model/types'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
-import { Modal } from '../../../shared/ui/Modal'
 import '../../../shared/ui/kvGrid.css'
 import { useDealListPath } from '../../../shared/ui/useDealListPath'
 import { SyncNotice } from '../../../shared/sync/SyncNotice'
@@ -33,15 +32,10 @@ interface DealFormProps {
   /** 수정이면 불러온 Deal, 신규면 undefined. */
   original?: DealDetail
   readonly me: Me
-  readonly dialog?: {
-    title: string
-    onSaved: (deal: DealDetail) => void
-    onClose: () => void
-  }
 }
 
 /** 등록·수정 공용 폼. 검증 → 저장 → 상세로 이동하고, Status/Forecast 변경은 draft에 반영만 한다(저장 시 일괄). */
-export function DealForm({ original, me, dialog }: DealFormProps) {
+export function DealForm({ original, me }: DealFormProps) {
   const navigate = useNavigate()
   const listPath = useDealListPath()
   const create = useCreateDeal()
@@ -90,15 +84,9 @@ export function DealForm({ original, me, dialog }: DealFormProps) {
     window.setTimeout(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
   }
 
-  function finish(saved: DealDetail, notice: string) {
-    if (dialog) dialog.onSaved(saved)
-    else navigate(`/deals/${saved.code}`, { state: { notice } })
-  }
-
   function cancel() {
     if (saving) return
-    if (dialog) dialog.onClose()
-    else navigate(original ? `/deals/${original.code}` : listPath)
+    navigate(original ? `/deals/${original.code}` : listPath)
   }
 
   async function onSubmit(event: FormEvent) {
@@ -123,10 +111,10 @@ export function DealForm({ original, me, dialog }: DealFormProps) {
           ...(exit.deleteLicenseContracts === undefined ? {} : { deleteLicenseContracts: exit.deleteLicenseContracts }),
         }
         const saved = await update.mutateAsync({ code: original.code, patch: body })
-        finish(saved, '저장되었습니다.')
+        navigate(`/deals/${saved.code}`, { state: { notice: '저장되었습니다.' } })
       } else {
         const saved = await create.mutateAsync(toDealInput(state, labels))
-        finish(saved, `Deal ${saved.code}이(가) 등록되었습니다.`)
+        navigate(`/deals/${saved.code}`, { state: { notice: `Deal ${saved.code}이(가) 등록되었습니다.` } })
       }
     } catch (failure) {
       setSaveError(failure)
@@ -135,7 +123,7 @@ export function DealForm({ original, me, dialog }: DealFormProps) {
   }
 
   const section = { state, set, errors, ...(original ? { original } : {}) }
-  const content = (
+  return (
     <form ref={form} className="deal-form" noValidate onSubmit={(e) => void onSubmit(e)}>
       {syncNotice && <SyncNotice notice={syncNotice} draft onClose={() => setSyncNotice(null)} />}
       <DealInfoSection {...section} me={me} onApplied={onApplied} />
@@ -154,5 +142,4 @@ export function DealForm({ original, me, dialog }: DealFormProps) {
       </div>
     </form>
   )
-  return dialog ? <Modal title={dialog.title} className="deal-form-dialog" onClose={cancel}>{content}</Modal> : content
 }

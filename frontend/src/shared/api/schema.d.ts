@@ -927,6 +927,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/license-contracts/{contract_id}/renewal-negotiation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Renewal Negotiation */
+        post: operations["start_renewal_negotiation_api_v1_license_contracts__contract_id__renewal_negotiation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/password": {
         parameters: {
             query?: never;
@@ -1929,7 +1946,7 @@ export interface components {
          * ContractStatus
          * @enum {string}
          */
-        ContractStatus: "not_issued" | "issued_new" | "issued_renewal" | "ended";
+        ContractStatus: "not_issued" | "issued_new" | "renewal_negotiating" | "issued_renewal" | "ended";
         /** CountedPage[ContactRowResponse] */
         CountedPage_ContactRowResponse_: {
             /** Items */
@@ -2760,6 +2777,8 @@ export interface components {
          * @description 계약 자체 칸. 생략하면 빈 기술담당·점검주기 없음·빈 Note다.
          */
         LicenseContractFieldsRequest: {
+            /** Amount */
+            amount?: number | null;
             /** @default none */
             inspection_cycle: components["schemas"]["InspectionCycle"];
             /**
@@ -2776,6 +2795,8 @@ export interface components {
         };
         /** LicenseContractResponse */
         LicenseContractResponse: {
+            /** Amount */
+            amount: number | null;
             /** Attachment Count */
             attachment_count: number;
             /**
@@ -2792,6 +2813,8 @@ export interface components {
             deal_is_won: boolean;
             /** Deal Name */
             deal_name: string;
+            /** Deal Revenue Amount */
+            deal_revenue_amount: number | null;
             /** Ended On */
             ended_on: string | null;
             /** Id */
@@ -2826,9 +2849,11 @@ export interface components {
          * LicenseContractSort
          * @enum {string}
          */
-        LicenseContractSort: "issuance_priority" | "deal_name" | "customer" | "vendor" | "product" | "partner" | "license_start" | "license_end" | "status" | "sales_owner" | "tech_owner" | "inspection" | "note";
+        LicenseContractSort: "issuance_priority" | "deal_name" | "customer" | "vendor" | "product" | "partner" | "license_start" | "license_end" | "amount" | "status" | "sales_owner" | "tech_owner" | "inspection" | "note";
         /** LicenseIssueRequest */
         LicenseIssueRequest: {
+            /** Amount */
+            amount?: number | null;
             /** End Date */
             end_date?: string | null;
             /** @default none */
@@ -7631,7 +7656,7 @@ export interface operations {
                 product?: string | null;
                 vendor_id?: number | null;
                 owner_user_id?: number | null;
-                status?: components["schemas"]["ContractStatus"] | null;
+                status?: components["schemas"]["ContractStatus"][] | null;
                 start_from?: string | null;
                 start_to?: string | null;
                 end_from?: string | null;
@@ -8136,6 +8161,73 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseContractResponse"];
+                };
+            };
+            /** @description problem+json */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    start_renewal_negotiation_api_v1_license_contracts__contract_id__renewal_negotiation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                contract_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

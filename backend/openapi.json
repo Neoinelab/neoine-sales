@@ -1507,6 +1507,7 @@
         "enum": [
           "not_issued",
           "issued_new",
+          "renewal_negotiating",
           "issued_renewal",
           "ended"
         ],
@@ -3812,6 +3813,19 @@
         "additionalProperties": false,
         "description": "계약 자체 칸. 생략하면 빈 기술담당·점검주기 없음·빈 Note다.",
         "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
           "inspection_cycle": {
             "$ref": "#/components/schemas/InspectionCycle",
             "default": "none"
@@ -3834,6 +3848,17 @@
       },
       "LicenseContractResponse": {
         "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
           "attachment_count": {
             "title": "Attachment Count",
             "type": "integer"
@@ -3861,6 +3886,17 @@
           "deal_name": {
             "title": "Deal Name",
             "type": "string"
+          },
+          "deal_revenue_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deal Revenue Amount"
           },
           "ended_on": {
             "anyOf": [
@@ -3986,6 +4022,8 @@
           "status",
           "license_start",
           "license_end",
+          "amount",
+          "deal_revenue_amount",
           "term",
           "tech_owner",
           "inspection_cycle",
@@ -4012,6 +4050,7 @@
           "partner",
           "license_start",
           "license_end",
+          "amount",
           "status",
           "sales_owner",
           "tech_owner",
@@ -4024,6 +4063,19 @@
       "LicenseIssueRequest": {
         "additionalProperties": false,
         "properties": {
+          "amount": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
           "end_date": {
             "anyOf": [
               {
@@ -12739,7 +12791,11 @@
             "schema": {
               "anyOf": [
                 {
-                  "$ref": "#/components/schemas/ContractStatus"
+                  "items": {
+                    "$ref": "#/components/schemas/ContractStatus"
+                  },
+                  "maxItems": 5,
+                  "type": "array"
                 },
                 {
                   "type": "null"
@@ -13549,6 +13605,90 @@
           }
         },
         "summary": "Renew License",
+        "tags": [
+          "license-contracts"
+        ]
+      }
+    },
+    "/api/v1/license-contracts/{contract_id}/renewal-negotiation": {
+      "post": {
+        "operationId": "start_renewal_negotiation_api_v1_license_contracts__contract_id__renewal_negotiation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contract_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Contract Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseContractResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          }
+        },
+        "summary": "Start Renewal Negotiation",
         "tags": [
           "license-contracts"
         ]

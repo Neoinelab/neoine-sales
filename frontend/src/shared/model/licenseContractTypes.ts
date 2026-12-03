@@ -3,7 +3,11 @@
 import type { SortOrder } from './inputs'
 import type { NamedRef, UserRef } from './types'
 
-export type ContractStatus = 'not_issued' | 'issued_new' | 'issued_renewal' | 'ended'
+export const CONTRACT_STATUSES = ['not_issued', 'issued_new', 'renewal_negotiating', 'issued_renewal', 'ended'] as const
+export type ContractStatus = (typeof CONTRACT_STATUSES)[number]
+
+export const isIssuedStatus = (status: ContractStatus): boolean =>
+  status === 'issued_new' || status === 'renewal_negotiating' || status === 'issued_renewal'
 export type InspectionCycle = 'monthly' | 'quarterly' | 'semiannual' | 'yearly' | 'none'
 export type TermUnit = 'month' | 'year'
 
@@ -28,6 +32,8 @@ export interface LicenseContract {
   /** 'YYYY-MM-DD'. 미발급은 null. */
   licenseStart: string | null
   licenseEnd: string | null
+  amount: number | null
+  dealRevenueAmount: number | null
   term: LicenseTerm | null
   techOwner: string
   inspection: InspectionCycle
@@ -50,6 +56,7 @@ export type LicenseContractSort =
   | 'partner'
   | 'licenseStart'
   | 'licenseEnd'
+  | 'amount'
   | 'status'
   | 'salesOwner'
   | 'techOwner'
@@ -62,7 +69,7 @@ export interface LicenseContractQuery {
   product?: string
   vendorId?: number
   ownerId?: number
-  status?: ContractStatus
+  statuses?: readonly ContractStatus[]
   startFrom?: string
   startTo?: string
   endFrom?: string
@@ -76,6 +83,7 @@ export interface LicenseContractFields {
   techOwner: string
   inspection: InspectionCycle
   note: string
+  amount?: number
 }
 
 export type LicenseIssueInput = LicenseContractFields & {

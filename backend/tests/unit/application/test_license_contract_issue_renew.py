@@ -39,7 +39,7 @@ async def test_issue_not_issued_contract_stores_period_and_computed_end(
     테스트 코드: LC-039
     """
     # given: Won Deal의 미발급 계약(등록자 KIM)
-    code = await contract_env.won_deal(KIM)
+    code = await contract_env.won_deal(KIM, revenue_amount=15_000_000)
     (contract,) = await contract_env.contracts_of(code)
     data = contract_env.issue_input(date(2026, 1, 31), 1, "month", tech_owner="이기술")
 
@@ -54,6 +54,7 @@ async def test_issue_not_issued_contract_stores_period_and_computed_end(
     assert stored.term == LicenseTerm(amount=1, unit=TermUnit.MONTH)
     assert stored.updated_by == PARK.user_id
     assert stored.created_by == KIM.user_id
+    assert stored.fields.amount == 15_000_000
 
 
 async def test_issue_applies_the_contract_fields_sent_with_it(contract_env: ContractEnv) -> None:
@@ -64,14 +65,16 @@ async def test_issue_applies_the_contract_fields_sent_with_it(contract_env: Cont
     # given: Won Deal의 미발급 계약
     code = await contract_env.won_deal(KIM)
     (contract,) = await contract_env.contracts_of(code)
-    data = contract_env.issue_input(tech_owner="이기술", inspection="quarterly", note="메모")
+    data = contract_env.issue_input(
+        tech_owner="이기술", inspection="quarterly", note="메모", contract_amount=750_000
+    )
 
     # when: 기술담당·점검주기·Note와 함께 발급한다
     await contract_env.issue.execute(contract.id, data, KIM)
 
     # then: 계약 칸이 요청값으로 저장된다
     assert (await contract_env.stored(contract.id)).fields == ContractFields(
-        tech_owner="이기술", inspection=InspectionCycle.QUARTERLY, note="메모"
+        tech_owner="이기술", inspection=InspectionCycle.QUARTERLY, note="메모", amount=750_000
     )
 
 

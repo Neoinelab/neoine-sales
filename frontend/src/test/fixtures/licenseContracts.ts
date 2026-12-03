@@ -58,6 +58,7 @@ const PLANS: readonly Plan[] = [
   ...[-380, -350, -320, -290, -260, -230, -200, -170, -140, -110, -80, -50].map((o, i): Plan => ({ status: 'ended', endOffset: o, files: i === 1 || i === 4 ? 1 : 0 })),
   ...[-20, 10, 25, 40, 55, 90, 150, 220, 300, 360].map((o, i): Plan => ({ status: 'issued_new', endOffset: o, files: i === 2 || i === 5 ? 2 : 0 })),
   ...[20, 50, 200].map((o): Plan => ({ status: 'issued_renewal', endOffset: o })),
+  { status: 'renewal_negotiating', endOffset: 80 },
   ...[100, 140, 260, 330, 400].map((o): Plan => ({ status: 'issued_renewal', endOffset: o, withPrevious: true })),
   ...Array.from({ length: 20 }, (_, i): Plan => ({ status: 'not_issued', endOffset: null, files: i === 0 ? 1 : 0 })),
 ]
@@ -84,6 +85,7 @@ export function seedLicenseContracts(env: SeedEnv, deals: readonly { code: strin
       status: plan.status,
       licenseStart: period?.start ?? null,
       licenseEnd: period?.end ?? null,
+      amount: null,
       term: period ? { amount: 1, unit: 'year' } : null,
       techOwner: plan.tech,
       inspection: plan.inspection,

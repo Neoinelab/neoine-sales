@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 MESSAGE = "이 Deal에는 이미 발급 상태인 라이선스 계약이 있습니다."
 
 
-@pytest.mark.parametrize("existing", ["issued_new", "issued_renewal"])
-@pytest.mark.parametrize("incoming", ["issued_new", "issued_renewal"])
+@pytest.mark.parametrize("existing", ["issued_new", "renewal_negotiating", "issued_renewal"])
+@pytest.mark.parametrize("incoming", ["issued_new", "renewal_negotiating", "issued_renewal"])
 async def test_partial_unique_rejects_second_issued_for_deal(
     contract_case: ContractCase,
     existing: str,
@@ -120,7 +120,7 @@ async def test_two_deals_may_each_have_an_issued_contract(contract_case: Contrac
     await contract_case.contract(second, status="issued_new")
 
     # then: 발급 계약이 2건이다
-    assert await contract_case.total(status=ContractStatus.ISSUED_NEW) == 2
+    assert await contract_case.total(statuses=frozenset({ContractStatus.ISSUED_NEW})) == 2
 
 
 async def test_renewal_order_end_the_previous_then_add_the_new_succeeds(

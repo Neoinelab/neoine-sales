@@ -9,12 +9,12 @@ import { useInfiniteScroll } from '../../shared/ui/useInfiniteScroll'
 import { ContractEditDialog } from './ContractEditDialog'
 import { ContractFilterBar } from './ContractFilterBar'
 import { ContractTable } from './ContractTable'
-import { NO_CONTRACT_CONDITIONS, toContractQuery, type ContractConditions, type ContractSort } from './contractFilter'
+import { DEFAULT_CONTRACT_CONDITIONS, toContractQuery, type ContractConditions, type ContractSort } from './contractFilter'
 import './contracts.css'
 
 /** 계약관리(`/contracts`): 라이선스 계약 목록. 검색·정렬·쪽 나누기는 서버가 하고 화면은 50건씩 이어서 읽는다. */
 export function ContractsPage() {
-  const [conditions, setConditions] = useState<ContractConditions>(NO_CONTRACT_CONDITIONS)
+  const [conditions, setConditions] = useState<ContractConditions>(DEFAULT_CONTRACT_CONDITIONS)
   const [sort, setSort] = useState<ContractSort>('issuancePriority')
   const [order, setOrder] = useState<SortOrder>('asc')
   const [editing, setEditing] = useState<LicenseContract | null>(null)
@@ -51,7 +51,7 @@ export function ContractsPage() {
         <h1>계약관리</h1>
       </div>
 
-      <ContractFilterBar applied={conditions} onSearch={search} onReset={() => search(NO_CONTRACT_CONDITIONS)} />
+      <ContractFilterBar applied={conditions} onSearch={search} onReset={() => search(DEFAULT_CONTRACT_CONDITIONS)} />
 
       <p className="hint contracts-count">전체 {contracts.total}건</p>
       {notice && (

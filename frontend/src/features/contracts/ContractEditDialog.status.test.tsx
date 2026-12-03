@@ -2,8 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
 import { ApiError } from '../../shared/api/problem'
+import { AMOUNT_LABEL, formatWon } from '../../shared/model/money'
 import type { LicenseContract } from '../../shared/model/types'
-import { allContracts, dotted, nextDay } from '../../test/licenseContracts'
+import { allContracts, dotted, nextDay, showAllContractStatuses } from '../../test/licenseContracts'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
 import { licenseEnd } from './licensePeriod'
@@ -16,7 +17,7 @@ const TODAY_TEXT = '2027.03.15'
 let contracts: LicenseContract[] = []
 beforeEach(async () => {
   pinClock()
-  contracts = await allContracts()
+  contracts = await allContracts({ sort: 'issuancePriority', order: 'asc' })
 })
 afterEach(() => {
   unpinClock()
@@ -32,22 +33,34 @@ function expectEnd(dlg: HTMLElement, date: string) {
 
 /** 첫 쪽에 보이고 Deal 코드가 유일한 계약. */
 const first = (status: LicenseContract['status']) => {
-  const shown = contracts.slice(0, 50)
+  const shown = (status === 'ended' ? contracts : contracts.filter((c) => c.status !== 'ended')).slice(0, 50)
   const found = shown.find((c) => c.status === status && shown.filter((x) => x.dealName === c.dealName).length === 1)
   if (!found) throw new Error(`첫 쪽에 ${status} 계약이 없다`)
   return found
 }
-const rowOf = (code: string) => rows().find((r) => within(r).getAllByRole('cell')[0]?.textContent === code)!
+const rowOf = (name: string, status?: LicenseContract['status']) => rows().find((r) => {
+  const cells = within(r).getAllByRole('cell')
+  return cells[0]?.textContent === name && (status === undefined || cells[8]?.textContent === STATUS_LABELS[status])
+})!
 
 async function openEdit(c: LicenseContract, role: 'admin' | 'sales' | 'user' = 'sales') {
-  const view = await renderAt('/contracts', { role })
+  const view = await renderAt('/contracts', {
+    role,
+    adjustSeed: (seed) => ({
+      ...seed,
+      licenseContracts: seed.licenseContracts.map((contract) =>
+        contract.id === c.id ? { ...contract, amount: c.amount } : contract),
+    }),
+  })
   await screen.findByRole('table', { name: '계약 목록' }, LOAD)
-  await view.user.click(within(rowOf(c.dealName)).getAllByRole('cell')[1]!)
+  if (c.status === 'ended') await showAllContractStatuses(view.user)
+  await view.user.click(within(rowOf(c.dealName, c.status)).getAllByRole('cell')[1]!)
   return { ...view, dlg: await screen.findByRole('dialog', { name: /^계약 수정 - / }) }
 }
 const statusGroup = (dlg: HTMLElement) => within(dlg).getByRole('group', { name: '상태' })
 const startInput = (dlg: HTMLElement) => within(dlg).getByLabelText('라이선스 시작일')
 const endInput = (dlg: HTMLElement) => within(dlg).getByLabelText('라이선스 종료일')
+const amountInput = (dlg: HTMLElement) => within(dlg).getByLabelText(AMOUNT_LABEL)
 
 describe('상태 묶음과 라이선스 칸 (C3)', () => {
   // 상태 묶음에 상태 배지와 그 상태의 라이선스 버튼이 보인다.
@@ -55,6 +68,7 @@ describe('상태 묶음과 라이선스 칸 (C3)', () => {
   it.each([
     ['not_issued', '라이선스 발급'],
     ['issued_new', '라이선스 갱신'],
+    ['renewal_negotiating', '라이선스 갱신'],
     ['issued_renewal', '라이선스 갱신'],
   ] as const)('shows the %s badge and its license button inside the 상태 group', async (status, button) => {
     // when: 대화상자를 연다 (전제: 각 상태의 계약 대화상자)
@@ -91,7 +105,7 @@ describe('상태 묶음과 라이선스 칸 (C3)', () => {
   })
 
   // 발급 계약은 현재 기간을 비활성 칸에 보여 준다.
-  it.each(['issued_new', 'issued_renewal'] as const)('shows the current term of an %s contract in disabled fields', async (status) => {
+  it.each(['issued_new', 'renewal_negotiating', 'issued_renewal'] as const)('shows the current term of an %s contract in disabled fields', async (status) => {
     // given: 발급(신규·갱신) 계약
     const c = first(status)
     // when: 대화상자를 연다
@@ -195,6 +209,10 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     const issue = vi.spyOn(gateway.licenseContracts, 'issue')
     const { user, dlg } = await startIssue()
 
+    expect(target().dealRevenueAmount).toBeGreaterThan(0)
+    expect(amountInput(dlg)).toHaveValue(formatWon(target().dealRevenueAmount))
+    await user.clear(amountInput(dlg))
+    await user.type(amountInput(dlg), '7500000')
     await user.clear(startInput(dlg))
     await user.type(startInput(dlg), '20270101')
     await user.clear(endInput(dlg))
@@ -207,13 +225,16 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
 
     // then: 발급 요청에 칸·시작일·기간이 담기고 라이선스를 발급했습니다 알림과 발급(신규) 행이 보인다
     expect(await screen.findByText('라이선스를 발급했습니다.')).toBeVisible()
-    expect(issue).toHaveBeenCalledWith(target().id, { techOwner: target().techOwner, inspection: target().inspection, note: '발급과 함께 수정', start: '2027-01-01', end: '2027-12-31' })
+    expect(issue).toHaveBeenCalledWith(target().id, { techOwner: target().techOwner, inspection: target().inspection, note: '발급과 함께 수정', start: '2027-01-01', end: '2027-12-31', amount: 7_500_000 })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /^계약 수정 - / })).not.toBeInTheDocument())
     const cells = within(rowOf(target().dealName)).getAllByRole('cell')
     expect(cells[5]).toHaveTextContent('2027-01-01')
     expect(cells[6]).toHaveTextContent('2027-12-31')
-    expect(cells[7]?.textContent).toBe('발급(신규)')
-    expect(cells[11]).toHaveTextContent('발급과 함께 수정')
+    expect(cells[7]).toHaveTextContent('7,500,000')
+    expect(cells[8]?.textContent).toBe('발급(신규)')
+    expect(await gateway.licenseContracts.get(target().id)).toMatchObject({
+      note: '발급과 함께 수정', amount: 7_500_000, dealRevenueAmount: target().dealRevenueAmount,
+    })
   })
 
   // 대화상자의 종료일 미리보기는 2026-01-01 + 6개월 = 2026-06-30이다.
@@ -251,7 +272,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     expect(await within(dlg).findByText(/필수|입력하세요/)).toBeVisible()
     expect(issue).not.toHaveBeenCalled()
     expect(screen.getByRole('dialog', { name: /^계약 수정 - / })).toBeVisible()
-    expect(within(rowOf(target().dealName)).getAllByRole('cell')[7]?.textContent).toBe('미발급')
+    expect(within(rowOf(target().dealName)).getAllByRole('cell')[8]?.textContent).toBe('미발급')
   })
 
   // 기간을 비우고 저장하면 요청 없이 문구를 보인다.
@@ -276,7 +297,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     await user.type(endInput(dlg), '20270314')
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
     expect(await within(dlg).findByText('라이선스 종료일은 시작일보다 빠를 수 없습니다.')).toBeVisible()
-    expect(within(rowOf(target().dealName)).getAllByRole('cell')[7]).toHaveTextContent('미발급')
+    expect(within(rowOf(target().dealName)).getAllByRole('cell')[8]).toHaveTextContent('미발급')
   })
 
   // 같은 Deal에 다른 발급 계약이 있어 409면 대화상자 안에 문구를 보이고 닫지 않는다.
@@ -309,7 +330,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     // then: 대화상자가 닫히고 발급 요청 없이 미발급 그대로다
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(issue).not.toHaveBeenCalled()
-    expect(within(rowOf(target().dealName)).getAllByRole('cell')[7]?.textContent).toBe('미발급')
+    expect(within(rowOf(target().dealName)).getAllByRole('cell')[8]?.textContent).toBe('미발급')
     // when: 같은 계약을 다시 연다
     await user.click(within(rowOf(target().dealName)).getAllByRole('cell')[1]!)
     // then: 칸은 비활성이고 발급 버튼이 다시 보인다
@@ -342,25 +363,32 @@ describe('라이선스 갱신 (C5, AC13)', () => {
 
   // 갱신 요청이 가면 새 발급(갱신) 행이 생기고 이전 행은 종료로 보인다.
   // 테스트 코드: LC-053
-  it.each(['issued_new', 'issued_renewal'] as const)('renews an %s contract through the renew request: a new 발급(갱신) row and the previous one ended', async (status) => {
+  it.each(['issued_new', 'renewal_negotiating', 'issued_renewal'] as const)('renews an %s contract through the renew request: a new 발급(갱신) row and the previous one ended', async (status) => {
     // given: 발급 계약 대화상자
     const c = first(status)
     const renew = vi.spyOn(gateway.licenseContracts, 'renew')
-    const { user, dlg } = await openEdit(c)
+    const { user, dlg } = await openEdit({ ...c, amount: 4_500_000 })
+    expect(amountInput(dlg)).toHaveValue('4,500,000')
     await user.click(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' }))
 
+    expect(amountInput(dlg)).toHaveValue('')
+    await user.click(within(dlg).getByRole('button', { name: '저장' }))
+    expect(within(dlg).getByText('계약 금액을 입력하세요.')).toBeVisible()
+    expect(renew).not.toHaveBeenCalled()
+    await user.type(amountInput(dlg), '5000000')
     // when: 라이선스 갱신을 누르고 저장한다
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 
     // then: 갱신 요청이 가고 라이선스를 갱신했습니다 알림, 새 발급(갱신) 행과 종료 행이 보인다
     expect(await screen.findByText('라이선스를 갱신했습니다.')).toBeVisible()
-    expect(renew).toHaveBeenCalledWith(c.id, expect.objectContaining({ start: nextDay(c.licenseEnd!), end: licenseEnd(nextDay(c.licenseEnd!), c.term!.amount, c.term!.unit) }))
+    expect(renew).toHaveBeenCalledWith(c.id, expect.objectContaining({ start: nextDay(c.licenseEnd!), end: licenseEnd(nextDay(c.licenseEnd!), c.term!.amount, c.term!.unit), amount: 5_000_000 }))
     await waitFor(() => {
       const mine = rows().filter((r) => within(r).getAllByRole('cell')[0]?.textContent === c.dealName)
-      const texts = mine.map((r) => within(r).getAllByRole('cell')[7]?.textContent)
+      const texts = mine.map((r) => within(r).getAllByRole('cell')[8]?.textContent)
       expect(texts).toContain('발급(갱신)')
-      expect(texts).toContain('종료')
+      expect(texts).not.toContain('종료')
     })
+    expect(await gateway.licenseContracts.get(c.id)).toMatchObject({ status: 'ended', amount: 4_500_000 })
   })
 
   // 시작일을 지운 갱신은 요청하지 않는다.
@@ -373,6 +401,7 @@ describe('라이선스 갱신 (C5, AC13)', () => {
     await user.click(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' }))
 
     await user.clear(startInput(dlg))
+    await user.type(amountInput(dlg), '5000000')
     // when: 시작일을 지우고 저장한다
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 

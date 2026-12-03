@@ -181,6 +181,7 @@ class ContractEnv:
                 tech_owner=fields.get("tech_owner", ""),
                 inspection=InspectionCycle(fields.get("inspection", "none")),
                 note=fields.get("note", ""),
+                amount=fields.get("contract_amount"),
             ),
             start=start,
             term=LicenseTerm(amount=amount, unit=TermUnit(unit)),

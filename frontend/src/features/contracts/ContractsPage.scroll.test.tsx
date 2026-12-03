@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
 import { installIntersectionObserver, type IntersectionObserverStub } from '../../test/intersectionObserver'
-import { allContracts } from '../../test/licenseContracts'
+import { allContracts, showAllContractStatuses } from '../../test/licenseContracts'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
 
@@ -24,6 +24,11 @@ afterEach(() => {
 })
 
 const rows = () => within(screen.getByRole('table', { name: '계약 목록' })).getAllByRole('row').slice(1)
+const openAll = async () => {
+  const view = await renderAt('/contracts')
+  await showAllContractStatuses(view.user)
+  return view
+}
 const waitForRows = async (count: number) => {
   await screen.findByRole('table', { name: '계약 목록' }, LOAD)
   await waitFor(() => expect(rows()).toHaveLength(count), LOAD)
@@ -44,11 +49,11 @@ describe('무한 스크롤', () => {
     // given: 서버에 계약이 50건보다 많다
     io = installIntersectionObserver()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
-    await renderAt('/contracts')
+    await openAll()
     // when: 목록 끝(감시 요소)이 화면에 들어온다
     await waitForRows(PAGE_SIZE)
     // then: 다음 50건이 이어 붙는다
-    expect(list.mock.calls[0]?.slice(1)).toEqual([0, PAGE_SIZE])
+    expect(list.mock.calls.find(([query]) => query.statuses === undefined)?.slice(1)).toEqual([0, PAGE_SIZE])
     expect(screen.getByText(`전체 ${total}건`)).toBeVisible()
     expect(screen.queryByText(/모두 불러왔습니다/)).not.toBeInTheDocument()
 
@@ -63,7 +68,7 @@ describe('무한 스크롤', () => {
   it('observes a sentinel with a 200px root margin and says everything is loaded after the last page', async () => {
     // given: 서버에 계약이 여러 쪽 있다
     io = installIntersectionObserver()
-    await renderAt('/contracts')
+    await openAll()
     // when: 마지막 쪽까지 읽는다
     await waitForRows(PAGE_SIZE)
     // then: 모두 불러왔습니다 (전체 N건)이 보인다
@@ -89,7 +94,7 @@ describe('무한 스크롤', () => {
       const page = await original(query, offset, limit)
       return offset === 0 ? page : await original(query, Math.max(0, offset - 3), limit) // 쪽 경계가 3건 밀린 응답
     })
-    await renderAt('/contracts')
+    await openAll()
     // when: 다음 쪽을 읽는다
     await waitForRows(PAGE_SIZE)
 
@@ -103,7 +108,7 @@ describe('무한 스크롤', () => {
   // 테스트 코드: LC-023
   it('shows a more-button while there is a next page and loads it on click', async () => {
     // given: 서버에 다음 쪽이 있다
-    const { user } = await renderAt('/contracts')
+    const { user } = await openAll()
     await waitForRows(PAGE_SIZE)
 
     // when: 더 보기를 누른다

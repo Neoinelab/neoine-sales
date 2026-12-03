@@ -28,7 +28,7 @@ def test_query_defaults_to_issuance_priority_with_fifty_per_page() -> None:
     assert query.sort is LicenseContractSort.ISSUANCE_PRIORITY
     assert query.order is SortOrder.ASC
     assert (query.offset, query.limit) == (0, 50)
-    assert query.status is None
+    assert query.statuses == frozenset()
 
 
 def test_query_sort_keys_include_issuance_priority_and_exclude_deal_code() -> None:
@@ -43,6 +43,7 @@ def test_query_sort_keys_include_issuance_priority_and_exclude_deal_code() -> No
         "partner",
         "license_start",
         "license_end",
+        "amount",
         "status",
         "sales_owner",
         "tech_owner",
@@ -186,7 +187,9 @@ async def test_list_filters_by_status_and_counts_the_filtered_total(
     waiting = await contract_env.seed_contract(code)
 
     # when: 상태 not_issued로 읽는다
-    page = await contract_env.list.execute(LicenseContractQuery(status=ContractStatus.NOT_ISSUED))
+    page = await contract_env.list.execute(
+        LicenseContractQuery(statuses=frozenset({ContractStatus.NOT_ISSUED}))
+    )
 
     # then: 미발급 계약만 오고 total은 1이다
     assert [r.contract.id for r in page.items] == [waiting.id]

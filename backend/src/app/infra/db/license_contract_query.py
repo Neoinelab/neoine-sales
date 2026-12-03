@@ -60,6 +60,7 @@ def row_select() -> Select[Any]:
             DealRow.product,
             DealRow.owner_user_id,
             DealRow.forecast_key,
+            DealRow.revenue_amount,
             _CUSTOMER.company.label("customer"),
             VendorRow.id.label("vendor_id"),
             VendorRow.name.label("vendor_name"),
@@ -84,8 +85,8 @@ def conditions(query: LicenseContractQuery) -> list[ColumnElement[bool]]:
         found.append(DealRow.vendor_id == query.vendor_id)
     if query.owner_user_id is not None:
         found.append(DealRow.owner_user_id == query.owner_user_id)
-    if query.status is not None:
-        found.append(LicenseContractRow.status == query.status.value)
+    if query.statuses:
+        found.append(LicenseContractRow.status.in_(query.statuses))
     bounds = (
         (LicenseContractRow.license_start, query.start_from, query.start_to),
         (LicenseContractRow.license_end, query.end_from, query.end_to),
@@ -127,6 +128,7 @@ def _sort_expression(sort: LicenseContractSort) -> SQLColumnExpression[Any]:
         LicenseContractSort.PARTNER: _text(_PARTNER),
         LicenseContractSort.LICENSE_START: LicenseContractRow.license_start,
         LicenseContractSort.LICENSE_END: LicenseContractRow.license_end,
+        LicenseContractSort.AMOUNT: LicenseContractRow.amount,
         LicenseContractSort.STATUS: _ranked(LicenseContractRow.status, _STATUS_ORDER),
         LicenseContractSort.SALES_OWNER: _text(owner),
         LicenseContractSort.TECH_OWNER: _text(LicenseContractRow.tech_owner, blank_is_none=True),

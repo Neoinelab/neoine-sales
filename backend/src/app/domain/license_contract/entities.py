@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Self
 
 from app.domain.auth.principal import Role
@@ -7,6 +7,7 @@ from app.domain.common.entity import AuditedEntity
 from app.domain.license_contract.errors import (
     ALREADY_ENDED,
     ISSUED_ONLY,
+    NEGOTIATION_ISSUED_ONLY,
     NOT_ISSUED_ONLY,
     ContractDeleteForbiddenError,
     ContractTransitionError,
@@ -67,7 +68,9 @@ class LicenseContract(AuditedEntity[LicenseContractId]):
 
     def revise(self, *, fields: ContractFields, by: UserId, now: datetime) -> None:
         """계약 칸 수정. 어떤 상태에서도 할 수 있다."""
-        self.fields = fields
+        self.fields = (
+            replace(fields, amount=self.fields.amount) if fields.amount is None else fields
+        )
         self._stamp(by, now)
 
     def issue(
@@ -84,6 +87,14 @@ class LicenseContract(AuditedEntity[LicenseContractId]):
         end = resolve_license_end(start, end, term)
         self.status = ContractStatus.ISSUED_NEW
         self.term, self.license_start, self.license_end = term, start, end
+        self._stamp(by, now)
+
+    def start_renewal_negotiation(self, *, by: UserId, now: datetime) -> None:
+        if not self.status.is_issued:
+            raise ContractTransitionError(NEGOTIATION_ISSUED_ONLY)
+        if self.status is ContractStatus.RENEWAL_NEGOTIATING:
+            return
+        self.status = ContractStatus.RENEWAL_NEGOTIATING
         self._stamp(by, now)
 
     def renew(  # noqa: PLR0913 - 갱신 계약을 만드는 값이 모두 독립적인 필수 입력

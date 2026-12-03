@@ -30,6 +30,7 @@ def _writes(contract_id: object) -> list[tuple[str, str, Any]]:
         ("PUT", f"{BASE}/{contract_id}", {}),
         ("POST", f"{BASE}/{contract_id}/issue", ISSUE_BODY),
         ("POST", f"{BASE}/{contract_id}/renewal", ISSUE_BODY),
+        ("POST", f"{BASE}/{contract_id}/renewal-negotiation", None),
         ("POST", f"{BASE}/{contract_id}/end", None),
         ("DELETE", f"{BASE}/{contract_id}", None),
         ("DELETE", ATTACHMENT_URL.format(id=contract_id), None),

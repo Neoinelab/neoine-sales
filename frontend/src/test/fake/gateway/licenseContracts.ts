@@ -3,6 +3,8 @@ import { businessToday } from '../businessDate'
 import { STORAGE_UNAVAILABLE_MESSAGE, validateUpload } from '../../../shared/model/fileRules'
 import { FORECAST_WON } from '../../../shared/model/constants'
 import { licenseEnd } from '../../../shared/model/licensePeriod'
+import { isIssuedStatus } from '../../../shared/model/licenseContractTypes'
+import { isValidAmount } from '../../../shared/model/money'
 import { canDeleteAttachment, isAdmin } from '../../../shared/model/permissions'
 import type { LicenseContractFields, LicenseIssueInput } from '../../../shared/model/types'
 import { conflict, fileExists, forbidden, notFound, storageUnavailable, validation } from '../errors'
@@ -10,7 +12,7 @@ import { takeId, type ContractAttachmentRecord, type LicenseContractRecord } fro
 import { read, requireUser, requireWrite, viewerOf, write, type MockContext } from './context'
 import { matchesContract, sortContracts, validateContractQuery } from './contractSearch'
 import { DEAL_NOT_WON } from './contractWon'
-import { contractAttachmentView, contractView } from './contractViews'
+import { contractAttachmentView, contractView, dealSideOf } from './contractViews'
 import { userRef } from './views'
 
 const TECH_OWNER_MAX = 100
@@ -27,7 +29,6 @@ const ALREADY_ENDED = '이미 종료된 계약입니다.'
 const ALREADY_ISSUED = '이 Deal에는 이미 발급 상태인 라이선스 계약이 있습니다.'
 const DELETE_ADMIN_ONLY = '계약 삭제는 관리자만 할 수 있습니다.'
 
-const isIssued = (record: LicenseContractRecord): boolean => record.status === 'issued_new' || record.status === 'issued_renewal'
 const length = (text: string): number => Array.from(text).length
 
 function find(ctx: MockContext, id: number): LicenseContractRecord {
@@ -43,7 +44,8 @@ function checkedFields(fields: LicenseContractFields): LicenseContractFields {
   if (length(techOwner) > TECH_OWNER_MAX) throw validation(`기술담당은 ${TECH_OWNER_MAX}자 이내로 입력하세요.`)
   if (length(note) > NOTE_MAX) throw validation(`Note는 ${NOTE_MAX}자 이내로 입력하세요.`)
   if (!INSPECTIONS.includes(fields.inspection)) throw validation('점검주기가 올바르지 않습니다.')
-  return { techOwner, inspection: fields.inspection, note }
+  if (fields.amount !== undefined && !isValidAmount(fields.amount)) throw validation('요청 형식이 올바르지 않습니다')
+  return { techOwner, inspection: fields.inspection, note, ...(fields.amount === undefined ? {} : { amount: fields.amount }) }
 }
 
 function checkedTerm(input: LicenseIssueInput) {
@@ -74,7 +76,7 @@ function assertDealWon(ctx: MockContext, record: LicenseContractRecord): void {
 }
 
 function assertNoOtherIssued(ctx: MockContext, record: LicenseContractRecord): void {
-  const other = ctx.store.data.licenseContracts.some((c) => c.dealCode === record.dealCode && c.id !== record.id && isIssued(c))
+  const other = ctx.store.data.licenseContracts.some((c) => c.dealCode === record.dealCode && c.id !== record.id && isIssuedStatus(c.status))
   if (other) throw conflict(ALREADY_ISSUED)
 }
 
@@ -179,6 +181,7 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
         assertNoOtherIssued(ctx, record)
         applyIssue(record, input, 'issued_new')
         Object.assign(record, fields)
+        record.amount ??= dealSideOf(ctx.store.data, record).revenueAmount
         touch(record, user.id)
         return contractView(ctx.store.data, record)
       }),
@@ -189,7 +192,7 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
         const previous = find(ctx, id)
         assertDealWon(ctx, previous)
         const fields = checkedFields(input)
-        if (!isIssued(previous)) throw conflict(ISSUED_ONLY)
+        if (!isIssuedStatus(previous.status)) throw conflict(ISSUED_ONLY)
         const now = ctx.clock.now()
         const renewal: LicenseContractRecord = {
           id: takeId(data.counters, 'lc'),
@@ -200,6 +203,7 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
           licenseEnd: null,
           term: null,
           ...fields,
+          amount: fields.amount ?? null,
           renewedFromId: previous.id,
           endedOn: null,
           createdById: user.id,
@@ -212,6 +216,17 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
         touch(previous, user.id)
         data.licenseContracts.push(renewal)
         return contractView(data, renewal)
+      }),
+    startRenewalNegotiation: (id) =>
+      write(ctx, () => {
+        const user = requireWrite(ctx)
+        const record = find(ctx, id)
+        if (!isIssuedStatus(record.status)) throw conflict('발급 상태 계약만 갱신협의중으로 변경할 수 있습니다.')
+        if (record.status !== 'renewal_negotiating') {
+          record.status = 'renewal_negotiating'
+          touch(record, user.id)
+        }
+        return contractView(ctx.store.data, record)
       }),
     end: (id) =>
       write(ctx, () => {

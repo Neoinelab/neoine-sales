@@ -5,11 +5,12 @@ import { dateValueError } from '../../shared/model/dateText'
 import { resolvePeriodChoice, type DuePeriodChoice, type PastPeriodChoice } from '../../shared/model/periodChoice'
 import type { UpdatedPeriods } from '../../shared/model/types'
 import { ErrorBanner } from '../../shared/ui/ErrorBanner'
+import { MultiCheckSelect } from '../../shared/ui/MultiCheckSelect'
 import { PeriodField } from '../../shared/ui/PeriodField'
 import { SelectField, TextField } from '../../shared/ui/fields'
 import { UserSelect } from '../../shared/ui/UserSelect'
-import type { ContractStatus } from '../../shared/model/types'
-import { NO_CONTRACT_CONDITIONS, type ContractConditions } from './contractFilter'
+import { CONTRACT_STATUSES as STATUSES } from '../../shared/model/licenseContractTypes'
+import { DEFAULT_CONTRACT_CONDITIONS, type ContractConditions } from './contractFilter'
 import { STATUS_LABELS } from './contractLabels'
 
 interface ContractFilterBarProps {
@@ -21,7 +22,7 @@ interface ContractFilterBarProps {
 type DateRange = { from: string; to: string }
 type DateErrors = { startFrom?: string; startTo?: string; endFrom?: string; endTo?: string }
 
-const STATUSES = Object.keys(STATUS_LABELS) as ContractStatus[]
+const STATUS_OPTIONS = STATUSES.map((value) => ({ value, label: STATUS_LABELS[value] }))
 const REVERSED = (label: string) => `${label} 범위의 시작은 끝보다 늦을 수 없습니다.`
 
 /** 한 날짜 조건의 입력값을 검색에 쓸 범위로 푼다. 프리셋은 새로 받은 서버 프리셋으로 풀고, 직접 지정은 입력 그대로. */
@@ -92,7 +93,7 @@ export function ContractFilterBar({ applied, onSearch, onReset }: ContractFilter
     setStartChoice('')
     setEndChoice('')
     setErrors({})
-    setDraft(NO_CONTRACT_CONDITIONS)
+    setDraft(DEFAULT_CONTRACT_CONDITIONS)
     onReset()
   }
 
@@ -126,14 +127,21 @@ export function ContractFilterBar({ applied, onSearch, onReset }: ContractFilter
       </SelectField>
       <TextField label="제품명" name="product" maxLength={200} value={draft.product} onChange={(product) => set({ product })} />
       <UserSelect label="담당영업" name="salesOwner" value={draft.salesOwner} onChange={(salesOwner) => select({ salesOwner })} includeResigned />
-      <SelectField label="상태" name="status" value={draft.status} onChange={(status) => select({ status: status as ContractConditions['status'] })}>
-        <option value="">전체</option>
-        {STATUSES.map((status) => (
-          <option key={status} value={status}>
-            {STATUS_LABELS[status]}
-          </option>
-        ))}
-      </SelectField>
+      <MultiCheckSelect
+        label="상태"
+        name="status"
+        options={STATUS_OPTIONS}
+        selected={draft.statuses}
+        summary={draft.statuses.length === 0 || draft.statuses.length === STATUSES.length
+          ? '전체'
+          : draft.statuses.length === 1
+            ? draft.statuses.map((status) => STATUS_LABELS[status]).join('')
+            : `${draft.statuses.length}개 선택`}
+        onToggle={(value, checked) => select({
+          statuses: STATUSES.filter((status) => status === value ? checked : draft.statuses.includes(status)),
+        })}
+        onClear={() => select({ statuses: [] })}
+      />
       <PeriodField
         label="라이선스 시작일"
         value={startChoice}

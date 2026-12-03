@@ -41,6 +41,7 @@ ASC = {
     "partner": ("CDA", "BE"),
     "license_start": ("DBAE", "C"),
     "license_end": ("DEBA", "C"),
+    "amount": ("EDA", "BC"),
     "status": ("CAEDB", ""),
     "sales_owner": ("EDACB", ""),
     "tech_owner": ("CDEA", "B"),
@@ -56,7 +57,8 @@ DESC = {
     "partner": ("ADC", "BE"),
     "license_start": ("AEBD", "C"),
     "license_end": ("ABED", "C"),
-    "status": ("BDAEC", ""),
+    "amount": ("ADE", "BC"),
+    "status": ("BDEAC", ""),
     "sales_owner": ("BCADE", ""),
     "tech_owner": ("ADEC", "B"),
     "inspection": ("BAEDC", ""),
@@ -75,6 +77,7 @@ async def _seed(contract_case: ContractCase) -> dict[str, int]:
     contracts: dict[str, dict[str, Any]] = {
         "A": {
             "status": "issued_new",
+            "contract_amount": 12_000_000,
             "start": date(2026, 3, 1),
             "tech_owner": "zed",
             "inspection": "yearly",
@@ -95,13 +98,15 @@ async def _seed(contract_case: ContractCase) -> dict[str, int]:
         },
         "D": {
             "status": "issued_renewal",
+            "contract_amount": 8_000_000,
             "start": date(2025, 6, 1),
             "tech_owner": "bob",
             "inspection": "quarterly",
             "note": "Zulu",
         },
         "E": {
-            "status": "issued_new",
+            "status": "renewal_negotiating",
+            "contract_amount": 1_000_000,
             "start": date(2026, 3, 1),
             "amount": 6,
             "unit": "month",

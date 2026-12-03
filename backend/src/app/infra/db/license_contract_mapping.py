@@ -47,7 +47,9 @@ def to_entity(row: LicenseContractRow, deal_code: str) -> LicenseContract:
         term=term,
         license_start=row.license_start,
         license_end=row.license_end,
-        fields=ContractFields(row.tech_owner, InspectionCycle(row.inspection_cycle), row.note),
+        fields=ContractFields(
+            row.tech_owner, InspectionCycle(row.inspection_cycle), row.note, row.amount
+        ),
         renewed_from_id=None
         if row.renewed_from_id is None
         else LicenseContractId(row.renewed_from_id),
@@ -65,6 +67,7 @@ def apply_changes(row: LicenseContractRow, contract: LicenseContract) -> None:
     row.status = contract.status.value
     row.license_start = contract.license_start
     row.license_end = contract.license_end
+    row.amount = contract.fields.amount
     row.term_amount = None if term is None else term.amount
     row.term_unit = None if term is None else term.unit.value
     row.tech_owner = contract.fields.tech_owner
@@ -117,6 +120,7 @@ def to_view(found: Row[tuple[object, ...]]) -> ContractRowView:
             partner=found.partner,
             owner_user_id=UserId(found.owner_user_id),
             is_won=found.forecast_key == "won",
+            revenue_amount=found.revenue_amount,
         ),
         attachment_count=int(found.attachment_count),
     )

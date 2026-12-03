@@ -47,6 +47,7 @@ def make_contract(  # noqa: PLR0913 - 계약 필드가 모두 독립적인 선�
     tech_owner: str = "",
     inspection: str = "none",
     note: str = "",
+    contract_amount: int | None = None,
     renewed_from: int | None = None,
     by: UserId = ACTOR_ID,
     entity_id: int | None = None,
@@ -80,7 +81,10 @@ def make_contract(  # noqa: PLR0913 - 계약 필드가 모두 독립적인 선�
         license_start=first if has_term else None,
         license_end=license_end(first, amount, TermUnit(unit)) if has_term else None,
         fields=ContractFields(
-            tech_owner=tech_owner, inspection=InspectionCycle(inspection), note=note
+            tech_owner=tech_owner,
+            inspection=InspectionCycle(inspection),
+            note=note,
+            amount=contract_amount,
         ),
         renewed_from_id=None if renewed_from is None else LicenseContractId(renewed_from),
         ended_on=business_date(now) if contract_status is ContractStatus.ENDED else None,

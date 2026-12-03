@@ -14,11 +14,12 @@ describe('expiryLevel (B8)', () => {
     ['2027-05-14', 'warning'],
     ['2027-05-15', null],
     ['2028-01-01', null],
-  ] as const)('issued contract ending %s is %s for both issued statuses (C7)', (end, level) => {
+  ] as const)('issued contract ending %s is %s for every issued status (C7)', (end, level) => {
     // when: 발급(신규·갱신) 계약의 만료 단계를 구한다 (전제: 오늘 2027-03-15)
     const result = expiryLevel(end, 'issued_new', today)
     // then: 경계 날짜에서 위험·주의·없음이 기대와 같다
     expect(result).toBe(level)
+    expect(expiryLevel(end, 'renewal_negotiating', today)).toBe(level)
     expect(expiryLevel(end, 'issued_renewal', today)).toBe(level)
   })
 

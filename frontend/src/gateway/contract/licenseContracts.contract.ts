@@ -129,7 +129,7 @@ export function licenseContractsContract(make: MakeGateway): void {
       expect(contract.product).toBe(deal.product)
       expect(contract.salesOwner.id).toBe(deal.owner.id)
       expect(Object.keys(contract).sort()).toEqual(
-        ['attachmentCount', 'createdAt', 'createdBy', 'customer', 'dealCode', 'dealIsWon', 'dealName', 'endedOn', 'id', 'inspection', 'licenseEnd', 'licenseStart', 'note', 'partner', 'product', 'renewedFromId', 'salesOwner', 'status', 'techOwner', 'term', 'updatedAt', 'updatedBy', 'vendor'].sort(),
+        ['amount', 'attachmentCount', 'createdAt', 'createdBy', 'customer', 'dealCode', 'dealIsWon', 'dealName', 'dealRevenueAmount', 'endedOn', 'id', 'inspection', 'licenseEnd', 'licenseStart', 'note', 'partner', 'product', 'renewedFromId', 'salesOwner', 'status', 'techOwner', 'term', 'updatedAt', 'updatedBy', 'vendor'].sort(),
       )
       await make('admin').then((g) => g.deals.remove(deal.code, deal.code))
     })
@@ -147,10 +147,15 @@ export function licenseContractsContract(make: MakeGateway): void {
       await make('admin').then((g) => g.deals.remove(deal.code, deal.code))
     })
 
-    it('발급 계약을 갱신하면 새 행이 생기고 이전 행은 종료되며 Deal당 발급 계약은 하나다', async () => {
+    it('갱신협의중에는 기간을 유지하고 갱신하면 이전 계약이 종료된다', async () => {
       const gateway = await make('sales')
       const { deal, contract } = await wonDeal(gateway, unique('lc'))
       await gateway.licenseContracts.issue(contract.id, { ...FIELDS, start: '2026-01-01', term: { amount: 1, unit: 'year' } })
+      const negotiating = await gateway.licenseContracts.startRenewalNegotiation(contract.id)
+      expect(negotiating).toMatchObject({
+        id: contract.id, status: 'renewal_negotiating', licenseStart: '2026-01-01', licenseEnd: '2026-12-31',
+      })
+      expect((await gateway.deals.get(deal.code)).hasIssuedLicenseContract).toBe(true)
 
       // when: 2027-01-01부터 2년으로 갱신한다
       const renewal = await gateway.licenseContracts.renew(contract.id, { ...FIELDS, note: '갱신', start: '2027-01-01', term: { amount: 2, unit: 'year' } })
@@ -160,7 +165,7 @@ export function licenseContractsContract(make: MakeGateway): void {
       expect(renewal.id).not.toBe(contract.id)
       expect((await gateway.licenseContracts.get(contract.id)).status).toBe('ended')
       const all = (await gateway.licenseContracts.list(DEFAULT_QUERY, 0, 200)).items.filter((c) => c.dealCode === deal.code)
-      expect(all.filter((c) => c.status === 'issued_new' || c.status === 'issued_renewal')).toHaveLength(1)
+      expect(all.map((c) => c.status).sort()).toEqual(['ended', 'issued_renewal'])
       await expectRejects(gateway.licenseContracts.renew(contract.id, { ...FIELDS, start: '2028-01-01', term: { amount: 1, unit: 'year' } }), 409, ISSUED_ONLY)
       await make('admin').then((g) => g.deals.remove(deal.code, deal.code))
     })
@@ -238,11 +243,11 @@ export function licenseContractsContract(make: MakeGateway): void {
       await gateway.licenseContracts.issue(a.contract.id, { ...FIELDS, start: '2026-01-01', term: { amount: 1, unit: 'year' } })
 
       // when: 상태·시작일 조건과 고객사명 조건(대문자)으로 목록을 조회한다
-      const issued = await gateway.licenseContracts.list({ ...DEFAULT_QUERY, status: 'issued_new', startFrom: '2026-01-01', startTo: '2026-01-01' }, 0, 200)
+      const issued = await gateway.licenseContracts.list({ ...DEFAULT_QUERY, statuses: ['issued_new'], startFrom: '2026-01-01', startTo: '2026-01-01' }, 0, 200)
       // then: 조건에 맞는 계약만 나오고, 쪽 크기 1이어도 전체 건수는 2 이상이며, 거꾸로 된 기간은 422다
       expect(issued.items.map((c) => c.id)).toContain(a.contract.id)
       expect(issued.items.map((c) => c.id)).not.toContain(b.contract.id)
-      const byCustomer = await gateway.licenseContracts.list({ ...DEFAULT_QUERY, customer: a.deal.customer.company.toUpperCase() }, 0, 1)
+      const byCustomer = await gateway.licenseContracts.list({ ...DEFAULT_QUERY, statuses: ['issued_new', 'not_issued'], customer: a.deal.customer.company.toUpperCase() }, 0, 1)
       expect(byCustomer.items).toHaveLength(1)
       expect(byCustomer.total).toBeGreaterThanOrEqual(2)
       await expectRejects(gateway.licenseContracts.list({ ...DEFAULT_QUERY, startFrom: '2026-02-01', startTo: '2026-01-01' }, 0, 10), 422)

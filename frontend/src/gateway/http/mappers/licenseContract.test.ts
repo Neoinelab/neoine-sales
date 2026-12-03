@@ -16,6 +16,8 @@ function serverContract(over: Partial<Schemas['LicenseContractResponse']> = {}):
     status: 'not_issued',
     license_start: null,
     license_end: null,
+    amount: 850_000,
+    deal_revenue_amount: 1_000_000,
     term: null,
     tech_owner: '',
     inspection_cycle: 'none',
@@ -51,6 +53,6 @@ describe('toLicenseContract', () => {
     const actual = toLicenseContract(serverContract())
 
     // then: 필드가 화면 모델 이름으로 옮겨진다
-    expect(actual).toMatchObject({ id: 7, dealCode: '20261016-A001', status: 'not_issued', attachmentCount: 0, inspection: 'none' })
+    expect(actual).toMatchObject({ id: 7, dealCode: '20261016-A001', status: 'not_issued', attachmentCount: 0, inspection: 'none', amount: 850_000, dealRevenueAmount: 1_000_000 })
   })
 })

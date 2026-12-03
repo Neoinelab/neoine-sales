@@ -48,6 +48,8 @@ CONTRACT_KEYS: Final = {
     "status",
     "license_start",
     "license_end",
+    "amount",
+    "deal_revenue_amount",
     "term",
     "tech_owner",
     "inspection_cycle",

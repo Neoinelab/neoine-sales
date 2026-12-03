@@ -70,6 +70,7 @@ async def test_license_contracts_columns_types_and_nullability(session: AsyncSes
         "status": ("character varying", 20, "NO"),
         "license_start": ("date", None, "YES"),
         "license_end": ("date", None, "YES"),
+        "amount": ("bigint", None, "YES"),
         "term_amount": ("smallint", None, "YES"),
         "term_unit": ("character varying", 10, "YES"),
         "tech_owner": ("character varying", 100, "NO"),
@@ -197,6 +198,7 @@ async def test_the_contract_indexes_exist_and_only_the_issued_one_is_unique(
     issued = definitions["uq_license_contracts_deal_id_issued"]
     assert "(deal_id)" in issued
     assert "issued_new" in issued
+    assert "renewal_negotiating" in issued
     assert "issued_renewal" in issued
     assert "(license_end, id)" in definitions["ix_license_contracts_license_end_id"]
 
@@ -421,7 +423,7 @@ async def test_a_not_issued_contract_cannot_have_a_period(session: AsyncSession)
     # then: IntegrityError ck_license_contracts_not_issued_no_term
 
 
-@pytest.mark.parametrize("status", ["issued_new", "issued_renewal"])
+@pytest.mark.parametrize("status", ["issued_new", "renewal_negotiating", "issued_renewal"])
 async def test_an_issued_contract_must_have_a_period(session: AsyncSession, status: str) -> None:
     """발급 상태 계약에는 기간이 필수다."""
     # given: head 스키마의 임시 DB 세션과 Deal·사용자

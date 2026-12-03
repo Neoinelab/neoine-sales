@@ -32,6 +32,7 @@ class LicenseContractSort(StrEnum):
     PARTNER = "partner"
     LICENSE_START = "license_start"
     LICENSE_END = "license_end"
+    AMOUNT = "amount"
     STATUS = "status"
     SALES_OWNER = "sales_owner"
     TECH_OWNER = "tech_owner"
@@ -58,7 +59,7 @@ class LicenseContractQuery:
     product: str | None = None
     vendor_id: VendorId | None = None
     owner_user_id: UserId | None = None
-    status: ContractStatus | None = None
+    statuses: frozenset[ContractStatus] = frozenset()
     start_from: date | None = None
     start_to: date | None = None
     end_from: date | None = None
@@ -97,6 +98,7 @@ class DealSide:
     partner: str | None
     owner_user_id: UserId
     is_won: bool  # Deal Forecast가 won
+    revenue_amount: int | None
 
 
 @dataclass(frozen=True, slots=True)

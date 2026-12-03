@@ -10,6 +10,7 @@ export interface DealSideView {
   dealName: string
   /** Deal이 Won인가(시드의 Deal 밖 과거 계약은 true). */
   isWon: boolean
+  revenueAmount: number | null
   customer: string
   vendor: NamedRef | null
   product: string
@@ -26,6 +27,7 @@ function fromSide(data: SeedData, side: ContractDealSide): DealSideView {
   return {
     dealName: side.dealName,
     isWon: true,
+    revenueAmount: null,
     customer: side.customer,
     vendor: vendorOf(data, side.vendorId),
     product: side.product,
@@ -39,13 +41,14 @@ export function dealSideOf(data: SeedData, record: LicenseContractRecord): DealS
   const deal = data.deals.find((d) => d.code === record.dealCode)
   if (!deal) {
     if (record.dealSide) return fromSide(data, record.dealSide)
-    return { dealName: record.dealCode, isWon: true, customer: '', vendor: null, product: '', partner: null, owner: userRef(data, null) }
+    return { dealName: record.dealCode, isWon: true, revenueAmount: null, customer: '', vendor: null, product: '', partner: null, owner: userRef(data, null) }
   }
   const company = (contactId: number) => data.contacts.find((c) => c.id === contactId)?.company ?? ''
   const active = deal.partnerLinks.find((l) => l.active)
   return {
     dealName: deal.name,
     isWon: deal.forecastKey === FORECAST_WON,
+    revenueAmount: deal.revenueAmount,
     customer: company(deal.customerContactId),
     vendor: vendorOf(data, deal.vendorId),
     product: deal.product,
@@ -69,6 +72,8 @@ export function contractView(data: SeedData, record: LicenseContractRecord): Lic
     status: record.status,
     licenseStart: record.licenseStart,
     licenseEnd: record.licenseEnd,
+    amount: record.amount,
+    dealRevenueAmount: side.revenueAmount,
     term: record.term === null ? null : { ...record.term },
     techOwner: record.techOwner,
     inspection: record.inspection,

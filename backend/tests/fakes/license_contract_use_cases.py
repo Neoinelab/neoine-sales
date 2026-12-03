@@ -73,6 +73,10 @@ class LicenseContractUseCases:
             self._license_uow_factory(), self.clock
         )
 
+    def start_renewal_negotiation(self) -> Any:  # noqa: ANN401
+        module = "app.application.license_contract.start_renewal_negotiation"
+        return _load(module, "StartRenewalNegotiation")(self._license_uow_factory(), self.clock)
+
     def end_license_contract(self) -> Any:  # noqa: ANN401
         module = "app.application.license_contract.end_license_contract"
         return _load(module, "EndLicenseContract")(self._license_uow_factory(), self.clock)

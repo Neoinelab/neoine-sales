@@ -8,6 +8,7 @@
 .contracts-count { margin: 0; }
 .contract-status[data-status='not_issued'] { background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
 .contract-status[data-status='issued_new'], .contract-status[data-status='issued_renewal'] { background: var(--ui-ok-bg); color: var(--ui-ok-fg); }
+.contract-status[data-status='renewal_negotiating'] { background: var(--ui-info-bg); color: var(--ui-info-fg); }
 .contract-status[data-status='ended'] { background: var(--ui-neutral-bg); color: var(--ui-neutral-fg); }
 .contracts-empty { padding: 24px; text-align: center; color: var(--muted); background: var(--panel); border: 1px dashed var(--line); border-radius: 8px; margin: 0; }
 .contract-row { cursor: pointer; }
@@ -38,13 +39,16 @@
 .contract-edit-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .contract-edit-status .contract-status-cell { flex-wrap: wrap; white-space: normal; min-width: 0; }
 .contract-edit-label { font-weight: 600; color: var(--muted); }
-/* Deal에서 오는 읽기 전용 값(고객사명·Vendor·제품명·파트너사·담당영업) */
 .contract-deal-values .contract-edit-grid { grid-template-columns: 1fr; gap: 4px; }
 .contract-deal-values { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
-.contract-deal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .contract-deal-heading { margin: 0; font-size: var(--font-base); color: var(--muted); }
 .contract-deal-value { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 8px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
+.contract-deal-value :is(button.dd-click, .dd-inline-edit input, .dd-inline-edit select) { font: inherit; line-height: 1.5; max-width: 100%; margin: 0; padding: 3px 6px; }
+.contract-deal-value button.dd-click { justify-self: start; border: 1px solid var(--line); border-radius: var(--radius); background: var(--input-bg); cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.contract-deal-value .dd-inline-edit :is(input, select) { width: min(100%, 22rem); min-width: 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--input-bg); color: var(--fg); }
 .contract-delete-button { margin-right: auto; }
 .contracts-more { display: flex; justify-content: center; }
 .contract-license-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 10px 12px; align-items: end; }
+.contract-license-amount { width: min(100%, 280px); }
+.contract-table td.contract-amount { text-align: right; }
 .contract-license-end { display: flex; gap: 8px; align-items: baseline; }

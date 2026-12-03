@@ -1,6 +1,7 @@
 /** 계약 목록의 검증·검색·정렬(서버 규칙을 흉내 낸다): 정렬 키마다 값 없는 칸은 방향과 무관하게 맨 뒤, 동률은 id 오름차순. */
 
-import type { ContractStatus, InspectionCycle, LicenseContractQuery, LicenseContractSort } from '../../../shared/model/types'
+import { CONTRACT_STATUSES } from '../../../shared/model/licenseContractTypes'
+import type { InspectionCycle, LicenseContractQuery, LicenseContractSort } from '../../../shared/model/types'
 import { validation } from '../errors'
 import type { LicenseContractRecord, SeedData } from '../store'
 import { dealSideOf } from './contractViews'
@@ -8,7 +9,6 @@ import { dealSideOf } from './contractViews'
 const TEXT_MAX = 200
 const INVALID_FORM = '요청 형식이 올바르지 않습니다'
 
-const STATUS_RANK: Record<ContractStatus, number> = { not_issued: 0, issued_new: 1, issued_renewal: 2, ended: 3 }
 const INSPECTION_RANK: Record<InspectionCycle, number> = { monthly: 0, quarterly: 1, semiannual: 2, yearly: 3, none: 4 }
 
 export function validateContractQuery(query: LicenseContractQuery): void {
@@ -35,7 +35,7 @@ export function matchesContract(data: SeedData, record: LicenseContractRecord, q
     includes(side.product, query.product) &&
     (query.vendorId === undefined || side.vendor?.id === query.vendorId) &&
     (query.ownerId === undefined || side.owner.id === query.ownerId) &&
-    (query.status === undefined || record.status === query.status) &&
+    (!query.statuses?.length || query.statuses.includes(record.status)) &&
     inRange(record.licenseStart, query.startFrom, query.startTo) &&
     inRange(record.licenseEnd, query.endFrom, query.endTo)
   )
@@ -63,8 +63,10 @@ function keyOf(data: SeedData, record: LicenseContractRecord, sort: LicenseContr
     case 'issuancePriority':
     case 'licenseEnd':
       return record.licenseEnd
+    case 'amount':
+      return record.amount
     case 'status':
-      return STATUS_RANK[record.status]
+      return CONTRACT_STATUSES.indexOf(record.status)
     case 'salesOwner':
       return text(side.owner.name)
     case 'techOwner':

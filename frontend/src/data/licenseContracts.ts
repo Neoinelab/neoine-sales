@@ -100,6 +100,14 @@ export function useEndContract(): Mutation<number, LicenseContract> {
   })
 }
 
+export function useStartRenewalNegotiation(): Mutation<number, LicenseContract> {
+  const refresh = useRefreshContracts()
+  return useMutation<LicenseContract, ApiError, number>({
+    mutationFn: (id) => gateway.licenseContracts.startRenewalNegotiation(id),
+    onSuccess: () => refresh(),
+  })
+}
+
 export function useRemoveContract(): Mutation<number> {
   const refresh = useRefreshAfterChange()
   return useMutation<void, ApiError, number>({

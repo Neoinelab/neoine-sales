@@ -2,6 +2,7 @@
 
 import { conflict } from '../errors'
 import { FORECAST_WON } from '../../../shared/model/constants'
+import { isIssuedStatus } from '../../../shared/model/licenseContractTypes'
 import type { SyncState } from '../../../shared/model/sync'
 import { takeId, type SeedData } from '../store'
 import type { MockContext } from './context'
@@ -11,10 +12,8 @@ export const WON_EXIT_BLOCKED =
   '발급된 라이선스 계약이 있는 Deal은 Won에서 다른 상태로 바꿀 수 없습니다. 계약 정보가 잘못되었다면 관리자에게 계약 삭제를 요청하세요.'
 export const DEAL_NOT_WON = 'Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.'
 
-const ISSUED = ['issued_new', 'issued_renewal']
-
 export function hasIssuedContract(data: SeedData, dealCode: string): boolean {
-  return data.licenseContracts.some((c) => c.dealCode === dealCode && ISSUED.includes(c.status))
+  return data.licenseContracts.some((c) => c.dealCode === dealCode && isIssuedStatus(c.status))
 }
 
 /** 발급 계약이 있는 Deal이 Won에서 벗어나면 409. 아무것도 바꾸기 전에 부른다. */
@@ -58,6 +57,7 @@ export function followWonChange(
       status: 'not_issued',
       licenseStart: null,
       licenseEnd: null,
+      amount: null,
       term: null,
       techOwner: '',
       inspection: 'none',

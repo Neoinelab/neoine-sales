@@ -1,6 +1,12 @@
 import type { ContractStatus, InspectionCycle } from '../../shared/model/types'
 
-export const STATUS_LABELS: Record<ContractStatus, string> = { not_issued: '미발급', issued_new: '발급(신규)', issued_renewal: '발급(갱신)', ended: '종료' }
+export const STATUS_LABELS: Record<ContractStatus, string> = {
+  not_issued: '미발급',
+  issued_new: '발급(신규)',
+  renewal_negotiating: '갱신협의중',
+  issued_renewal: '발급(갱신)',
+  ended: '종료',
+}
 
 export const INSPECTION_LABELS: Record<InspectionCycle, string> = {
   monthly: '월 1회',
@@ -9,5 +15,3 @@ export const INSPECTION_LABELS: Record<InspectionCycle, string> = {
   yearly: '연 1회',
   none: '없음',
 }
-
-export const isIssuedStatus = (status: ContractStatus): boolean => status === 'issued_new' || status === 'issued_renewal'

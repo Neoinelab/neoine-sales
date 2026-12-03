@@ -1,3 +1,4 @@
+from dataclasses import replace
 from typing import TYPE_CHECKING
 
 from app.domain.license_contract.errors import LicenseAlreadyIssuedError
@@ -33,7 +34,11 @@ class IssueLicense:
             deal = await uow.deals.get(found.deal_code, for_update=True)
             ensure_issuable_on(deal.sync)
             contract = await uow.license_contracts.get(contract_id, for_update=True)
-            contract.revise(fields=data.fields, by=actor.user_id, now=now)
+            fields = data.fields
+            deal_amount = deal.details.revenue_amount
+            if fields.amount is None and contract.fields.amount is None and deal_amount is not None:
+                fields = replace(fields, amount=deal_amount.value)
+            contract.revise(fields=fields, by=actor.user_id, now=now)
             contract.issue(
                 start=data.start, end=data.end, term=data.term, by=actor.user_id, now=now
             )

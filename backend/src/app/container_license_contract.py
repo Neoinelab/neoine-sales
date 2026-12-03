@@ -8,6 +8,7 @@ from app.application.license_contract.get_license_contract import GetLicenseCont
 from app.application.license_contract.issue_license import IssueLicense
 from app.application.license_contract.list_license_contracts import ListLicenseContracts
 from app.application.license_contract.renew_license import RenewLicense
+from app.application.license_contract.start_renewal_negotiation import StartRenewalNegotiation
 from app.application.license_contract.update_license_contract import UpdateLicenseContract
 from app.application.license_contract_attachment.delete_contract_attachment import (
     DeleteContractAttachment,
@@ -50,6 +51,9 @@ class LicenseContractUseCases:
 
     def renew_license(self) -> RenewLicense:
         return RenewLicense(self._uow, self._clock)
+
+    def start_renewal_negotiation(self) -> StartRenewalNegotiation:
+        return StartRenewalNegotiation(self._uow, self._clock)
 
     def end_license_contract(self) -> EndLicenseContract:
         return EndLicenseContract(self._uow, self._clock)

@@ -1,6 +1,5 @@
 /* Deal 등록·수정 폼 전용 스타일. 전역 토큰만 사용해 다크 모드와 모바일 폭을 따른다. 타일 모양은 상세(.dd-card)와 같고 격자는 shared/ui/kvGrid.css를 쓴다. */
 .deal-form-page { display: grid; gap: 12px; min-width: 0; }
-.modal.deal-form-dialog { width: min(960px, 100%); }
 .deal-form { display: grid; gap: 16px; }
 .deal-form :is(dt, .field > label, .field > span:first-child) { font-weight: 700; }
 .form-section { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-md); padding: 16px 20px; display: grid; gap: 10px; align-content: start; min-width: 0; }

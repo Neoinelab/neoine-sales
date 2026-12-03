@@ -103,6 +103,20 @@ async def renew_license(
     return (await _response(provider, [row]))[0]
 
 
+@router.post(
+    "/{contract_id}/renewal-negotiation",
+    response_model=LicenseContractResponse,
+    responses=WRITE_ERRORS,
+)
+async def start_renewal_negotiation(
+    contract_id: PathId, user: CurrentUser, provider: Provider
+) -> LicenseContractResponse:
+    row = await provider.start_renewal_negotiation().execute(
+        LicenseContractId(contract_id), _actor(user)
+    )
+    return (await _response(provider, [row]))[0]
+
+
 @router.post("/{contract_id}/end", response_model=LicenseContractResponse, responses=WRITE_ERRORS)
 async def end_license_contract(
     contract_id: PathId, user: CurrentUser, provider: Provider

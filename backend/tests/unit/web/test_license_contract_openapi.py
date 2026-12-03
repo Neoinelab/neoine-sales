@@ -14,6 +14,7 @@ BASE = "/api/v1/license-contracts"
 ID_ROUTE = f"{BASE}/{{contract_id}}"
 ISSUE = f"{ID_ROUTE}/issue"
 RENEWAL = f"{ID_ROUTE}/renewal"
+NEGOTIATION = f"{ID_ROUTE}/renewal-negotiation"
 END = f"{ID_ROUTE}/end"
 FILES = f"{ID_ROUTE}/attachments"
 FILE_ROUTE = "/api/v1/license-contract-attachments/{attachment_id}"
@@ -30,6 +31,8 @@ RESPONSE_FIELDS = {
     "status",
     "license_start",
     "license_end",
+    "amount",
+    "deal_revenue_amount",
     "term",
     "tech_owner",
     "inspection_cycle",
@@ -43,7 +46,7 @@ RESPONSE_FIELDS = {
     "created_at",
     "updated_at",
 }
-FIELDS_BODY = {"tech_owner", "inspection_cycle", "note"}
+FIELDS_BODY = {"tech_owner", "inspection_cycle", "note", "amount"}
 ISSUE_BODY = {*FIELDS_BODY, "start_date", "end_date", "term_amount", "term_unit"}
 
 
@@ -87,6 +90,7 @@ def test_paths_and_methods(schema: dict[str, Any]) -> None:
     assert set(paths[ID_ROUTE]) == {"get", "put", "delete"}
     assert set(paths[ISSUE]) == {"post"}
     assert set(paths[RENEWAL]) == {"post"}
+    assert set(paths[NEGOTIATION]) == {"post"}
     assert set(paths[END]) == {"post"}
     assert set(paths[FILES]) == {"get", "post"}
     assert set(paths[FILE_ROUTE]) == {"delete"}
@@ -104,7 +108,7 @@ def test_there_is_no_manual_create_route(schema: dict[str, Any]) -> None:
 def test_every_operation_is_tagged(schema: dict[str, Any]) -> None:
     """모든 동작에 태그가 붙어 있다."""
     # when: 각 경로의 동작 태그를 본다 (전제: 앱의 OpenAPI 스키마)
-    for path in (BASE, ID_ROUTE, ISSUE, RENEWAL, END, FILES):
+    for path in (BASE, ID_ROUTE, ISSUE, RENEWAL, NEGOTIATION, END, FILES):
         for operation in schema["paths"][path].values():
             assert operation["tags"] == ["license-contracts"], path
     # then: 계약 경로는 license-contracts, 첨부 경로는 license-contract-attachments
@@ -122,6 +126,7 @@ def test_every_operation_is_tagged(schema: dict[str, Any]) -> None:
         ("delete", ID_ROUTE, "204"),
         ("post", ISSUE, "200"),
         ("post", RENEWAL, "201"),
+        ("post", NEGOTIATION, "200"),
         ("post", END, "200"),
         ("get", FILES, "200"),
         ("post", FILES, "201"),
@@ -163,6 +168,7 @@ def test_the_attachment_upload_also_documents_the_200_for_replaced_and_skipped(
         ("delete", ID_ROUTE, {"403", "404"}),
         ("post", ISSUE, {"403", "404", "409", "422"}),
         ("post", RENEWAL, {"403", "404", "409", "422"}),
+        ("post", NEGOTIATION, {"403", "404", "409"}),
         ("post", END, {"403", "404", "409"}),
         ("get", FILES, {"404"}),
         ("post", FILES, {"403", "404", "409", "422", "503"}),
@@ -257,6 +263,7 @@ def test_the_sort_status_and_order_parameters_list_their_values(schema: dict[str
         "partner",
         "license_start",
         "license_end",
+        "amount",
         "status",
         "sales_owner",
         "tech_owner",
@@ -264,26 +271,23 @@ def test_the_sort_status_and_order_parameters_list_their_values(schema: dict[str
         "note",
     }
     assert params["sort"]["default"] == "issuance_priority"
-    assert _enum(schema, params["status"]) == {
+    status_array = next(option for option in params["status"]["anyOf"] if option["type"] == "array")
+    assert _enum(schema, status_array["items"]) == {
         "not_issued",
         "issued_new",
+        "renewal_negotiating",
         "issued_renewal",
         "ended",
     }
     assert _enum(schema, params["order"]) == {"asc", "desc"}
 
 
-def test_the_fields_body_has_the_three_contract_columns_and_forbids_extras(
+def test_the_fields_body_lists_contract_columns_and_forbids_extras(
     schema: dict[str, Any],
 ) -> None:
-    """계약 칸 요청 본문은 세 칸뿐이고 추가 필드를 금지한다.
-
-    테스트 코드: LC-033
-    """
     # when: PUT 요청 본문 스키마를 본다 (전제: 앱의 OpenAPI 스키마)
     body = _body(schema, "put", ID_ROUTE)
 
-    # then: 세 칸, additionalProperties false, 기술담당 최대 100
     assert set(body["properties"]) == FIELDS_BODY
     assert body["additionalProperties"] is False
     assert body["properties"]["tech_owner"]["maxLength"] == 100
@@ -329,6 +333,7 @@ def test_the_contract_response_has_the_documented_fields(schema: dict[str, Any])
         ("put", ID_ROUTE, "200"),
         ("post", ISSUE, "200"),
         ("post", RENEWAL, "201"),
+        ("post", NEGOTIATION, "200"),
         ("post", END, "200"),
     ):
         assert set(_response(schema, method, path, code)["properties"]) == RESPONSE_FIELDS, path

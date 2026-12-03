@@ -80,6 +80,19 @@ async def test_list_returns_a_counted_page() -> None:
     assert set(body["items"][0]) == CONTRACT_KEYS
 
 
+async def test_list_accepts_repeated_status_params() -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(use_cases)
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        response = await c["kim"].get(BASE, params=[("status", "ended"), ("status", "not_issued")])
+        ended_only = await c["kim"].get(BASE, params={"status": "ended"})
+
+    assert response.status_code == 200, response.text
+    assert ended_only.status_code == 200, ended_only.text
+    assert [item["id"] for item in response.json()["items"]] == [int(contract.id)]
+    assert ended_only.json()["total"] == 0
+
+
 @pytest.mark.parametrize(
     "params",
     [
@@ -151,22 +164,22 @@ async def test_list_with_a_reversed_range_is_422_invalid_value() -> None:
 
 
 async def test_put_saves_the_contract_fields_only() -> None:
-    """계약 칸 수정은 세 칸만 저장하고 상태는 바뀌지 않는다.
-
-    테스트 코드: LC-031
-    """
     # given: 미발급 계약
     use_cases = FakeUseCases()
     contract = await seed_contract(use_cases)
-    # when: 기술담당·점검주기·Note를 PUT한다
     async with clients(use_cases, {"kim": Role.SALES}) as c:
         response = await c["kim"].put(
             f"{BASE}/{contract.id}",
-            json={"tech_owner": "이기술", "inspection_cycle": "yearly", "note": "메모"},
+            json={
+                "tech_owner": "이기술",
+                "inspection_cycle": "yearly",
+                "note": "메모",
+                "amount": 900_000,
+            },
         )
+        edited = await c["kim"].put(f"{BASE}/{contract.id}", json={"note": "추가 수정"})
 
     body = response.json()
-    # then: 200, 세 칸이 저장되고 상태는 not_issued
     assert response.status_code == 200, response.text
     assert (body["tech_owner"], body["inspection_cycle"], body["note"]) == (
         "이기술",
@@ -174,6 +187,9 @@ async def test_put_saves_the_contract_fields_only() -> None:
         "메모",
     )
     assert body["status"] == "not_issued"
+    assert body["amount"] == 900_000
+    assert edited.json()["amount"] == 900_000
+    assert edited.json()["deal_revenue_amount"] == body["deal_revenue_amount"]
 
 
 @pytest.mark.parametrize(
@@ -256,6 +272,9 @@ async def test_issue_returns_200_with_the_computed_end_date() -> None:
         {"term_amount": 0},
         {"term_amount": 100},
         {"term_unit": "week"},
+        {"amount": 0},
+        {"amount": 1.25},
+        {"amount": 9_007_199_254_740_992},
         {"start_date": "2026-13-01"},
     ],
 )
@@ -318,10 +337,14 @@ async def test_renewal_is_201_with_a_location_and_the_new_contract() -> None:
     """
     # given: Won Deal의 발급(신규) 계약
     use_cases = FakeUseCases()
-    contract = await seed_contract(use_cases, status="issued_new", deal_overrides=WON_DEAL)
+    contract = await seed_contract(
+        use_cases, status="issued_new", deal_overrides=WON_DEAL, contract_amount=4_500_000
+    )
     # when: 갱신한다
     async with clients(use_cases, {"kim": Role.SALES}) as c:
-        response = await c["kim"].post(f"{BASE}/{contract.id}/renewal", json=ISSUE_BODY)
+        response = await c["kim"].post(
+            f"{BASE}/{contract.id}/renewal", json={**ISSUE_BODY, "amount": 5_000_000}
+        )
         previous = (await c["kim"].get(f"{BASE}/{contract.id}")).json()
 
     body = response.json()
@@ -332,6 +355,45 @@ async def test_renewal_is_201_with_a_location_and_the_new_contract() -> None:
     assert body["status"] == "issued_renewal"
     assert body["renewed_from_id"] == contract.id
     assert previous["status"] == "ended"
+    assert previous["amount"] == 4_500_000
+    assert body["amount"] == 5_000_000
+
+
+@pytest.mark.parametrize("initial", ["issued_new", "issued_renewal"])
+async def test_start_renewal_negotiation_keeps_the_issued_license(initial: str) -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(
+        use_cases, status=initial, deal_overrides=WON_DEAL, contract_amount=4_500_000
+    )
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        client = c["kim"]
+        before = await client.get(f"{BASE}/{contract.id}")
+        changed = await client.post(f"{BASE}/{contract.id}/renewal-negotiation")
+        listed = await client.get(BASE, params={"status": "renewal_negotiating"})
+        renewed = await client.post(
+            f"{BASE}/{contract.id}/renewal", json={**ISSUE_BODY, "amount": 5_000_000}
+        )
+
+    assert changed.status_code == 200, changed.text
+    item = changed.json()
+    assert item["status"] == "renewal_negotiating"
+    for key in ("id", "license_start", "license_end", "term", "amount", "ended_on"):
+        assert item[key] == before.json()[key]
+    assert listed.json()["items"] == [item]
+    assert renewed.status_code == 201, renewed.text
+    assert renewed.json()["renewed_from_id"] == contract.id
+
+
+@pytest.mark.parametrize("initial", ["not_issued", "ended"])
+async def test_start_renewal_negotiation_requires_an_issued_contract(initial: str) -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(use_cases, status=initial, deal_overrides=WON_DEAL)
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        response = await c["kim"].post(f"{BASE}/{contract.id}/renewal-negotiation")
+        current = await c["kim"].get(f"{BASE}/{contract.id}")
+
+    problem(response, 409, "invalid-state")
+    assert current.json()["status"] == initial
 
 
 async def test_renewal_of_a_not_issued_contract_is_409() -> None:

@@ -145,6 +145,7 @@ export interface LicenseContractRecord {
   status: ContractStatus
   licenseStart: string | null
   licenseEnd: string | null
+  amount: number | null
   term: LicenseTerm | null
   techOwner: string
   inspection: InspectionCycle

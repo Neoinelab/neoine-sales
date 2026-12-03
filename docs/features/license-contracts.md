@@ -46,7 +46,7 @@
 | 계약 칸 | 계약 자체 값: 기술담당(`tech_owner`, 자유 텍스트), 점검주기(`inspection_cycle`), Note(`note`) |
 | Deal 값 | 계약 행에 함께 보이지만 Deal에서 읽는 값: Deal 코드·Deal명·고객사명·Vendor·제품명·파트너사·담당영업 |
 | 기간 | 라이선스 시작일부터 종료일까지(양끝 포함) |
-| 발급 상태 | `issued_new`(발급(신규)) 또는 `issued_renewal`(발급(갱신)) |
+| 발급 상태 | `issued_new`(발급(신규)), `renewal_negotiating`(갱신협의중), `issued_renewal`(발급(갱신)) |
 | Won | Deal Forecast가 `won`인 상태. 동기화 규칙상 Status `contract_completed`와 항상 함께 움직인다 |
 | Won 진입 / Won 이탈 | 변경 전에 Won이 아니고 변경 후 Won이면 진입, 변경 전에 Won이고 변경 후 Won이 아니면 이탈 |
 | Deal 변경 4경로 | ① Deal 등록 `POST /deals` ② Deal 폼 수정 `PATCH /deals/{code}` ③ 단일 변경 적용 `POST /deals/{code}/changes`(목록 인라인·상세 요약 바) ④ Action 등록 `POST /deals/{code}/actions`의 `status_changes` |
@@ -61,8 +61,9 @@
 | --- | --- | --- | --- |
 | id | BIGINT identity (MAXVALUE 2^53−1) | PK | API에서 JSON 정수 |
 | deal_id | BIGINT | NOT NULL, FK `deals.id` ON DELETE CASCADE | |
-| status | VARCHAR(20) | NOT NULL, CHECK 4값 | `not_issued`·`issued_new`·`issued_renewal`·`ended` |
+| status | VARCHAR(20) | NOT NULL, CHECK 5값 | `not_issued`·`issued_new`·`renewal_negotiating`·`issued_renewal`·`ended` |
 | license_start, license_end | DATE | NULL | 사용자가 직접 지정한 시작일·종료일(LC-R4) |
+| amount | BIGINT | NULL, CHECK 1~9,007,199,254,740,991 | 계약 금액(원). 기존 계약은 금액 미입력 상태로 유지 |
 | term_amount | SMALLINT | NULL, CHECK 1~99 | |
 | term_unit | VARCHAR(10) | NULL, CHECK `month`/`year` | |
 | tech_owner | VARCHAR(100) | NOT NULL DEFAULT '' | |
@@ -74,7 +75,7 @@
 | created_at, updated_at | TIMESTAMPTZ | NOT NULL | |
 
 - CHECK: 시작일·종료일은 둘 다 NULL이거나 둘 다 채워져야 한다. 기존 기간 수량·단위는 함께 NULL이거나 함께 채워지며 값이 있으면 날짜도 있어야 한다. 미발급이면 날짜 없음 / 발급 상태면 날짜 있음 / 종료일 ≥ 시작일 / `ended_on`은 종료 상태에만 있다.
-- 부분 유니크 인덱스 `uq_license_contracts_deal_id_issued` ON (deal_id) WHERE status IN ('issued_new','issued_renewal').
+- 부분 유니크 인덱스 `uq_license_contracts_deal_id_issued` ON (deal_id) WHERE status IN ('issued_new','renewal_negotiating','issued_renewal').
 - Deal 값 컬럼(고객사·Vendor·제품·파트너·담당영업)은 없다.
 
 `license_contract_attachments`: id BIGINT identity PK, contract_id FK `license_contracts.id` ON DELETE CASCADE, file_name VARCHAR(255), description VARCHAR(100) DEFAULT '', mime VARCHAR(255), size_bytes BIGINT CHECK 0~104,857,600, storage_key VARCHAR(32) UNIQUE, uploaded_by_user_id FK users RESTRICT, uploaded_at, created_at, updated_at. UNIQUE(contract_id, file_name).
@@ -85,7 +86,7 @@
 
 계약과 Deal
 - **LC-R1** 계약은 Deal 하나에 속하고 한 Deal에 계약이 여러 개 있을 수 있다. 계약 행이 보여 주는 Deal 값은 조회 시점의 Deal 값이다: 고객사명 = Deal 고객 연락처의 회사명, Vendor = Deal Vendor(`{id, name}`, 없으면 null), 제품명 = Deal Product(2026-11-16 전 이름 Solution, 컬럼 `deals.product`), 파트너사 = Deal의 연결 해제되지 않은 파트너 연락처 회사명(없으면 null), 담당영업 = Deal Owner(퇴사자 포함). Deal 값을 바꾸면 계약 행에도 바로 반영된다.
-- **LC-R2** 상태는 4개이고 전이는 2.4의 표만 허용한다. 허용되지 않은 전이는 409 `invalid-state`이고 계약은 바뀌지 않는다.
+- **LC-R2** 상태는 5개이고 전이는 2.4의 표만 허용한다. 허용되지 않은 전이는 409 `invalid-state`이고 계약은 바뀌지 않는다.
 - **LC-R3** 한 Deal에 발급 상태 계약은 최대 1건이다. 같은 Deal에 다른 발급 상태 계약이 있을 때의 발급은 409 `invalid-state` "이 Deal에는 이미 발급 상태인 라이선스 계약이 있습니다."이다(DB 부분 유니크 인덱스가 같은 상황을 거부). 종료·미발급 계약, 다른 Deal의 계약은 이 제한에 들지 않는다.
 - **LC-R4** 발급·갱신 화면은 시작일과 종료일을 직접 선택한다. 날짜 범위는 1900-01-01~2999-12-31이며 종료일은 시작일 이상이어야 한다. 유지 기간은 시작일부터 종료일 당일까지 포함한 일수다(같은 날이면 1일). 선택한 날짜를 그대로 저장하고 `term`은 null이다. 호환용 기존 `term_amount`(1~99)·`term_unit`(`month`/`year`) 요청만 기존 `시작일 + 기간 − 1일` 계산을 적용한다. 종료일과 기간을 동시에 지정하면 422다.
 - **LC-R5** 미발급 계약은 시작일·종료일이 없다. 발급 계약은 두 날짜가 모두 있다. 종료된 계약은 종료 직전 날짜를 보존한다. `ended_on`은 종료 상태에만 있다. 마이그레이션 `c9f2a6b8d401`은 기존 날짜·기간을 바꾸지 않고 기간 필드의 NULL 허용 관계만 확장한다.
@@ -99,16 +100,16 @@ Won 연동
 - **LC-R10** 발급·갱신은 Deal이 Won일 때만 된다. Won이 아니면 409 `invalid-state` "Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다."이고 계약은 바뀌지 않는다. 계약 칸 수정·종료·첨부·admin 삭제는 Deal 상태와 무관하게 된다.
 
 계약 조작
-- **LC-R11** 발급: 미발급 계약만 발급(신규)가 된다. 요청의 계약 칸·시작일·종료일을 저장한다. 응답 200. 검사 순서: 없는 계약 404 → Deal이 Won 아님 409(LC-R10) → 미발급 아님 409 "미발급 계약만 발급할 수 있습니다." → 같은 Deal에 다른 발급 계약 409(LC-R3).
-- **LC-R12** 갱신: 발급 상태 계약만 갱신된다(아니면 409 "발급 상태 계약만 갱신할 수 있습니다."). 한 트랜잭션에서 이전 계약은 종료(`ended_on` = 오늘)되고 같은 Deal에 새 계약(`issued_renewal`, `renewed_from_id` = 이전 id, 계약 칸·시작일·종료일 = 요청 값)이 생긴다. 응답 201, `Location: /api/v1/license-contracts/<새 id>`, 본문은 새 계약. 갱신 시작일은 제약이 없다(이전 종료일 다음 날은 화면 기본값일 뿐). 첨부는 이전 계약에 남는다. 검사 순서: 404 → Won 아님 409 → 발급 상태 아님 409.
-- **LC-R13** 종료: 종료가 아닌 계약(미발급·발급(신규)·발급(갱신))은 종료로 바뀌고 `ended_on`(오늘)이 기록되며 기간은 유지된다. 이미 종료면 409 "이미 종료된 계약입니다."이고 첫 종료일이 유지된다. 종료된 계약은 다시 발급·갱신할 수 없다(LC-R11·R12의 409). 종료일이 지나도 자동으로 종료되지 않는다.
-- **LC-R14** 계약 칸 수정(`PUT`)은 모든 상태에서 되며 세 칸을 통째로 바꾼다(부분 수정이 아님, 2026-11-09 확정): 요청에서 생략한 칸은 기본값(기술담당 '', 점검주기 `none`, Note '')으로 저장된다. 기간·Deal·등록자·갱신 원본은 바뀌지 않고 수정자·수정 시각은 요청자·요청 시각이 된다. 텍스트는 앞뒤 공백을 지우고 저장하며 비어도 된다. 한도(오류 형식 차이는 2026-11-09 정본 확정): 기술담당 100자(요청 원문, 즉 공백 제거 전 기준 초과 시 422 `request-validation`), Note 2000자(공백 제거 후 초과 시 422 `invalid-value` "Note은(는) 2000자를 넘을 수 없습니다"), NUL 문자는 422 `invalid-value`("기술담당에는 NUL 문자를 쓸 수 없습니다" / "Note에는 NUL 문자를 쓸 수 없습니다"). Deal 값 칸(`customer`·`vendor`·`product`·`partner`·`sales_owner` 등)이나 알 수 없는 필드는 422 `request-validation`이다.
+- **LC-R11** 발급: 미발급 계약만 발급(신규)가 된다. 요청의 계약 칸·시작일·종료일을 저장한다. 금액을 생략하고 저장된 계약 금액도 없으면 Deal 매출금액을 사용한다. 응답 200. 검사 순서: 없는 계약 404 → Deal이 Won 아님 409(LC-R10) → 미발급 아님 409 "미발급 계약만 발급할 수 있습니다." → 같은 Deal에 다른 발급 계약 409(LC-R3).
+- **LC-R12** 갱신: 발급 상태 계약만 갱신된다(아니면 409 "발급 상태 계약만 갱신할 수 있습니다."). 한 트랜잭션에서 이전 계약은 종료(`ended_on` = 오늘)되고 같은 Deal에 새 계약(`issued_renewal`, `renewed_from_id` = 이전 id, 계약 칸·금액·시작일·종료일 = 요청 값)이 생긴다. 응답 201, `Location: /api/v1/license-contracts/<새 id>`, 본문은 새 계약. 갱신 시작일은 제약이 없다(이전 종료일 다음 날은 화면 기본값일 뿐). 첨부는 이전 계약에 남는다. 검사 순서: 404 → Won 아님 409 → 발급 상태 아님 409.
+- **LC-R13** 종료: 종료가 아닌 계약(미발급·발급(신규)·갱신협의중·발급(갱신))은 종료로 바뀌고 `ended_on`(오늘)이 기록되며 기간은 유지된다. 이미 종료면 409 "이미 종료된 계약입니다."이고 첫 종료일이 유지된다. 종료된 계약은 다시 발급·갱신할 수 없다(LC-R11·R12의 409). 종료일이 지나도 자동으로 종료되지 않는다.
+- **LC-R14** 계약 칸 수정(`PUT`)은 모든 상태에서 되며 세 칸을 통째로 바꾼다(부분 수정이 아님, 2026-11-09 확정): 요청에서 생략한 칸은 기본값(기술담당 '', 점검주기 `none`, Note '')으로 저장된다. 금액이 생략되거나 null이면 저장된 금액을 유지한다. 기간·Deal·등록자·갱신 원본은 바뀌지 않고 수정자·수정 시각은 요청자·요청 시각이 된다. 텍스트는 앞뒤 공백을 지우고 저장하며 비어도 된다. 한도(오류 형식 차이는 2026-11-09 정본 확정): 기술담당 100자(요청 원문, 즉 공백 제거 전 기준 초과 시 422 `request-validation`), Note 2000자(공백 제거 후 초과 시 422 `invalid-value` "Note은(는) 2000자를 넘을 수 없습니다"), NUL 문자는 422 `invalid-value`("기술담당에는 NUL 문자를 쓸 수 없습니다" / "Note에는 NUL 문자를 쓸 수 없습니다"). Deal 값 칸(`customer`·`vendor`·`product`·`partner`·`sales_owner` 등)이나 알 수 없는 필드는 422 `request-validation`이다.
 - **LC-R15** 삭제는 admin만, 상태와 무관하게 된다(204). **admin이 아니면 계약이 있든 없든 403이 먼저다**(2026-11-09 결정): user는 403 "이 작업을 할 권한이 없습니다(읽기 전용 계정)", sales는 403 `forbidden` "계약 삭제는 관리자만 할 수 있습니다.". 없는 계약의 404는 admin에게만 나온다. 계약 첨부 행이 함께 지워지고 커밋 뒤 그 계약 폴더가 지워진다. 같은 Deal의 다른 계약·Deal 첨부는 그대로다. 갱신 원본을 지우면 그 후속 계약의 `renewed_from_id`는 null이 된다.
-- **LC-R16** 계약 변경(수정·발급·갱신·종료·삭제·첨부 업로드·첨부 삭제)은 Deal History를 남기지 않고 Deal 수정 시각도 바꾸지 않는다.
+- **LC-R16** 계약 변경(수정·발급·갱신협의중 변경·갱신·종료·삭제·첨부 업로드·첨부 삭제)은 Deal History를 남기지 않고 Deal 수정 시각도 바꾸지 않는다.
 
 목록
-- **LC-R17** 목록 조건은 AND다. `customer`(고객사명)·`product`(제품명)는 Deal 값의 대소문자 무시 부분 일치이며 `%`·`_`·`\`는 글자 그대로다. 앞뒤 공백을 지우고 비면 조건이 아니다. 최대 200자. `vendor_id`는 Deal Vendor id, `owner_user_id`는 Deal Owner id(퇴사자 포함) 일치, `status`는 4값 중 하나. 날짜 범위 `start_from`·`start_to`(시작일), `end_from`·`end_to`(종료일)는 양끝 포함, 한쪽만 줄 수 있고, 날짜 조건이 있으면 그 날짜가 없는 계약은 빠진다. 범위가 거꾸로면 422 `invalid-value` "라이선스 시작일 범위의 시작은 끝보다 늦을 수 없습니다." / "라이선스 종료일 범위의 시작은 끝보다 늦을 수 없습니다."(같은 날은 허용). 날짜는 1900-01-01~2999-12-31.
-- **LC-R18** 정렬 `sort`는 기본 정렬 `issuance_priority`와 12개 필드 키(`deal_name`·`customer`·`vendor`·`product`·`partner`·`license_start`·`license_end`·`status`·`sales_owner`·`tech_owner`·`inspection`·`note`)를 지원한다. `issuance_priority`는 미발급이거나 시작일이 없는 계약을 먼저 표시하고 각 그룹을 라이선스 종료일로 정렬한다. `order`는 `asc`·`desc`이며 기본은 `asc`다. `deal_code`를 보내면 422 `request-validation`이 반환된다. 텍스트는 소문자 C 정렬, 상태 순서는 not_issued < issued_new < issued_renewal < ended, 점검주기 순서는 monthly < quarterly < semiannual < yearly < none, 담당영업은 Owner 표시 이름(없으면 login_id). 정렬 값이 비어 있으면 각 그룹의 마지막에 두고 동률은 id 오름차순으로 정렬한다.
+- **LC-R17** 목록 조건은 AND다. `customer`(고객사명)·`product`(제품명)는 Deal 값의 대소문자 무시 부분 일치이며 `%`·`_`·`\`는 글자 그대로다. 앞뒤 공백을 지우고 비면 조건이 아니다. 최대 200자. `vendor_id`는 Deal Vendor id, `owner_user_id`는 Deal Owner id(퇴사자 포함) 일치, `status`는 쿼리에서 반복할 수 있고 선택한 상태 중 하나와 일치하는 계약을 찾는다. 생략하면 상태 조건 없이 조회한다. 날짜 범위 `start_from`·`start_to`(시작일), `end_from`·`end_to`(종료일)는 양끝 포함, 한쪽만 줄 수 있고, 날짜 조건이 있으면 그 날짜가 없는 계약은 빠진다. 범위가 거꾸로면 422 `invalid-value` "라이선스 시작일 범위의 시작은 끝보다 늦을 수 없습니다." / "라이선스 종료일 범위의 시작은 끝보다 늦을 수 없습니다."(같은 날은 허용). 날짜는 1900-01-01~2999-12-31.
+- **LC-R18** 정렬 `sort`는 기본 정렬 `issuance_priority`와 13개 필드 키(`deal_name`·`customer`·`vendor`·`product`·`partner`·`license_start`·`license_end`·`amount`·`status`·`sales_owner`·`tech_owner`·`inspection`·`note`)를 지원한다. `issuance_priority`는 미발급이거나 시작일이 없는 계약을 먼저 표시하고 각 그룹을 라이선스 종료일로 정렬한다. `order`는 `asc`·`desc`이며 기본은 `asc`다. `deal_code`를 보내면 422 `request-validation`이 반환된다. 텍스트는 소문자 C 정렬, 상태 순서는 not_issued < issued_new < renewal_negotiating < issued_renewal < ended, 점검주기 순서는 monthly < quarterly < semiannual < yearly < none, 담당영업은 Owner 표시 이름(없으면 login_id). 정렬 값이 비어 있으면 각 그룹의 마지막에 두고 동률은 id 오름차순으로 정렬한다.
 - **LC-R19** 페이지: `offset` 0 이상(기본 0), `limit` 1~200(기본 50). 응답은 `{items, total, offset, limit}`이며 `total`은 페이지와 무관한 조건 전체 건수다. 알 수 없는 쿼리 파라미터는 422 `request-validation`.
 - **LC-R20** Deal 쪽 표시값: Deal 목록 행·상세 응답의 `license_contract_count`(종료 포함 그 Deal의 계약 수)와 `has_issued_license_contract`(발급 상태 계약이 있을 때만 true), 계약 응답의 `deal_is_won`(Deal Forecast가 won일 때 true), `GET /deals/{code}/deletion-impact`의 `license_contract_count`. 계약 첨부는 Deal의 `attachment_count`에 세지 않는다.
 
@@ -126,35 +127,37 @@ Deal 삭제·권한·사용자
 - **LC-R29** 계약 등록·수정자, 계약 첨부 업로더는 users FK RESTRICT라 그 사용자는 물리 삭제 대신 퇴사 처리된다(사용자 관리 feature의 연결 탐지가 적용).
 
 화면(frontend)
-- **LC-R30** 계약 목록 화면: 열 10개(Deal명, 고객사명, Vendor, 제품명, 파트너사, 라이선스 시작일, 라이선스 종료일, 상태, 담당영업, 기술담당), Deal명 칸의 title은 Deal 코드, 빈 값은 `-`, 상태 표시 `미발급`·`발급(신규)`·`발급(갱신)`·`종료`. Deal명에 가장 넓은 폭(한글 약 20자 기준)을 배정하고 좁은 화면에서는 줄바꿈한다. 점검주기와 Note는 계약 수정 대화상자에서 확인한다. 50건씩 읽고 끝이 화면에 들어오면(또는 `더 보기`) 다음 50건을 잇는다. 같은 id는 한 번만 보인다. `전체 N건`은 서버 `total`, 다 읽으면 `모두 불러왔습니다 (전체 N건)`, 결과가 없으면 `조건에 맞는 계약이 없습니다.`. 화면을 열거나 검색 조건을 적용 또는 초기화하면 `issuance_priority` 오름차순으로 시작한다. 머리글을 누르면 해당 열의 오름차순으로 정렬하고 같은 머리글을 다시 누르면 방향을 바꾼다. 행 클릭 또는 행에 포커스 후 Enter·Space로 계약 수정 대화상자를 연다.
-- **LC-R31** 검색 바: 고객사명·제품명(텍스트, 200자, 앞뒤 공백 제거 뒤 비면 조건 아님), Vendor(Vendor 관리 목록, `전체`), 담당영업(사용자 선택, 퇴사자 포함), 상태(`전체` + 4개), 라이선스 시작일·종료일 기간 선택(Deals '최종 업데이트'와 같은 프리셋 + 직접 지정, 종료일에만 다가오는 기간 프리셋 2개). 텍스트 칸 Enter 또는 `검색`으로 적용, `초기화`로 모두 비움. 범위가 거꾸로면 검색하지 않고 그 칸에 서버와 같은 문구를 보인다.
+- **LC-R30** 계약 목록 화면: 열 11개(Deal명, 고객사명, Vendor, 제품명, 파트너사, 라이선스 시작일, 라이선스 종료일, 금액(단위:원), 상태, 담당영업, 기술담당), Deal명 칸의 title은 Deal 코드, 빈 값은 `-`, 상태 표시 `미발급`·`발급(신규)`·`갱신협의중`·`발급(갱신)`·`종료`. Deal명에 가장 넓은 폭(한글 약 20자 기준)을 배정하고 좁은 화면에서는 줄바꿈한다. 금액은 계약별 저장값이다. 점검주기와 Note는 계약 수정 대화상자에서 확인한다. 50건씩 읽고 끝이 화면에 들어오면(또는 `더 보기`) 다음 50건을 잇는다. 같은 id는 한 번만 보인다. `전체 N건`은 서버 `total`, 다 읽으면 `모두 불러왔습니다 (전체 N건)`, 결과가 없으면 `조건에 맞는 계약이 없습니다.`. 화면을 열거나 검색 조건을 적용 또는 초기화하면 `issuance_priority` 오름차순으로 시작한다. 머리글을 누르면 해당 열의 오름차순으로 정렬하고 같은 머리글을 다시 누르면 방향을 바꾼다. 행 클릭 또는 행에 포커스 후 Enter·Space로 계약 수정 대화상자를 연다.
+- **LC-R31** 검색 바: 고객사명·제품명(텍스트, 200자, 앞뒤 공백 제거 뒤 비면 조건 아님), Vendor(Vendor 관리 목록, `전체`), 담당영업(사용자 선택, 퇴사자 포함), 상태(미발급·발급(신규)·갱신협의중·발급(갱신)·종료를 복수 체크, `전체`는 상태 조건 해제), 라이선스 시작일·종료일 기간 선택(Deals '최종 업데이트'와 같은 프리셋 + 직접 지정, 종료일에만 다가오는 기간 프리셋 2개). 텍스트 칸은 Enter로 적용한다. 첫 진입과 `초기화`에는 종료를 제외한 네 상태를 선택하며, 상태 체크 변경은 즉시 적용한다. 범위가 거꾸로면 검색하지 않고 그 칸에 서버와 같은 문구를 보인다.
 - **LC-R32** 만료 임박 색: 발급 상태 계약만, 종료일 < 오늘+1개월이면 위험(`만료 1개월 미만`, 지난 날 포함), 종료일 < 오늘+2개월이면 주의(`만료 2개월 미만`). 오늘+N개월은 같은 날이 없으면 그 달 말일. 오늘은 서버 시계 기준. 상태 칸은 발급 상태면 `status-issued`, 종료면 `status-ended`.
-- **LC-R33** 계약 수정 대화상자(제목 `계약 수정 - <Deal명>`): Deal 정보에는 연결된 Deal의 고객사명·Vendor·제품명·파트너사·담당영업을 표시한다. 기술담당·점검주기·Note는 sales·admin만 편집한다. 라이선스 발급·갱신 버튼을 누르면 시작일·종료일 칸이 활성화되고 시작일로 포커스한다. 신규 기본값은 오늘부터 1년, 갱신 기본값은 기존 종료일 다음 날부터 기존 기간이다. 두 날짜를 직접 변경할 수 있고 종료일 포함 유지 일수를 표시한다. 미발급의 두 날짜는 빈 비활성 칸이며 기존 계약은 저장된 두 날짜를 그대로 표시한다. `저장`은 버튼을 누르지 않았으면 계약 칸 수정, 눌렀으면 두 날짜로 발급·갱신한다. 빈 날짜, 잘못된 날짜, 종료일이 시작일보다 빠른 경우에는 저장하지 않고 오류를 표시한다. Deal이 Won이 아니면(`dealIsWon` false) 발급·갱신 버튼은 비활성이고 힌트 `Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.`를 보인다. 종료 계약에는 발급·갱신·계약 종료 버튼이 없다. 성공하면 대화상자를 닫고 목록 위 알림(`계약을 수정했습니다.`·`라이선스를 발급했습니다.`·`라이선스를 갱신했습니다.`·`계약을 종료했습니다.`·`계약을 삭제했습니다.`), 서버 거절(409·422 등)은 대화상자 안 `role="alert"`로 보이고 닫히지 않는다. `취소`는 입력을 버린다. user에게는 `저장` 버튼이 없고 칸이 비활성이다.
-  - sales·admin은 Deal 정보의 `Deal 수정`으로 기존 Deal 수정 양식을 팝업 안에서 연다. 저장하면 Deal을 수정하고 계약 목록과 팝업의 Deal 요약을 갱신한다. 계약 양식의 초안은 보존한다. Deal 수정으로 열린 계약이 삭제되면 계약 팝업도 닫는다.
+- **LC-R33** 계약 수정 대화상자(제목 `계약 수정 - <Deal명>`): Deal 정보에는 연결된 Deal의 고객사명·Vendor·제품명·파트너사·담당영업을 표시한다. 금액·기술담당·점검주기·Note는 sales·admin만 편집한다. 라이선스 발급·갱신 버튼을 누르면 시작일·종료일 칸이 활성화되고 시작일로 포커스한다. 신규 기본값은 오늘부터 1년, 갱신 기본값은 기존 종료일 다음 날부터 기존 기간이다. 금액은 시작일·종료일 다음 줄에 표시된다. 최초 발급 시 Deal 매출금액을 채우고 갱신 시 빈 칸에서 시작한다. 발급·갱신 화면은 금액을 입력해야 저장할 수 있다. 두 날짜를 직접 변경할 수 있고 종료일 포함 유지 일수를 표시한다. 미발급의 두 날짜는 빈 비활성 칸이며 기존 계약은 저장된 두 날짜를 그대로 표시한다. `저장`은 버튼을 누르지 않았으면 계약 칸 수정, 눌렀으면 두 날짜로 발급·갱신한다. 빈 날짜, 잘못된 날짜, 종료일이 시작일보다 빠른 경우에는 저장하지 않고 오류를 표시한다. Deal이 Won이 아니면(`dealIsWon` false) 발급·갱신 버튼은 비활성이고 힌트 `Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.`를 보인다. 종료 계약에는 발급·갱신·계약 종료 버튼이 없다. 성공하면 대화상자를 닫고 목록 위 알림(`계약을 수정했습니다.`·`라이선스를 발급했습니다.`·`라이선스를 갱신했습니다.`·`계약을 종료했습니다.`·`계약을 삭제했습니다.`), 서버 거절(409·422 등)은 대화상자 안 `role="alert"`로 보이고 닫히지 않는다. `취소`는 입력을 버린다. user에게는 `저장` 버튼이 없고 칸이 비활성이다.
+  - sales·admin은 상단 Deal 정보에서 Vendor와 제품명 값을 클릭해 그 자리에서 편집한다. Vendor는 목록에서 고르는 즉시 저장하고, 제품명은 Enter 또는 포커스 이동으로 저장한다. Escape는 현재 인라인 입력을 취소한다. 인라인 저장은 해당 Deal 필드만 변경하고 계약 목록을 갱신한다. 계약 입력 초안은 유지된다.
 - **LC-R34** `계약 종료`(종료가 아닌 계약, sales·admin)는 확인 대화상자(제목 `계약 종료 확인`, `Deal <Deal명>의 계약을 종료합니다. 종료한 계약은 다시 발급·갱신할 수 없습니다.`, 버튼 `종료`) 뒤에 요청한다. `계약삭제`(admin에게만, 모든 상태)는 확인 대화상자(제목 `계약 삭제`, `Deal <Deal명>의 계약과 첨부 파일을 삭제합니다. 삭제한 계약은 복구할 수 없습니다.`, 버튼 `삭제`) 뒤에 요청한다. 확인 대화상자에서 취소하면 아무것도 바뀌지 않는다.
 - **LC-R35** 계약 첨부 영역(대화상자 안 `첨부 파일`): 목록(파일명·설명·크기·업로드한 사용자·업로드 시각), 파일명을 누르면 내려받기, 업로드 폼과 `관리` 열은 sales·admin에게만. 화면 규칙(파일 없음·차단 확장자·설명 100자)을 어기면 요청 없이 문구를 보인다. 409 `file-exists`면 `같은 이름의 파일` 확인(`덮어쓰기`/`취소`, 교체 권한이 없으면 `덮어쓰기` 비활성 + `본인이 올린 파일만 교체할 수 있습니다.`). 취소하거나 Esc를 누르면 추가 요청 없이 확인창을 닫는다. 성공 알림 `업로드되었습니다: <이름>`·`교체되었습니다: <이름>`·`삭제되었습니다: <이름>`. 삭제는 확인(`첨부 파일 삭제`, `"<이름>" 파일을 삭제합니다.`) 뒤, 권한이 없는 행의 `삭제`는 비활성(title `본인이 올린 파일만 삭제할 수 있습니다.`). 서버 오류(503 등)는 서버 문구를 `role="alert"`로 보인다. 비었으면 `첨부된 파일이 없습니다.`.
-- **LC-R36** Won 이탈 확인(Deal 수정 폼(Deal 화면과 계약관리 팝업), 목록 인라인 편집, 상세 요약 바, Action 등록): 동기화 확인(Forecast/Status 선택) 뒤, 요청 전에 판정한다. Won 이탈이 아니면 묻지 않는다. Won 이탈이고 `hasIssuedLicenseContract`면 '확인' 버튼 하나뿐인 안내 대화상자(제목 `라이선스 계약 처리`, 본문 LC-R8 문구)를 띄우고 요청하지 않으며 값은 원래대로다. 발급 계약이 없고 `licenseContractCount` ≥ 1이면 `라이선스 계약 처리` 대화상자(`이 Deal의 라이선스 계약 N건도 삭제할까요?`, 버튼 `취소`·`유지`·`삭제`)를 띄운다: 삭제 → `deleteLicenseContracts: true`, 유지 → false로 요청, 취소 → 요청하지 않음. 계약이 0건이면 묻지 않고 요청한다. 화면 값이 오래되어 서버가 409를 주면 각 화면의 기존 오류 자리에 서버 문구를 보이고 편집 상태를 유지하며 Deal을 다시 읽어, 같은 변경을 다시 시도하면 안내 대화상자가 뜬다.
+- **LC-R36** Won 이탈 확인(Deal 수정 폼, 목록 인라인 편집, 상세 요약 바, Action 등록): 동기화 확인(Forecast/Status 선택) 뒤, 요청 전에 판정한다. Won 이탈이 아니면 묻지 않는다. Won 이탈이고 `hasIssuedLicenseContract`면 '확인' 버튼 하나뿐인 안내 대화상자(제목 `라이선스 계약 처리`, 본문 LC-R8 문구)를 띄우고 요청하지 않으며 값은 원래대로다. 발급 계약이 없고 `licenseContractCount` ≥ 1이면 `라이선스 계약 처리` 대화상자(`이 Deal의 라이선스 계약 N건도 삭제할까요?`, 버튼 `취소`·`유지`·`삭제`)를 띄운다: 삭제 → `deleteLicenseContracts: true`, 유지 → false로 요청, 취소 → 요청하지 않음. 계약이 0건이면 묻지 않고 요청한다. 화면 값이 오래되어 서버가 409를 주면 각 화면의 기존 오류 자리에 서버 문구를 보이고 편집 상태를 유지하며 Deal을 다시 읽어, 같은 변경을 다시 시도하면 안내 대화상자가 뜬다.
 - **LC-R37** Deal 삭제 확인 대화상자는 `라이선스 계약 N건`(0 포함)을 함께 지운다고 보여 준다.
 
 ### 2.4 상태와 전이
 
-| 현재 \ 행동 | 발급(`/issue`) | 갱신(`/renewal`) | 종료(`/end`) | 계약 칸 수정 | admin 삭제 |
-| --- | --- | --- | --- | --- | --- |
-| `not_issued` 미발급 | → `issued_new` (Won Deal, 다른 발급 없음) | 409 ISSUED_ONLY | → `ended` | 가능 | 가능 |
-| `issued_new` 발급(신규) | 409 NOT_ISSUED_ONLY | 이 행 → `ended` + 새 행 `issued_renewal` (Won Deal) | → `ended` | 가능 | 가능 |
-| `issued_renewal` 발급(갱신) | 409 NOT_ISSUED_ONLY | 이 행 → `ended` + 새 행 `issued_renewal` (Won Deal) | → `ended` | 가능 | 가능 |
-| `ended` 종료 | 409 NOT_ISSUED_ONLY | 409 ISSUED_ONLY | 409 ALREADY_ENDED | 가능 | 가능 |
+| 현재 \ 행동 | 발급(`/issue`) | 갱신협의중으로 변경(`/renewal-negotiation`) | 갱신(`/renewal`) | 종료(`/end`) | 계약 칸 수정 | admin 삭제 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `not_issued` 미발급 | → `issued_new` (Won Deal, 다른 발급 없음) | 409 | 409 ISSUED_ONLY | → `ended` | 가능 | 가능 |
+| `issued_new` 발급(신규) | 409 NOT_ISSUED_ONLY | → `renewal_negotiating` | 이 행 → `ended` + 새 행 `issued_renewal` (Won Deal) | → `ended` | 가능 | 가능 |
+| `renewal_negotiating` 갱신협의중 | 409 NOT_ISSUED_ONLY | 현재 상태 유지 | 이 행 → `ended` + 새 행 `issued_renewal` (Won Deal) | → `ended` | 가능 | 가능 |
+| `issued_renewal` 발급(갱신) | 409 NOT_ISSUED_ONLY | → `renewal_negotiating` | 이 행 → `ended` + 새 행 `issued_renewal` (Won Deal) | → `ended` | 가능 | 가능 |
+| `ended` 종료 | 409 NOT_ISSUED_ONLY | 409 | 409 ISSUED_ONLY | 409 ALREADY_ENDED | 가능 | 가능 |
 
 - 생성은 Won 진입 자동 생성(`not_issued`)과 갱신(`issued_renewal`)뿐이다.
 - Won이 아닌 Deal에서는 발급·갱신이 409 DEAL_NOT_WON(전이 판정보다 먼저).
 - 발급 상태 계약이 있는 Deal은 Won을 벗어날 수 없다(LC-R8).
+- 계약 수정 팝업에서 `갱신협의중으로 변경`을 누르면 같은 계약의 상태가 즉시 바뀐다. 라이선스 시작일·종료일, 기간, 금액, 첨부와 계약 편집 초안은 그대로 유지된다.
 
 ### 2.5 권한
 
 | 행동 | 미인증 | user | sales | admin |
 | --- | --- | --- | --- | --- |
 | 계약 목록·상세·첨부 목록·다운로드 | 401 | 가능 | 가능 | 가능 |
-| 계약 칸 수정·발급·갱신·종료 | 401 | 403 | 가능 | 가능 |
+| 계약 칸 수정·발급·갱신협의중 변경·갱신·종료 | 401 | 403 | 가능 | 가능 |
 | 계약 삭제 | 401 | 403(읽기 전용 문구, 존재 무관) | 403(관리자만 문구, 존재 무관) | 가능(없으면 404) |
 | 첨부 업로드 | 401 | 403 | 가능(교체는 LC-R23) | 가능 |
 | 첨부 삭제 | 401 | 403 | 본인·퇴사 sales 파일 | 모든 파일 |
@@ -164,10 +167,11 @@ Deal 삭제·권한·사용자
 
 | 메서드·경로 | 요청 | 성공 | 오류 |
 | --- | --- | --- | --- |
-| GET `/license-contracts` | query: `customer`, `product`, `vendor_id`, `owner_user_id`, `status`, `start_from`, `start_to`, `end_from`, `end_to`, `sort`(12값), `order`, `offset`, `limit` | 200 `CountedPage[LicenseContractResponse]` | 422 |
+| GET `/license-contracts` | query: `customer`, `product`, `vendor_id`, `owner_user_id`, `status`, `start_from`, `start_to`, `end_from`, `end_to`, `sort`(13개 필드 키와 기본 `issuance_priority`), `order`, `offset`, `limit` | 200 `CountedPage[LicenseContractResponse]` | 422 |
 | GET `/license-contracts/{contract_id}` | — | 200 `LicenseContractResponse` | 404, 422(id 형식) |
 | PUT `/license-contracts/{contract_id}` | `LicenseContractFieldsRequest` | 200 | 403, 404, 422 |
 | POST `/license-contracts/{contract_id}/issue` | `LicenseIssueRequest` | 200(`issued_new`) | 403, 404, 409, 422 |
+| POST `/license-contracts/{contract_id}/renewal-negotiation` | — | 200(`renewal_negotiating`) | 403, 404, 409 |
 | POST `/license-contracts/{contract_id}/renewal` | `LicenseIssueRequest` | 201 + `Location`, 새 계약 | 403, 404, 409, 422 |
 | POST `/license-contracts/{contract_id}/end` | — | 200(`ended`) | 403, 404, 409 |
 | DELETE `/license-contracts/{contract_id}` | — | 204 | 403(admin이 아니면 먼저), 404(admin만) |
@@ -178,9 +182,9 @@ Deal 삭제·권한·사용자
 
 - id 경로 파라미터는 1~2^53−1 정수(벗어나면 422 `request-validation`). 계약 생성(POST `/license-contracts`)은 없다.
 - `LicenseContractSort` enum은 12값(`deal_name`, `customer`, `vendor`, `product`, `partner`, `license_start`, `license_end`, `status`, `sales_owner`, `tech_owner`, `inspection`, `note`). `deal_code`는 2026-11-09 제거(**공개 API 호환 깨짐, 사용자 승인**, 클라이언트는 이 저장소 프런트뿐이며 프런트는 이미 이 값을 보내지 않음). 응답 필드 `deal_code`는 그대로 있다.
-- `LicenseContractFieldsRequest`(알 수 없는 필드 금지): `tech_owner`(str, 최대 100, 기본 ""), `inspection_cycle`(enum 5값, 기본 `none`), `note`(str, 기본 "", 도메인 2000자).
+- `LicenseContractFieldsRequest`(알 수 없는 필드 금지): `tech_owner`(str, 최대 100, 기본 ""), `inspection_cycle`(enum 5값, 기본 `none`), `note`(str, 기본 "", 도메인 2000자), `amount`(1~9,007,199,254,740,991원 정수, 생략 가능).
 - `LicenseIssueRequest` = 계약 칸 + `start_date`·`end_date`(date). 종료일 대신 기존 `term_amount`·`term_unit` 쌍을 보내는 호환 요청도 허용한다. 둘 다 없거나 둘 다 지정하면 422다. 날짜 직접 지정 방식의 응답 `term`은 null이다.
-- `LicenseContractResponse`: `id`, `deal_code`, `deal_name`, `customer`, `vendor`(`{id,name}`|null), `product`, `partner`(str|null), `sales_owner`(UserRef), `status`, `license_start`·`license_end`(date|null), `term`(`{amount, unit}`|null), `tech_owner`, `inspection_cycle`, `note`, `renewed_from_id`(int|null), `ended_on`(date|null), `attachment_count`, `deal_is_won`, `created_by`·`updated_by`(UserRef), `created_at`·`updated_at`.
+- `LicenseContractResponse`: `id`, `deal_code`, `deal_name`, `customer`, `vendor`(`{id,name}`|null), `product`, `partner`(str|null), `sales_owner`(UserRef), `status`, `license_start`·`license_end`(date|null), `amount`(계약 금액, int|null), `deal_revenue_amount`(Deal 매출금액, int|null), `term`(`{amount, unit}`|null), `tech_owner`, `inspection_cycle`, `note`, `renewed_from_id`(int|null), `ended_on`(date|null), `attachment_count`, `deal_is_won`, `created_by`·`updated_by`(UserRef), `created_at`·`updated_at`.
 - `ContractAttachmentResponse`: `id`, `contract_id`, `deal_code`, `file_name`, `description`, `size`, `mime`, `uploaded_by`(UserRef), `uploaded_at`. 업로드 응답 `{outcome: "uploaded"|"replaced"|"skipped", attachment: ...|null}`.
 - Deal API 쪽(하위 호환 추가): `PATCH /deals/{code}`·`POST /deals/{code}/changes`·`POST /deals/{code}/actions` 요청에 `delete_license_contracts`(StrictBool, 기본 false), 이 세 경로는 LC-R8의 409를 낼 수 있다. Deal 목록 행·상세 응답에 `license_contract_count`(int)·`has_issued_license_contract`(bool), `GET /deals/{code}/deletion-impact`에 `license_contract_count`.
 - 오류 본문은 Problem JSON(`type` = `https://neoine-sales.example/problems/<kind>`, `title`, `status`, `detail`, `instance`). 예외 매핑: NotFoundError 404 `not-found`, AccessDeniedError 403 `forbidden`, AttachmentNameTakenError 409 `file-exists`, InvalidValueError 422 `invalid-value`, InvalidStateError 409 `invalid-state`, StorageUnavailableError 503 `storage-unavailable`, 요청 형식 422 `request-validation`("요청 형식이 올바르지 않습니다", `errors` 목록).
@@ -234,7 +238,7 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 
 ### LC-UC3 계약 목록 조회
 - 행위자: 모든 로그인 역할
-- 기본 흐름: `/contracts`를 연다 → 발급 우선순위로 50건을 읽는다 → 스크롤로 이어 읽기 → 조건 검색·머리글 정렬(LC-R17~R19, R30~R32)
+- 기본 흐름: `/contracts`를 연다 → 종료를 제외하고 발급 우선순위로 50건을 읽는다 → 스크롤로 이어 읽기 → 조건 검색·머리글 정렬(LC-R17~R19, R30~R32)
 - 예외: 범위 역전·잘못된 파라미터(없는 정렬 키 포함) 422(화면은 범위 역전을 요청 전에 막음)
 - 결과: 조건에 맞는 계약과 전체 건수
 
@@ -321,13 +325,13 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 | LC-015 | 화면: 화면 값이 오래돼 서버가 409를 주면 문구를 보이고 다음 시도는 안내로 막는다 | LC-R36, LC-R8, LC-UC2 | frontend | `features/deals/licenseContractsOnWonExit.test.tsx > 상세 요약 바: 유지를 눌러도 서버 문구가 오류로 보이고 Forecast는 Won 그대로다`<br>`features/deals/licenseContractsOnWonExit.test.tsx > 목록 인라인 편집: 유지를 눌러도 서버 문구가 행의 alert에 보이고 편집 칸이 남으며 Forecast는 Won 그대로다`<br>`features/deals/licenseContractsOnWonExit.test.tsx > Deal 폼 수정: 409 뒤 같은 변경을 다시 저장하면 확인 버튼뿐인 안내 대화상자가 뜨고 요청이 없다`<br>외 3건 |
 | LC-016 | 기본 정렬로 첫 50건과 전체 건수가 온다 | LC-R18, LC-R19, LC-UC3 | backend | `application/test_license_contract_query.py::test_list_returns_the_page_with_the_total`<br>`application/test_license_contract_query.py::test_list_second_page_returns_the_rest`<br>`application/test_license_contract_scenarios.py::test_default_list_is_issuance_priority_with_fifty_per_page`<br>`repositories/test_license_contract_sort_contract.py::test_default_search_prioritizes_contracts_without_license_start` |
 | LC-017 | 고객사명·제품명은 Deal 값의 대소문자 무시 부분 일치로 거른다 | LC-R17, LC-UC3 | backend | `application/test_license_contract_query.py::test_query_text_filters_are_trimmed_and_blank_means_none`<br>`repositories/test_license_contract_search_contract.py::test_search_customer_is_a_case_insensitive_partial_match_on_the_deal_customer`<br>`repositories/test_license_contract_search_contract.py::test_search_product_is_a_case_insensitive_partial_match_on_the_deal_product`<br>외 1건 |
-| LC-018 | Vendor·담당영업·상태 조건은 일치로 거르고 모든 조건은 AND다 | LC-R17, LC-UC3 | backend | `application/test_license_contract_query.py::test_list_filters_by_status_and_counts_the_filtered_total`<br>`repositories/test_license_contract_search_contract.py::test_search_vendor_matches_the_deal_vendor_id`<br>`repositories/test_license_contract_search_contract.py::test_search_owner_matches_the_deal_owner_including_resigned_users`<br>외 2건 |
+| LC-018 | 선택된 상태끼리는 OR로, 상태와 Vendor·담당영업 등 다른 조건은 AND로 거른다 | LC-R17, LC-UC3 | backend | `application/test_license_contract_query.py::test_list_filters_by_status_and_counts_the_filtered_total`<br>`repositories/test_license_contract_search_contract.py::test_search_vendor_matches_the_deal_vendor_id`<br>`repositories/test_license_contract_search_contract.py::test_search_owner_matches_the_deal_owner_including_resigned_users`<br>외 2건 |
 | LC-019 | 날짜 범위는 양끝을 포함하고 날짜 없는 계약은 뺀다 | LC-R17, LC-UC3 | backend | `application/test_license_contract_query.py::test_query_same_day_range_and_one_sided_ranges_are_accepted`<br>`web/test_license_contract_openapi.py::test_list_query_parameters`<br>`repositories/test_license_contract_search_contract.py::test_search_start_range_is_inclusive_and_excludes_contracts_without_dates`<br>외 1건 |
 | LC-020 | 날짜 범위가 거꾸로면 422로 거절한다 | LC-R17, LC-UC3 | backend | `application/test_license_contract_query.py::test_query_reversed_start_range_rejected`<br>`application/test_license_contract_query.py::test_query_reversed_end_range_rejected`<br>`web/test_license_contract_routes.py::test_list_with_a_reversed_range_is_422_invalid_value` |
-| LC-021 | 12개 필드 키는 방향대로 정렬하고 값 없는 칸은 맨 뒤, 동률은 id 순이다 | LC-R18, LC-UC3 | backend | `application/test_license_contract_query.py::test_query_sort_keys_include_issuance_priority_and_exclude_deal_code`<br>`web/test_license_contract_openapi.py::test_the_sort_status_and_order_parameters_list_their_values`<br>`repositories/test_license_contract_sort_contract.py::test_search_sort_each_column_asc_empty_last_tie_by_id`<br>외 2건 |
-| LC-022 | 화면: 계약관리를 열면 첫 50건과 전체 건수, 10개 머리글이 보인다 | LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > shows the first fifty contracts with the server total and the 10 headers in order`<br>`features/contracts/ContractsPage.test.tsx > shows the values of the first server row in its cells and the four status labels`<br>`features/contracts/ContractsPage.test.tsx > has no mock-data notice any more`<br>외 1건 |
+| LC-021 | 13개 필드 키는 방향대로 정렬하고 값 없는 칸은 맨 뒤, 동률은 id 순이다 | LC-R18, LC-UC3 | backend | `application/test_license_contract_query.py::test_query_sort_keys_include_issuance_priority_and_exclude_deal_code`<br>`web/test_license_contract_openapi.py::test_the_sort_status_and_order_parameters_list_their_values`<br>`repositories/test_license_contract_sort_contract.py::test_search_sort_each_column_asc_empty_last_tie_by_id`<br>외 2건 |
+| LC-022 | 화면: 계약관리를 열면 첫 50건과 전체 건수, 11개 머리글이 보인다 | LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > shows the first page of non-ended contracts with the filtered total and eleven columns`<br>`features/contracts/ContractsPage.test.tsx > shows the values of the first server row in its cells and the four status labels`<br>`features/contracts/ContractsPage.test.tsx > has no mock-data notice any more`<br>외 1건 |
 | LC-023 | 화면: 목록 끝에 닿으면 다음 50건을 잇고 다 읽으면 끝을 알린다 | LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.scroll.test.tsx > reads fifty at a time with the total from the server and appends the next page when the end scrolls into view`<br>`features/contracts/ContractsPage.scroll.test.tsx > observes a sentinel with a 200px root margin and says everything is loaded after the last page`<br>`features/contracts/ContractsPage.scroll.test.tsx > shows each contract once even if the list shifts between pages`<br>외 2건 |
-| LC-024 | 화면: 검색 조건이 서버 조건으로 가고 초기화하면 전체로 돌아온다 | LC-R31, LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > sends the customer text to the server and restores the list on reset`<br>`features/contracts/ContractsPage.test.tsx > searches on Enter`<br>`features/contracts/ContractsPage.test.tsx > filters by part of the product name ignoring case, using the server`<br>외 6건 |
+| LC-024 | 화면: 검색 조건이 서버 조건으로 가고 초기화하면 종료 제외 기본 목록으로 돌아온다 | LC-R31, LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > sends the customer text to the server and restores the list on reset`<br>`features/contracts/ContractsPage.test.tsx > searches on Enter`<br>`features/contracts/ContractsPage.test.tsx > filters by part of the product name ignoring case, using the server`<br>외 6건 |
 | LC-025 | 화면: 날짜 범위가 거꾸로면 검색하지 않고 문구를 보인다 | LC-R31, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > does not search and shows the error when the start is later than the end` |
 | LC-026 | 화면: 검색 시 기본 정렬을 적용하고 머리글을 누르면 해당 열로 정렬한다 | LC-R30, LC-UC3 | frontend | `features/contracts/ContractsPage.test.tsx > uses issuance priority for each search and lets the end-date header override it` |
 | LC-027 | 화면: 발급 계약의 날짜 칸은 남은 기간에 따라 색이 붙는다 | LC-R32, LC-UC3 | frontend | `features/contracts/ContractsPage.edit.test.tsx > colors the start and end date cells by the remaining period of issued contracts only`<br>`features/contracts/ContractsPage.edit.test.tsx > marks the status cell with status-issued or status-ended and nothing for not-issued`<br>`features/contracts/ContractsPage.edit.test.tsx > removes the expiry color after renewing a near-expiry contract from the dialog`<br>외 6건 |
@@ -492,12 +496,12 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 - When `start_from=2026-02-01&start_to=2026-01-31` / `end_from=2026-02-01&end_to=2026-01-31`로 읽는다
 - Then 422 `invalid-value`, 문구 "라이선스 시작일 범위의 시작은 끝보다 늦을 수 없습니다." / "라이선스 종료일 범위의 시작은 끝보다 늦을 수 없습니다."이다
 
-### LC-021 12개 정렬 키는 방향대로 정렬하고 값 없는 칸은 맨 뒤, 동률은 id 순이다
+### LC-021 13개 정렬 키는 방향대로 정렬하고 값 없는 칸은 맨 뒤, 동률은 id 순이다
 - Given 각 정렬 키에 대해 값이 다른 계약, 값이 없는 계약(날짜 null, Vendor·파트너 없음, 빈 Deal명·제품명·기술담당·Note), 같은 값의 계약 둘
-- When `sort`=12개 키(`deal_name`~`note`, LC-R18) 각각, `order`=`asc`·`desc`로 읽는다
+- When `sort`=13개 키(`deal_name`~`note`, LC-R18) 각각, `order`=`asc`·`desc`로 읽는다
 - Then 값이 있는 계약은 방향대로(상태·점검주기는 LC-R18의 순서, 텍스트는 대소문자 무시) 정렬되고 값 없는 계약은 두 방향 모두 맨 뒤, 같은 값은 id 오름차순이다
 
-### LC-022 화면: 계약관리를 열면 첫 50건과 전체 건수, 10개 머리글이 보인다
+### LC-022 화면: 계약관리를 열면 첫 50건과 전체 건수, 11개 머리글이 보인다
 - Given 서버에 계약이 50건보다 많다(모든 역할 각각)
 - When `/contracts`를 연다
 - Then `계약 목록` 표에 50행과 `전체 N건`(서버 `total`), 머리글 10개가 LC-R30의 순서로 보이고, 첫 행 칸에 서버 값(빈 값은 `-`, 상태는 표시 이름)이 보인다. 시안 안내 문구는 없다
@@ -507,10 +511,10 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 - When 목록 끝(감시 요소)이 화면에 들어오거나 `더 보기`를 누른다(필요한 만큼)
 - Then 다음 50건씩 이어 붙고, 쪽 사이에 같은 id가 겹쳐도 한 번만 보인다. 마지막 쪽 뒤에는 `더 보기`가 없고 `모두 불러왔습니다 (전체 120건)`이 보인다
 
-### LC-024 화면: 검색 조건이 서버 조건으로 가고 초기화하면 전체로 돌아온다
+### LC-024 화면: 검색 조건이 서버 조건으로 가고 초기화하면 종료 제외 기본 목록으로 돌아온다
 - Given 계약 목록 화면
-- When 고객사명 칸에 " acme "를 넣고 Enter를 누른다 / 제품명·Vendor·담당영업(퇴사자)·상태·직접 지정 날짜 범위를 고르고 `검색`을 누른다 / `초기화`를 누른다
-- Then 게이트웨이 조건에 `customer: 'acme'`(공백 제거), `product`, `vendorId`, `ownerId`, `status`, `startFrom`·`startTo`·`endFrom`·`endTo`가 담겨 가고 표는 서버 결과다. 결과가 없으면 `조건에 맞는 계약이 없습니다.`와 `전체 0건`이 보인다. 초기화하면 모든 칸이 비고 조건 없는 목록이 다시 보인다
+- When 고객사명·제품명 칸은 Enter로 적용하고, Vendor·담당영업·상태·날짜 조건은 선택하여 적용한다. 이후 `초기화`를 누른다
+- Then 게이트웨이 조건에 `customer`, `product`, `vendorId`, `ownerId`, `statuses`, `startFrom`·`startTo`·`endFrom`·`endTo`가 담겨 가고 표는 서버 결과다. 결과가 없으면 `조건에 맞는 계약이 없습니다.`와 `전체 0건`이 보인다. 초기화하면 종료를 제외한 세 상태가 선택되고 나머지 조건은 비워진다
 
 ### LC-025 화면: 날짜 범위가 거꾸로면 검색하지 않고 문구를 보인다
 - Given 라이선스 종료일을 직접 지정으로 시작 2026-02-01, 끝 2026-01-31로 넣었다
@@ -570,7 +574,7 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 ### LC-036 화면: 계약 수정 대화상자에서 계약 칸을 저장하면 표에 반영된다
 - Given sales로 연 계약 목록
 - When 행을 클릭한다(또는 행에 포커스하고 Enter), 기술담당·점검주기·Note를 고치고 `저장`을 누른다
-- Then 제목 `계약 수정 - <Deal명>` 대화상자의 Deal 정보 5칸은 입력 칸이 아닌 글자로 보였고, 요청은 계약 칸 수정(세 칸만, Deal 칸 없음)이며, 대화상자가 닫히고 `계약을 수정했습니다.` 알림과 표의 새 값이 보인다
+- Then 제목 `계약 수정 - <Deal명>` 대화상자의 Deal 정보가 보이고, 하단 저장 버튼은 계약 입력값을 저장하며, 대화상자가 닫히고 `계약을 수정했습니다.` 알림과 표의 새 값이 보인다
 
 ### LC-037 화면: 서버가 거절하면 대화상자 안에 문구를 보이고 닫지 않는다
 - Given 서버가 계약 칸 수정에 422, 발급에 409(다른 발급 계약), 종료에 409를 주도록 준비한 계약(각각)

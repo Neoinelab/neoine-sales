@@ -2,11 +2,12 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
+import { AMOUNT_LABEL } from '../../shared/model/money'
 import type { LicenseContract } from '../../shared/model/types'
-import { allContracts, isIssued } from '../../test/licenseContracts'
+import { allContracts, isIssued, showAllContractStatuses } from '../../test/licenseContracts'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
-import { INSPECTION_LABELS } from './contractLabels'
+import { INSPECTION_LABELS, STATUS_LABELS } from './contractLabels'
 
 /** 계약관리 수정·첨부·만료 색(B1~B8, 실제 API). Deal에서 오는 5칸은 읽기 전용이다. 시계는 2027-03-15 고정. */
 const PAGE = '/contracts'
@@ -15,7 +16,7 @@ const LOAD = { timeout: 8000 }
 let contracts: LicenseContract[] = []
 beforeEach(async () => {
   pinClock()
-  contracts = await allContracts()
+  contracts = await allContracts({ sort: 'issuancePriority', order: 'asc' })
 })
 afterEach(() => {
   unpinClock()
@@ -25,13 +26,16 @@ afterEach(() => {
 const table = () => screen.getByRole('table', { name: '계약 목록' })
 const rows = () => within(table()).getAllByRole('row').slice(1)
 /** 같은 Deal에 갱신 이력이 있으면 코드가 겹치므로 상태까지 같이 본다. */
-const rowOf = (c: LicenseContract) => rows().find((r) => within(r).getAllByRole('cell')[0]?.textContent === c.dealName)!
+const rowOf = (c: LicenseContract) => rows().find((r) => {
+  const cells = within(r).getAllByRole('cell')
+  return cells[0]?.getAttribute('title') === c.dealCode && cells[8]?.textContent === STATUS_LABELS[c.status]
+})!
 const cellsOf = (c: LicenseContract) => within(rowOf(c)).getAllByRole('cell')
 const dialog = (name: string) => screen.findByRole('dialog', { name })
 
 /** 한 쪽(50건)에 보이고 Deal 코드가 유일한 계약 하나를 고른다. */
 function pick(match: (c: LicenseContract) => boolean = () => true): LicenseContract {
-  const shown = contracts.slice(0, 50)
+  const shown = contracts.filter((c) => c.status !== 'ended').slice(0, 50)
   const found = shown.find((c) => match(c) && shown.filter((x) => x.dealName === c.dealName).length === 1)
   if (!found) throw new Error('조건에 맞는 계약이 첫 쪽에 없다')
   return found
@@ -59,15 +63,13 @@ function file(name: string, size = 10, type = 'application/pdf'): File {
 }
 
 describe('행 클릭 -> 계약 수정 (B1, AC11)', () => {
-  // 행을 클릭하면 계약 수정 대화상자가 열리고 Deal 정보는 읽기 전용, 계약 칸은 편집 가능하다.
   // 테스트 코드: LC-036
-  it('opens 계약 수정 with the Deal values read-only and the contract fields editable', async () => {
+  it('opens 계약 수정 with the Deal summary and editable contract fields', async () => {
     // given: sales로 연 계약 목록
     const c = pick((x) => x.vendor !== null && x.partner !== null)
     const { dlg } = await openEdit(c)
 
-    const dealValues = within(dlg).getByRole('group', { name: 'Deal 정보' })
-    expect(within(dealValues).getByRole('button', { name: 'Deal 수정' })).toBeVisible()
+    const dealValues = within(dlg).getByRole('region', { name: 'Deal 정보' })
     // when: 행을 클릭한다
     for (const [label, value] of [
       ['고객사명', c.customer],
@@ -83,7 +85,6 @@ describe('행 클릭 -> 계약 수정 (B1, AC11)', () => {
       expect(within(dlg).queryByRole('textbox', { name: label })).not.toBeInTheDocument()
       expect(within(dlg).queryByRole('combobox', { name: label })).not.toBeInTheDocument()
     }
-    // then: 제목 계약 수정 - Deal명, Deal 정보 5칸은 글자, 세 계약 칸은 입력 칸이다
     expect(within(dlg).getByLabelText('기술담당')).toHaveValue(c.techOwner)
     expect(within(dlg).getByLabelText('Note')).toHaveValue(c.note)
     expect(within(dlg).getByRole('combobox', { name: '점검주기' })).toHaveDisplayValue(INSPECTION_LABELS[c.inspection])
@@ -116,7 +117,7 @@ describe('행 클릭 -> 계약 수정 (B1, AC11)', () => {
     const { user } = await open()
 
     // when: 상태 칸을 클릭한다
-    await user.click(cellsOf(c)[7]!)
+    await user.click(cellsOf(c)[8]!)
 
     // then: 수정 대화상자가 열린다
     expect(await dialog(`계약 수정 - ${c.dealName}`)).toBeVisible()
@@ -137,20 +138,23 @@ describe('계약 수정 저장 (B2, AC11)', () => {
     await user.type(within(dlg).getByLabelText('기술담당'), '새기술담당')
     await user.clear(within(dlg).getByLabelText('Note'))
     await user.type(within(dlg).getByLabelText('Note'), '수정된 메모')
+    await user.type(within(dlg).getByLabelText(AMOUNT_LABEL), '1250000')
     await user.selectOptions(within(dlg).getByRole('combobox', { name: '점검주기' }), INSPECTION_LABELS.monthly)
     // when: 기술담당·점검주기·Note를 고치고 저장한다
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 
     // then: 대화상자가 닫히고 계약을 수정했습니다 알림과 표의 새 값이 보인다
     expect(await screen.findByText('계약을 수정했습니다.')).toBeVisible()
-    expect(update).toHaveBeenCalledWith(c.id, { techOwner: '새기술담당', inspection: 'monthly', note: '수정된 메모' })
+    expect(update).toHaveBeenCalledWith(c.id, { techOwner: '새기술담당', inspection: 'monthly', note: '수정된 메모', amount: 1_250_000 })
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /^계약 수정/ })).not.toBeInTheDocument())
-    await waitFor(() => expect(cellsOf(c)[9]).toHaveTextContent('새기술담당'))
+    await waitFor(() => expect(cellsOf(c)[10]).toHaveTextContent('새기술담당'))
+    expect(cellsOf(c)[7]).toHaveTextContent('1,250,000')
     expect(cellsOf(c)[1]).toHaveTextContent(c.customer)
 
     // when: 같은 계약의 수정 대화상자를 다시 연다
     await user.click(rowOf(c))
     const saved = within(await dialog(`계약 수정 - ${c.dealName}`))
+    expect(saved.getByLabelText(AMOUNT_LABEL)).toHaveValue('1,250,000')
 
     // then: 저장한 점검주기와 Note가 대화상자에 표시된다
     expect(saved.getByRole('combobox', { name: '점검주기' })).toHaveDisplayValue(INSPECTION_LABELS.monthly)
@@ -204,7 +208,7 @@ describe('계약 수정 저장 (B2, AC11)', () => {
     // when: 취소를 누른다
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     // then: 다시 열면 원래 값이다
-    expect(cellsOf(c)[9]).not.toHaveTextContent('버려질이름')
+    expect(cellsOf(c)[10]).not.toHaveTextContent('버려질이름')
     expect(screen.queryByText('계약을 수정했습니다.')).not.toBeInTheDocument()
   })
 
@@ -219,6 +223,8 @@ describe('계약 수정 저장 (B2, AC11)', () => {
     // then: 저장 버튼이 없다
     expect(within(dlg).queryByRole('button', { name: '저장' })).not.toBeInTheDocument()
     expect(within(dlg).queryByRole('button', { name: 'Deal 수정' })).not.toBeInTheDocument()
+    expect(within(dlg).queryByRole('button', { name: 'Vendor 수정' })).not.toBeInTheDocument()
+    expect(within(dlg).queryByRole('button', { name: '제품명 수정' })).not.toBeInTheDocument()
     expect(within(dlg).getByLabelText('기술담당')).toBeDisabled()
   })
 })
@@ -454,7 +460,8 @@ describe('만료 임박 색과 상태 색 (B8)', () => {
   // 테스트 코드: LC-027
   it('colors the start and end date cells by the remaining period of issued contracts only', async () => {
     // when: 목록을 연다 (전제: 서버 시계 2027-03-15와 종료일이 다른 발급 계약들)
-    await open()
+    const { user } = await open()
+    await showAllContractStatuses(user)
 
     // then: 시작일·종료일 칸에 위험·주의·색 없음이 붙고 종료·미발급은 색이 없다
     for (const c of contracts.slice(0, 50).filter((x, _i, all) => all.filter((y) => y.dealName === x.dealName).length === 1)) {
@@ -470,11 +477,12 @@ describe('만료 임박 색과 상태 색 (B8)', () => {
   // 테스트 코드: LC-027
   it('marks the status cell with status-issued or status-ended and nothing for not-issued', async () => {
     // when: 목록을 연다 (전제: 상태가 다른 계약들)
-    await open()
+    const { user } = await open()
+    await showAllContractStatuses(user)
 
     // then: 상태 칸 클래스가 상태에 맞다
     for (const c of contracts.slice(0, 50).filter((x, _i, all) => all.filter((y) => y.dealName === x.dealName).length === 1)) {
-      const cell = cellsOf(c)[7]!
+      const cell = cellsOf(c)[8]!
       expect(cell.classList.contains('status-issued'), `${c.dealName} issued`).toBe(isIssued(c))
       expect(cell.classList.contains('status-ended'), `${c.dealName} ended`).toBe(c.status === 'ended')
     }
@@ -487,6 +495,7 @@ describe('만료 임박 색과 상태 색 (B8)', () => {
     const c = pick((x) => level(x) === 'danger')
     const { user, dlg } = await openEdit(c)
     await user.click(within(within(dlg).getByRole('group', { name: '상태' })).getByRole('button', { name: '라이선스 갱신' }))
+    await user.type(within(dlg).getByLabelText(AMOUNT_LABEL), '5000000')
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 
     // when: 대화상자에서 갱신한다
@@ -494,7 +503,7 @@ describe('만료 임박 색과 상태 색 (B8)', () => {
     // then: 새 행에는 만료 색이 없다
     await waitFor(() => {
       const renewed = rows().filter((r) => within(r).getAllByRole('cell')[0]?.textContent === c.dealName)
-      const issued = renewed.find((r) => within(r).getAllByRole('cell')[7]?.textContent === '발급(갱신)')
+      const issued = renewed.find((r) => within(r).getAllByRole('cell')[8]?.textContent === '발급(갱신)')
       expect(issued).toBeDefined()
       expect(within(issued!).getAllByRole('cell')[6]!.classList.contains('expiry-danger')).toBe(false)
     })

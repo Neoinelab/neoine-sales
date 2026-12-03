@@ -1,22 +1,26 @@
 import type { SortOrder } from '../../shared/model/inputs'
 import { SortableHeader } from '../../shared/ui/SortableHeader'
 import { userLabel } from '../../shared/model/period'
+import { AMOUNT_LABEL } from '../../shared/model/money'
+import { isIssuedStatus } from '../../shared/model/licenseContractTypes'
 import type { LicenseContract } from '../../shared/model/types'
+import { AmountText } from '../../shared/ui/AmountText'
 import { EXPIRY_TITLES, expiryLevel } from './contractExpiry'
 import type { ContractSort } from './contractFilter'
-import { STATUS_LABELS, isIssuedStatus } from './contractLabels'
+import { STATUS_LABELS } from './contractLabels'
 
 const COLUMNS: readonly { label: string; sort: ContractSort; width: number }[] = [
-  { label: 'Deal명', sort: 'dealName', width: 17.6 },
-  { label: '고객사명', sort: 'customer', width: 8.49 },
-  { label: 'Vendor', sort: 'vendor', width: 10.49 },
-  { label: '제품명', sort: 'product', width: 12.48 },
-  { label: '파트너사', sort: 'partner', width: 8.49 },
-  { label: '라이선스 시작일', sort: 'licenseStart', width: 8.49 },
-  { label: '라이선스 종료일', sort: 'licenseEnd', width: 8.49 },
-  { label: '상태', sort: 'status', width: 8.49 },
-  { label: '담당영업', sort: 'salesOwner', width: 8.49 },
-  { label: '기술담당', sort: 'techOwner', width: 8.49 },
+  { label: 'Deal명', sort: 'dealName', width: 17 },
+  { label: '고객사명', sort: 'customer', width: 8 },
+  { label: 'Vendor', sort: 'vendor', width: 9 },
+  { label: '제품명', sort: 'product', width: 11 },
+  { label: '파트너사', sort: 'partner', width: 8 },
+  { label: '라이선스 시작일', sort: 'licenseStart', width: 8 },
+  { label: '라이선스 종료일', sort: 'licenseEnd', width: 8 },
+  { label: AMOUNT_LABEL, sort: 'amount', width: 9 },
+  { label: '상태', sort: 'status', width: 8 },
+  { label: '담당영업', sort: 'salesOwner', width: 7 },
+  { label: '기술담당', sort: 'techOwner', width: 7 },
 ]
 
 interface ContractTableProps {
@@ -77,6 +81,7 @@ export function ContractTable({ rows, sort, order, onSort, today, onEdit }: Cont
                 <td className={dateClass} title={dateTitle}>
                   {dash(row.licenseEnd)}
                 </td>
+                <td className="contract-amount"><AmountText amount={row.amount} /></td>
                 <td className={statusClass}>
                   <span className="contract-status-cell">
                     <span className="badge contract-status" data-status={row.status}>

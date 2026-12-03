@@ -19,6 +19,7 @@ from app.application.ports.license_contract_repository import (
 )
 from app.application.ports.pagination import MAX_LIMIT
 from app.domain.common.errors import InvalidValueError
+from app.domain.deal.values import AMOUNT_MAX
 from app.domain.license_contract.values import (
     NOTE_MAX,
     TECH_OWNER_MAX,
@@ -50,10 +51,14 @@ class LicenseContractFieldsRequest(RequestModel):
     tech_owner: Annotated[str, Field(max_length=TECH_OWNER_MAX)] = ""
     inspection_cycle: InspectionCycle = InspectionCycle.NONE
     note: Annotated[str, Field(description=f"{NOTE_MAX}자 이내")] = ""
+    amount: Annotated[StrictInt | None, Field(ge=1, le=AMOUNT_MAX)] = None
 
     def to_fields(self) -> ContractFields:
         return ContractFields(
-            tech_owner=self.tech_owner, inspection=self.inspection_cycle, note=self.note
+            tech_owner=self.tech_owner,
+            inspection=self.inspection_cycle,
+            note=self.note,
+            amount=self.amount,
         )
 
 
@@ -98,6 +103,8 @@ class LicenseContractResponse(BaseModel):
     status: ContractStatus
     license_start: date | None
     license_end: date | None
+    amount: int | None
+    deal_revenue_amount: int | None
     term: LicenseTermResponse | None
     tech_owner: str
     inspection_cycle: InspectionCycle
@@ -130,6 +137,8 @@ class LicenseContractResponse(BaseModel):
             status=contract.status,
             license_start=contract.license_start,
             license_end=contract.license_end,
+            amount=contract.fields.amount,
+            deal_revenue_amount=deal.revenue_amount,
             term=None if term is None else LicenseTermResponse(amount=term.amount, unit=term.unit),
             tech_owner=contract.fields.tech_owner,
             inspection_cycle=contract.fields.inspection,
@@ -163,7 +172,7 @@ class LicenseContractSearchParams(RequestModel):
     product: Annotated[str | None, Field(max_length=TEXT_FILTER_MAX)] = None
     vendor_id: QueryId | None = None
     owner_user_id: QueryId | None = None
-    status: ContractStatus | None = None
+    status: Annotated[list[ContractStatus], Field(max_length=len(ContractStatus))] | None = None
     start_from: date | None = None
     start_to: date | None = None
     end_from: date | None = None
@@ -174,4 +183,6 @@ class LicenseContractSearchParams(RequestModel):
     limit: Annotated[int, Field(ge=1, le=MAX_LIMIT)] = DEFAULT_CONTRACT_LIMIT
 
     def to_query(self) -> LicenseContractQuery:
-        return LicenseContractQuery(**self.model_dump())
+        return LicenseContractQuery(
+            statuses=frozenset(self.status or ()), **self.model_dump(exclude={"status"})
+        )

@@ -82,6 +82,7 @@ BUSINESS_WRITES: Final = (
     ),  # LC 계약 칸 수정·발급·갱신·종료는 sales·admin
     ("POST", "/api/v1/license-contracts/{contract_id}/issue"),  # LC
     ("POST", "/api/v1/license-contracts/{contract_id}/renewal"),  # LC
+    ("POST", "/api/v1/license-contracts/{contract_id}/renewal-negotiation"),
     ("POST", "/api/v1/license-contracts/{contract_id}/end"),  # LC
     ("POST", "/api/v1/license-contracts/{contract_id}/attachments"),  # LC 첨부 업로드·삭제
     ("DELETE", "/api/v1/license-contract-attachments/{attachment_id}"),  # LC

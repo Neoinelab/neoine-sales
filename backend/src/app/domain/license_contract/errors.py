@@ -3,6 +3,7 @@ from app.domain.common.errors import InvalidStateError, NotFoundError
 
 NOT_ISSUED_ONLY = "미발급 계약만 발급할 수 있습니다."
 ISSUED_ONLY = "발급 상태 계약만 갱신할 수 있습니다."
+NEGOTIATION_ISSUED_ONLY = "발급 상태 계약만 갱신협의중으로 변경할 수 있습니다."
 ALREADY_ENDED = "이미 종료된 계약입니다."
 WON_EXIT_BLOCKED = (
     "발급된 라이선스 계약이 있는 Deal은 Won에서 다른 상태로 바꿀 수 없습니다. "
@@ -27,7 +28,7 @@ class LicenseAlreadyIssuedError(InvalidStateError):
 
 
 class ContractTransitionError(InvalidStateError):
-    """현재 상태에서 할 수 없는 발급·갱신·종료. 문구는 위 상수 셋 중 하나다."""
+    pass
 
 
 class WonExitBlockedError(InvalidStateError):

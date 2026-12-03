@@ -1,4 +1,5 @@
 import type { SortOrder } from '../../shared/model/inputs'
+import { CONTRACT_STATUSES } from '../../shared/model/licenseContractTypes'
 import type { ContractStatus, LicenseContractQuery, LicenseContractSort } from '../../shared/model/types'
 
 /** 화면의 검색 입력값. Vendor·담당영업은 선택한 id(없으면 ''), 날짜는 'YYYY-MM-DD' 또는 ''. */
@@ -7,19 +8,19 @@ export interface ContractConditions {
   vendor: string
   product: string
   salesOwner: string
-  status: '' | ContractStatus
+  statuses: readonly ContractStatus[]
   startFrom: string
   startTo: string
   endFrom: string
   endTo: string
 }
 
-export const NO_CONTRACT_CONDITIONS: ContractConditions = {
+export const DEFAULT_CONTRACT_CONDITIONS: ContractConditions = {
   customer: '',
   vendor: '',
   product: '',
   salesOwner: '',
-  status: '',
+  statuses: CONTRACT_STATUSES.filter((status) => status !== 'ended'),
   startFrom: '',
   startTo: '',
   endFrom: '',
@@ -37,7 +38,7 @@ export function toContractQuery(conditions: ContractConditions, sort: ContractSo
   if (product) query.product = product
   if (conditions.vendor) query.vendorId = Number(conditions.vendor)
   if (conditions.salesOwner) query.ownerId = Number(conditions.salesOwner)
-  if (conditions.status) query.status = conditions.status
+  if (conditions.statuses.length > 0) query.statuses = conditions.statuses
   if (conditions.startFrom) query.startFrom = conditions.startFrom
   if (conditions.startTo) query.startTo = conditions.startTo
   if (conditions.endFrom) query.endFrom = conditions.endFrom

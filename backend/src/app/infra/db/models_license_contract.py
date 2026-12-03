@@ -21,12 +21,15 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
+from app.domain.deal.values import AMOUNT_MAX
+from app.domain.license_contract.values import ContractStatus
 from app.infra.db.base import Base
 from app.infra.db.models import AuditColumns
 
 _MAX_FILE_BYTES = 104857600  # models_attachment와 같다(마이그레이션에 고정된 값)
-ISSUED_STATUSES = ("issued_new", "issued_renewal")  # 발급 상태(신규·갱신)의 infra 내 유일한 리터럴
+ISSUED_STATUSES = tuple(status.value for status in ContractStatus if status.is_issued)
 _ISSUED = f"status in ({', '.join(repr(value) for value in ISSUED_STATUSES)})"
+_STATUSES = f"status in ({', '.join(repr(status.value) for status in ContractStatus)})"
 
 
 class LicenseContractRow(AuditColumns, Base):
@@ -38,6 +41,7 @@ class LicenseContractRow(AuditColumns, Base):
     status: Mapped[str] = mapped_column(String(20))
     license_start: Mapped[date | None] = mapped_column(Date, default=None)
     license_end: Mapped[date | None] = mapped_column(Date, default=None)
+    amount: Mapped[int | None] = mapped_column(BigInteger, default=None)
     term_amount: Mapped[int | None] = mapped_column(SmallInteger, default=None)
     term_unit: Mapped[str | None] = mapped_column(String(10), default=None)
     tech_owner: Mapped[str] = mapped_column(String(100), default="", server_default=text("''"))
@@ -57,9 +61,8 @@ class LicenseContractRow(AuditColumns, Base):
     )
 
     __table_args__ = (
-        CheckConstraint(
-            "status in ('not_issued', 'issued_new', 'issued_renewal', 'ended')", name="status"
-        ),
+        CheckConstraint(f"amount BETWEEN 1 AND {AMOUNT_MAX}", name="amount_range"),
+        CheckConstraint(_STATUSES, name="status"),
         CheckConstraint(
             "inspection_cycle in ('monthly', 'quarterly', 'semiannual', 'yearly', 'none')",
             name="inspection_cycle",

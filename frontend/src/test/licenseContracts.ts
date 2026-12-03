@@ -10,18 +10,34 @@
  *     term: { amount: number; unit: 'month' | 'year' } | null, techOwner, inspection: InspectionCycle, note,
  *     renewedFromId: number | null, endedOn: string | null, attachmentCount: number,
  *     createdBy: UserRef, updatedBy: UserRef, createdAt, updatedAt }
- *   LicenseContractQuery { customer?, product?, vendorId?, ownerId?, status?, startFrom?, startTo?, endFrom?, endTo?,
+ *   LicenseContractQuery { customer?, product?, vendorId?, ownerId?, statuses?, startFrom?, startTo?, endFrom?, endTo?,
  *     sort: LicenseContractSort, order: SortOrder }
  *   LicenseContractSort = 'dealName' | 'customer' | 'vendor' | 'product' | 'partner' | 'licenseStart' | 'licenseEnd'
  *     | 'status' | 'salesOwner' | 'techOwner' | 'inspection' | 'note'
  */
+import { screen, waitFor, within } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { expect } from 'vitest'
 import { gateway } from '../gateway'
+import { isIssuedStatus } from '../shared/model/licenseContractTypes'
 import type { LicenseContract, LicenseContractQuery } from '../shared/model/types'
 import { defaultMock } from './fake/default'
 import { USER_ID } from './fake/seed/ids'
 
 export const DEFAULT_CONTRACT_QUERY: LicenseContractQuery = { sort: 'licenseEnd', order: 'asc' }
-export const STATUS_TEXT = { not_issued: '미발급', issued_new: '발급(신규)', issued_renewal: '발급(갱신)', ended: '종료' } as const
+export const STATUS_TEXT = { not_issued: '미발급', issued_new: '발급(신규)', renewal_negotiating: '갱신협의중', issued_renewal: '발급(갱신)', ended: '종료' } as const
+
+export async function showAllContractStatuses(user: UserEvent): Promise<void> {
+  await screen.findByRole('table', { name: '계약 목록' })
+  const filters = within(screen.getByLabelText('계약 검색'))
+  const total = screen.getByText(/^전체 \d+건$/)
+  const previous = total.textContent
+  await user.click(filters.getByRole('button', { name: /^상태 / }))
+  const options = within(filters.getByRole('group', { name: '상태' }))
+  await user.click(options.getByRole('button', { name: '전체' }))
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(total.textContent).not.toBe(previous))
+}
 
 /** 모든 계약(admin으로 200건씩 끝까지 읽는다). */
 export async function allContracts(query: LicenseContractQuery = DEFAULT_CONTRACT_QUERY): Promise<LicenseContract[]> {
@@ -40,7 +56,7 @@ export const firstWithStatus = (list: readonly LicenseContract[], status: Licens
   return found
 }
 
-export const isIssued = (c: Pick<LicenseContract, 'status'>) => c.status === 'issued_new' || c.status === 'issued_renewal'
+export const isIssued = (c: Pick<LicenseContract, 'status'>) => isIssuedStatus(c.status)
 export const dotted = (iso: string) => iso.replaceAll('-', '.')
 export const nextDay = (iso: string) => {
   const d = new Date(`${iso}T00:00:00Z`)

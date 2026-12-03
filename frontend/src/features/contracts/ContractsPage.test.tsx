@@ -11,7 +11,7 @@ import { pinClock, unpinClock } from '../../test/partnerMeetings'
  * 목록은 서버가 정렬·필터·쪽 나누기를 하고(50건씩) 화면의 `전체 N건`은 서버 total이다. 시계는 2027-03-15 고정.
  */
 const PAGE = '/contracts'
-const COLUMNS = ['Deal명', '고객사명', 'Vendor', '제품명', '파트너사', '라이선스 시작일', '라이선스 종료일', '상태', '담당영업', '기술담당']
+const COLUMNS = ['Deal명', '고객사명', 'Vendor', '제품명', '파트너사', '라이선스 시작일', '라이선스 종료일', '금액(단위:원)', '상태', '담당영업', '기술담당']
 const LOAD = { timeout: 8000 }
 const PAGE_SIZE = 50
 
@@ -26,6 +26,8 @@ afterEach(() => {
 })
 
 const bar = () => within(screen.getByLabelText('계약 검색'))
+const defaultContracts = () => contracts.filter((c) => c.status !== 'ended')
+const statusButton = () => bar().getByRole('button', { name: /^상태 / })
 const table = () => screen.getByRole('table', { name: '계약 목록' })
 const rows = () => within(table()).getAllByRole('row').slice(1)
 const codes = () => rows().map((row) => within(row).getAllByRole('cell')[0]?.textContent ?? '')
@@ -49,7 +51,7 @@ function fits(expected: readonly LicenseContract[]) {
 
 describe('목록 (AC2, AC19)', () => {
   // 테스트 코드: LC-022
-  it('shows the first fifty contracts with the server total and ten percentage-sized columns', async () => {
+  it('shows the first page of non-ended contracts with the filtered total and eleven columns', async () => {
     // given: 서버에 계약이 50건보다 많다
     expect(contracts.length).toBeGreaterThan(PAGE_SIZE)
 
@@ -57,11 +59,11 @@ describe('목록 (AC2, AC19)', () => {
     await open()
 
     // then: 계약 목록 표에 50행, 전체 N건, 머리글 10개가 보인다
-    expect(rows()).toHaveLength(PAGE_SIZE)
-    expect(screen.getByText(`전체 ${contracts.length}건`)).toBeVisible()
+    expect(rows()).toHaveLength(Math.min(defaultContracts().length, PAGE_SIZE))
+    expect(screen.getByText(`전체 ${defaultContracts().length}건`)).toBeVisible()
     expect(within(table()).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(COLUMNS)
     expect(Array.from(table().querySelectorAll('col'), (col) => col.style.width))
-      .toEqual(['17.6%', '8.49%', '10.49%', '12.48%', '8.49%', '8.49%', '8.49%', '8.49%', '8.49%', '8.49%'])
+      .toEqual(['17%', '8%', '9%', '11%', '8%', '8%', '8%', '9%', '8%', '7%', '7%'])
     expect(within(table()).queryByRole('columnheader', { name: '구분' })).not.toBeInTheDocument()
     expect(within(table()).queryByRole('columnheader', { name: 'Deal 코드' })).not.toBeInTheDocument()
   })
@@ -71,7 +73,7 @@ describe('목록 (AC2, AC19)', () => {
   it('shows the values of the first server row in its cells and the four status labels', async () => {
     // given: 서버에 계약이 있다
     await open()
-    const first = (await gateway.licenseContracts.list({ sort: 'issuancePriority', order: 'asc' }, 0, 1)).items[0]!
+    const first = (await allContracts({ sort: 'issuancePriority', order: 'asc' })).find((c) => c.status !== 'ended')!
 
     // when: /contracts를 연다
     const cells = within(rows()[0]!).getAllByRole('cell')
@@ -81,8 +83,8 @@ describe('목록 (AC2, AC19)', () => {
     expect(cells[0]).toHaveTextContent(first.dealName)
     expect(cells[1]).toHaveTextContent(first.customer)
     expect(cells[3]).toHaveTextContent(first.product)
-    expect(cells[7]?.textContent).toBe(STATUS_TEXT[first.status])
-    expect(cells[8]).toHaveTextContent(first.salesOwner.name)
+    expect(cells[8]?.textContent).toBe(STATUS_TEXT[first.status])
+    expect(cells[9]).toHaveTextContent(first.salesOwner.name)
     expect(within(table()).queryAllByRole('button', { name: /라이선스 (발급|갱신)/ })).toHaveLength(0)
   })
 
@@ -106,10 +108,11 @@ describe('목록 (AC2, AC19)', () => {
     for (const name of ['고객사명', '제품명']) expect(bar().getByRole('textbox', { name })).toBeVisible()
 
     // when: /contracts를 연다
-    for (const name of ['Vendor', '담당영업', '상태', '라이선스 시작일', '라이선스 종료일']) {
+    for (const name of ['Vendor', '담당영업', '라이선스 시작일', '라이선스 종료일']) {
       expect(bar().getByRole('combobox', { name })).toBeVisible()
     }
     // then: 고객사명·제품명·Vendor·담당영업·상태·날짜 조건과 두 버튼이 보인다
+    expect(statusButton()).toBeVisible()
     expect(bar().queryByRole('button', { name: '검색' })).not.toBeInTheDocument()
     expect(bar().getByRole('button', { name: '초기화' })).toBeVisible()
   })
@@ -131,7 +134,7 @@ describe('고객사명·제품명 검색 (AC3, AC17)', () => {
   it('sends the customer text to the server and restores the list on reset', async () => {
     // given: 계약 목록 화면
     const customer = contracts[0]!.customer
-    const expected = fits(contracts.filter((c) => c.customer.toLowerCase().includes(customer.toLowerCase())))
+    const expected = fits(defaultContracts().filter((c) => c.customer.toLowerCase().includes(customer.toLowerCase())))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
 
@@ -148,7 +151,7 @@ describe('고객사명·제품명 검색 (AC3, AC17)', () => {
     await user.click(bar().getByRole('button', { name: '초기화' }))
 
     // then: 조건 없는 목록이 보인다
-    await waitFor(() => expect(rows()).toHaveLength(PAGE_SIZE))
+    await waitFor(() => expect(rows()).toHaveLength(Math.min(defaultContracts().length, PAGE_SIZE)))
     expect(bar().getByRole('textbox', { name: '고객사명' })).toHaveValue('')
   })
 
@@ -157,7 +160,7 @@ describe('고객사명·제품명 검색 (AC3, AC17)', () => {
   it('searches on Enter', async () => {
     // given: 계약 목록 화면
     const customer = contracts[0]!.customer
-    const expected = fits(contracts.filter((c) => c.customer.toLowerCase().includes(customer.toLowerCase())))
+    const expected = fits(defaultContracts().filter((c) => c.customer.toLowerCase().includes(customer.toLowerCase())))
     const { user } = await open()
 
     // when: 고객사명 칸에 값을 넣고 Enter를 누른다
@@ -173,7 +176,7 @@ describe('고객사명·제품명 검색 (AC3, AC17)', () => {
     // given: 계약 목록 화면
     const product = contracts[0]!.product
     const part = product.slice(0, 3).toUpperCase()
-    const expected = fits(contracts.filter((c) => c.product.toLowerCase().includes(part.toLowerCase())))
+    const expected = fits(defaultContracts().filter((c) => c.product.toLowerCase().includes(part.toLowerCase())))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
 
@@ -188,32 +191,57 @@ describe('고객사명·제품명 검색 (AC3, AC17)', () => {
 })
 
 describe('상태 검색 (C2)', () => {
-  // 상태 조건이 서버 조건으로 가고 해당 상태 행만 보인다.
-  // 테스트 코드: LC-024
-  it.each(['not_issued', 'issued_new', 'issued_renewal', 'ended'] as const)('keeps only %s rows via the server', async (status) => {
+  it.each(['not_issued', 'issued_new', 'renewal_negotiating', 'issued_renewal', 'ended'] as const)('keeps only %s rows via the server', async (status) => {
     // given: 계약 목록 화면
     const expected = fits(contracts.filter((c) => c.status === status))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
 
-    // when: 상태를 고르고 검색한다
-    await user.selectOptions(bar().getByRole('combobox', { name: '상태' }), STATUS_TEXT[status])
+    await user.click(statusButton())
+    const group = within(bar().getByRole('group', { name: '상태' }))
+    const target = group.getByRole('checkbox', { name: STATUS_TEXT[status] })
+    if (status === 'ended') await user.click(target)
+    for (const option of group.getAllByRole('checkbox', { checked: true })) {
+      if (option !== target) await user.click(option)
+    }
 
     // then: 그 상태의 행만 보인다
     await waitFor(() => expect(sorted(codes())).toEqual(sorted(codesOf(expected))))
-    expect(lastQuery(list)).toMatchObject({ status })
-    for (const row of rows()) expect(within(row).getAllByRole('cell')[7]).toHaveTextContent(STATUS_TEXT[status])
+    expect(lastQuery(list)).toMatchObject({ statuses: [status] })
+    for (const row of rows()) expect(within(row).getAllByRole('cell')[8]).toHaveTextContent(STATUS_TEXT[status])
   })
 
-  // 상태 선택지는 전체 뒤에 네 상태가 온다.
-  it('offers the four statuses after 전체', async () => {
-    // given: 계약 목록 화면
-    await open()
+  it('starts with all non-ended statuses, filters by multiple selections, and restores the defaults on reset', async () => {
+    const list = vi.spyOn(gateway.licenseContracts, 'list')
+    const { user } = await open()
+    const defaultStatuses = ['not_issued', 'issued_new', 'renewal_negotiating', 'issued_renewal']
+    expect(lastQuery(list)).toMatchObject({ statuses: defaultStatuses })
+    expect(screen.getByText(`전체 ${defaultContracts().length}건`)).toBeVisible()
+    await user.click(statusButton())
+    const options = within(bar().getByRole('group', { name: '상태' }))
+    expect(options.getAllByRole('checkbox').map((box) => box.parentElement?.textContent)).toEqual(['미발급', '발급(신규)', '갱신협의중', '발급(갱신)', '종료'])
+    for (const name of ['미발급', '발급(신규)', '갱신협의중', '발급(갱신)']) {
+      expect(options.getByRole('checkbox', { name })).toBeChecked()
+    }
+    expect(options.getByRole('checkbox', { name: '종료' })).not.toBeChecked()
 
-    // when: 상태 선택 상자를 본다
-    const labels = within(bar().getByRole('combobox', { name: '상태' })).getAllByRole('option').map((o) => o.textContent)
-    // then: 전체 + 4개 상태가 있다
-    expect(labels).toEqual(['전체', '미발급', '발급(신규)', '발급(갱신)', '종료'])
+    await user.click(options.getByRole('checkbox', { name: '발급(신규)' }))
+    await user.click(options.getByRole('checkbox', { name: '갱신협의중' }))
+    await user.click(options.getByRole('checkbox', { name: '발급(갱신)' }))
+    await user.click(options.getByRole('checkbox', { name: '종료' }))
+    const expected = fits(contracts.filter((c) => c.status === 'not_issued' || c.status === 'ended'))
+    await waitFor(() => expect(sorted(codes())).toEqual(sorted(codesOf(expected))))
+    expect(lastQuery(list)).toMatchObject({ statuses: ['not_issued', 'ended'] })
+
+    await user.click(options.getByRole('button', { name: '전체' }))
+    expect(await screen.findByText(`전체 ${contracts.length}건`)).toBeVisible()
+
+    await user.click(bar().getByRole('button', { name: '초기화' }))
+    expect(await screen.findByText(`전체 ${defaultContracts().length}건`)).toBeVisible()
+    await user.click(statusButton())
+    const resetOptions = within(bar().getByRole('group', { name: '상태' }))
+    expect(resetOptions.getAllByRole('checkbox', { checked: true })).toHaveLength(4)
+    expect(resetOptions.getByRole('checkbox', { name: '종료' })).not.toBeChecked()
   })
 })
 
@@ -224,7 +252,7 @@ describe('Vendor·담당영업 검색', () => {
     // given: Vendor 관리 목록
     const vendors = await gateway.vendors.list()
     const vendor = contracts.find((c) => c.vendor !== null)!.vendor!
-    const expected = fits(contracts.filter((c) => c.vendor?.id === vendor.id))
+    const expected = fits(defaultContracts().filter((c) => c.vendor?.id === vendor.id))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
     const select = bar().getByRole('combobox', { name: 'Vendor' })
@@ -244,7 +272,7 @@ describe('Vendor·담당영업 검색', () => {
   it('searches by the sales owner user id, resigned users included in the choices', async () => {
     // given: 퇴사자가 포함된 사용자 목록
     const owner = contracts[0]!.salesOwner
-    const expected = fits(contracts.filter((c) => c.salesOwner.id === owner.id))
+    const expected = fits(defaultContracts().filter((c) => c.salesOwner.id === owner.id))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
     const select = bar().getByRole('combobox', { name: '담당영업' })
@@ -269,7 +297,7 @@ describe('라이선스 종료일 검색 (AC5, AC17)', () => {
     const ends = [...new Set(contracts.flatMap((c) => (c.licenseEnd ? [c.licenseEnd] : [])))].sort()
     const from = ends[Math.floor(ends.length / 4)]!
     const to = ends[Math.floor((ends.length * 3) / 4)]!
-    const expected = fits(contracts.filter((c) => c.licenseEnd !== null && c.licenseEnd >= from && c.licenseEnd <= to))
+    const expected = fits(defaultContracts().filter((c) => c.licenseEnd !== null && c.licenseEnd >= from && c.licenseEnd <= to))
     const { user } = await open()
     const list = vi.spyOn(gateway.licenseContracts, 'list')
 
@@ -371,6 +399,7 @@ describe('정렬 (AC6, AC18)', () => {
     ['제품명', 'product'],
     ['파트너사', 'partner'],
     ['라이선스 시작일', 'licenseStart'],
+    ['금액(단위:원)', 'amount'],
     ['상태', 'status'],
     ['담당영업', 'salesOwner'],
     ['기술담당', 'techOwner'],
@@ -410,6 +439,6 @@ describe('빈 결과 (AC7)', () => {
 
     // then: 안내가 사라지고 목록이 돌아온다
     await waitFor(() => expect(screen.queryByText('조건에 맞는 계약이 없습니다.')).not.toBeInTheDocument())
-    expect(rows()).toHaveLength(PAGE_SIZE)
+    expect(rows()).toHaveLength(Math.min(defaultContracts().length, PAGE_SIZE))
   })
 })

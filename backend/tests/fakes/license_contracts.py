@@ -38,7 +38,13 @@ if TYPE_CHECKING:
     from app.domain.license_contract.entities import LicenseContract
     from app.domain.license_contract.values import LicenseContractId
 
-STATUS_ORDER = {"not_issued": 0, "issued_new": 1, "issued_renewal": 2, "ended": 3}
+STATUS_ORDER = {
+    "not_issued": 0,
+    "issued_new": 1,
+    "renewal_negotiating": 2,
+    "issued_renewal": 3,
+    "ended": 4,
+}
 INSPECTION_ORDER = {"monthly": 0, "quarterly": 1, "semiannual": 2, "yearly": 3, "none": 4}
 
 
@@ -171,6 +177,7 @@ class FakeLicenseContractRepository(InMemoryStore["LicenseContract"]):
             vendor = VendorRef(id=vendor_id, name=self._vendors._items[vendor_id].name)
         partner_id = deal.active_partner_id()
         partner = None if partner_id is None else self._contacts._items[partner_id].details.company
+        revenue = deal.details.revenue_amount
         return DealSide(
             is_won=deal.sync.forecast_key == "won",
             deal_code=deal.id,
@@ -180,6 +187,7 @@ class FakeLicenseContractRepository(InMemoryStore["LicenseContract"]):
             product=deal.details.product,
             partner=partner,
             owner_user_id=deal.details.owner_user_id,
+            revenue_amount=None if revenue is None else revenue.value,
         )
 
     def _row(self, contract: LicenseContract) -> LicenseContractRow:
@@ -225,7 +233,7 @@ class FakeLicenseContractRepository(InMemoryStore["LicenseContract"]):
             return False
         if query.owner_user_id is not None and side.owner_user_id != query.owner_user_id:
             return False
-        if query.status is not None and contract.status != query.status:
+        if query.statuses and contract.status not in query.statuses:
             return False
         return _in_range(contract.license_start, query.start_from, query.start_to) and _in_range(
             contract.license_end, query.end_from, query.end_to
@@ -241,6 +249,7 @@ class FakeLicenseContractRepository(InMemoryStore["LicenseContract"]):
             "partner": lambda r: None if r.deal.partner is None else r.deal.partner.lower(),
             "license_start": lambda r: r.contract.license_start,
             "license_end": lambda r: r.contract.license_end,
+            "amount": lambda r: r.contract.fields.amount,
             "status": lambda r: STATUS_ORDER[str(r.contract.status)],
             "sales_owner": lambda r: self._owner_name(r.deal).lower(),
             "tech_owner": lambda r: r.contract.fields.tech_owner.lower() or None,

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
 import type { LicenseContract } from '../../shared/model/types'
-import { allContracts } from '../../test/licenseContracts'
+import { allContracts, showAllContractStatuses } from '../../test/licenseContracts'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
 
@@ -32,10 +32,43 @@ const rowOf = (code: string) => rows().find((r) => within(r).getAllByRole('cell'
 async function openEdit(c: LicenseContract, role: 'admin' | 'sales' | 'user' = 'sales') {
   const view = await renderAt('/contracts', { role })
   await screen.findByRole('table', { name: '계약 목록' }, LOAD)
+  if (c.status === 'ended') await showAllContractStatuses(view.user)
   await view.user.click(within(rowOf(c.dealName)!).getAllByRole('cell')[1]!)
   return { ...view, dlg: await screen.findByRole('dialog', { name: `계약 수정 - ${c.dealName}` }) }
 }
 const statusGroup = (dlg: HTMLElement) => within(dlg).getByRole('group', { name: '상태' })
+
+describe('갱신협의중 상태', () => {
+  it.each(['issued_new', 'issued_renewal'] as const)('changes %s to 갱신협의중 without replacing the contract or its dates', async (status) => {
+    const c = first(status)
+    const { user, dlg } = await openEdit(c)
+    const start = within(dlg).getByLabelText('라이선스 시작일')
+    const end = within(dlg).getByLabelText('라이선스 종료일')
+    const note = within(dlg).getByLabelText('Note')
+    await user.clear(note)
+    await user.type(note, '협의 메모 초안')
+    const dates = [c.licenseStart?.replaceAll('-', '.'), c.licenseEnd?.replaceAll('-', '.')]
+
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '갱신협의중으로 변경' }))
+
+    expect(await within(statusGroup(dlg)).findByText('갱신협의중')).toBeVisible()
+    expect(start).toHaveValue(dates[0])
+    expect(end).toHaveValue(dates[1])
+    expect(start).toBeDisabled()
+    expect(end).toBeDisabled()
+    expect(note).toHaveValue('협의 메모 초안')
+    expect(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' })).toBeEnabled()
+    expect(await gateway.licenseContracts.get(c.id)).toMatchObject({
+      status: 'renewal_negotiating', licenseStart: c.licenseStart, licenseEnd: c.licenseEnd, amount: c.amount,
+    })
+    await waitFor(() => expect(rowOf(c.dealName)).toHaveTextContent('갱신협의중'))
+  })
+
+  it.each([['not_issued', 'sales'], ['issued_new', 'user']] as const)('does not offer negotiation for %s viewed by %s', async (status, role) => {
+    const { dlg } = await openEdit(first(status), role)
+    expect(within(statusGroup(dlg)).queryByRole('button', { name: '갱신협의중으로 변경' })).not.toBeInTheDocument()
+  })
+})
 
 describe('계약 종료', () => {
   // 종료가 아닌 계약의 상태 묶음에 계약 종료 버튼이 있다.
@@ -87,9 +120,8 @@ describe('계약 종료', () => {
     expect(screen.getByRole('dialog', { name: `계약 수정 - ${c.dealName}` })).toBeVisible()
   })
 
-  // 확인하면 종료 요청이 가고 알림과 표의 종료가 보인다.
   // 테스트 코드: LC-057
-  it('ends the contract through the gateway after confirmation and shows 종료 with the notice', async () => {
+  it('ends the contract after confirmation and removes it from the default list', async () => {
     // given: 발급(신규) 계약 대화상자
     const c = first('issued_new')
     const end = vi.spyOn(gateway.licenseContracts, 'end')
@@ -99,10 +131,11 @@ describe('계약 종료', () => {
     await user.click(within(statusGroup(dlg)).getByRole('button', { name: '계약 종료' }))
     await user.click(within(await screen.findByRole('dialog', { name: '계약 종료 확인' })).getByRole('button', { name: '종료' }))
 
-    // then: 종료 요청, 계약을 종료했습니다 알림, 표의 종료가 보인다
     expect(await screen.findByText('계약을 종료했습니다.')).toBeVisible()
     expect(end).toHaveBeenCalledWith(c.id)
-    await waitFor(() => expect(within(rowOf(c.dealName)!).getAllByRole('cell')[7]?.textContent).toBe('종료'))
+    await waitFor(() => expect(rowOf(c.dealName)).toBeUndefined())
+    await showAllContractStatuses(user)
+    await waitFor(() => expect(within(rowOf(c.dealName)!).getAllByRole('cell')[8]?.textContent).toBe('종료'))
   })
 
   // 종료가 409로 실패하면 서버 문구를 보인다.

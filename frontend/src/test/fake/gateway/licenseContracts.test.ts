@@ -1,16 +1,15 @@
 import { describe, expect, it } from 'vitest'
+import { isIssuedStatus as isIssued } from '../../../shared/model/licenseContractTypes'
 import { dealCode, expectApiError, mockAs } from '../testing'
 
 /**
  * 계약관리 Fake: 시드와 서버 규칙(AC1~AC21 중 Fake가 흉내 내는 부분). 시드 요구사항
  * - 모든 Won 시드 Deal(Forecast won)에 계약이 최소 1건 있고, Won이 아닌 시드 Deal에는 없다
- * - 네 상태가 모두 있고 Vendor 4개 이상·담당영업 3명 이상이 섞여 있다
  * - 발급 상태 계약은 Deal당 최대 1건이다
  * - 서버 시계 2027-03-15 기준 발급 계약 중 30일 이내·60일 이내 만료가 모두 있다(만료 임박 색 확인용)
  * - 목록 기본 순서는 종료일 오름차순, 값 없는 종료일은 맨 뒤
  */
 const QUERY = { sort: 'licenseEnd', order: 'asc' } as const
-const isIssued = (status: string) => status === 'issued_new' || status === 'issued_renewal'
 
 describe('license contracts Fake: seed', () => {
   // Won 시드 Deal마다 계약이 있고 그 밖의 Deal에는 없다(Deal의 계약 건수와 일치).
@@ -30,15 +29,14 @@ describe('license contracts Fake: seed', () => {
     }
   })
 
-  // 네 상태와 Vendor 4개 이상, 담당영업 3명 이상이 섞여 있다.
-  it('has all four statuses, at least four vendors and three owners', async () => {
+  it('has all five statuses, at least four vendors and three owners', async () => {
     // given: Fake 게이트웨이의 시드 데이터
     const { gateway } = await mockAs('root')
     // when: 계약 목록을 읽는다
     const items = (await gateway.licenseContracts.list(QUERY, 0, 200)).items
 
     // then: 상태·Vendor·담당영업의 가짓수가 기준 이상이다
-    expect(new Set(items.map((c) => c.status))).toEqual(new Set(['not_issued', 'issued_new', 'issued_renewal', 'ended']))
+    expect(new Set(items.map((c) => c.status))).toEqual(new Set(['not_issued', 'issued_new', 'renewal_negotiating', 'issued_renewal', 'ended']))
     expect(new Set(items.flatMap((c) => (c.vendor ? [c.vendor.name] : []))).size).toBeGreaterThanOrEqual(4)
     expect(new Set(items.map((c) => c.salesOwner.id)).size).toBeGreaterThanOrEqual(3)
   })
@@ -189,7 +187,7 @@ describe('license contracts Fake: rules', () => {
   it('reports the contract count of a deal in the deletion impact', async () => {
     // given: Fake 게이트웨이의 시드 데이터
     const { gateway } = await mockAs('root')
-    const issued = (await gateway.licenseContracts.list({ ...QUERY, status: 'issued_new' }, 0, 1)).items[0]!
+    const issued = (await gateway.licenseContracts.list({ ...QUERY, statuses: ['issued_new'] }, 0, 1)).items[0]!
     // when: Deal 삭제 영향을 읽는다
     const mine = (await gateway.licenseContracts.list(QUERY, 0, 200)).items.filter((c) => c.dealCode === issued.dealCode)
 

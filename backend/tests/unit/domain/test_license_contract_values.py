@@ -104,19 +104,14 @@ def test_nul_characters_are_rejected() -> None:
 
 
 def test_the_status_values_and_issued_flag() -> None:
-    """상태는 네 값이고 발급 여부는 두 발급 상태만 true다."""
-    # when: ContractStatus를 살핀다
-    actual = {s.value for s in ContractStatus}
-    # then: 값 4개, is_issued는 발급(신규·갱신)만 true
-    assert actual == {
+    assert [status.value for status in ContractStatus] == [
         "not_issued",
         "issued_new",
+        "renewal_negotiating",
         "issued_renewal",
         "ended",
-    }
-    assert [s.is_issued for s in ContractStatus] == [
-        s in {ContractStatus.ISSUED_NEW, ContractStatus.ISSUED_RENEWAL} for s in ContractStatus
     ]
+    assert [status.is_issued for status in ContractStatus] == [False, True, True, True, False]
 
 
 def test_the_inspection_cycle_values() -> None:

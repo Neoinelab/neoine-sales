@@ -308,6 +308,7 @@ export interface LicenseContractsGateway {
   issue(id: number, input: LicenseIssueInput): Promise<LicenseContract>
   /** 발급 상태만(아니면 409 "발급 상태 계약만 갱신할 수 있습니다."). 새 계약(발급(갱신))을 돌려주고 이전 계약은 종료된다. */
   renew(id: number, input: LicenseIssueInput): Promise<LicenseContract>
+  startRenewalNegotiation(id: number): Promise<LicenseContract>
   /** 이미 종료면 409 "이미 종료된 계약입니다.". */
   end(id: number): Promise<LicenseContract>
   /** admin만. 상태와 무관하게 삭제하며 첨부도 함께 지운다. */

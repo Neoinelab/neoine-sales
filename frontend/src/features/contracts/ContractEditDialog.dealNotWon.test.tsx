@@ -4,6 +4,7 @@ import { gateway } from '../../gateway'
 import { dealCodeOf } from '../../test/detailTestUtils'
 import { defaultMock } from '../../test/fake/default'
 import { USER_ID } from '../../test/fake/seed/ids'
+import { seedVendorId } from '../../test/fixtures/vendors'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
 
@@ -103,71 +104,76 @@ describe('Won이 아닌 Deal의 계약 대화상자', () => {
   })
 })
 
-describe('계약 팝업의 Deal 수정', () => {
-  async function openDealEditor(contractNote?: string) {
+describe('계약 팝업의 인라인 Deal 수정', () => {
+  it('saves only Vendor and product in place and keeps the contract draft', async () => {
     const code = await dealCodeOf(12)
-    const view = await openContractOfDeal12(false)
-    if (contractNote !== undefined) {
-      const note = within(view.dlg).getByLabelText('Note')
-      await view.user.clear(note)
-      await view.user.type(note, contractNote)
-    }
-    await view.user.click(within(view.dlg).getByRole('button', { name: 'Deal 수정' }))
-    const editor = within(await screen.findByRole('dialog', { name: 'Deal 수정' }))
-    await editor.findByLabelText('Deal Name')
-    return { ...view, code, editor }
-  }
-
-  it('saves the linked Deal, refreshes the contract summary and leaves its draft intact', async () => {
-    const { user, code, editor, dlg } = await openDealEditor('저장하지 않은 계약 메모')
+    const { user, dlg } = await openContractOfDeal12(false)
     const original = await gateway.deals.get(code)
+    const updateDeal = vi.spyOn(gateway.deals, 'update')
     const updateContract = vi.spyOn(gateway.licenseContracts, 'update')
-    await user.clear(editor.getByLabelText('Deal Name'))
-    await user.type(editor.getByLabelText('Deal Name'), '바른제약 계약 연동')
-    await user.clear(editor.getByLabelText('Product'))
-    await user.type(editor.getByLabelText('Product'), '신규 라이선스 제품')
+    const fields = within(within(dlg).getByRole('region', { name: 'Deal 정보' }))
     const draft = within(dlg).getByLabelText('Note')
+    await user.clear(draft)
+    await user.type(draft, '저장하지 않은 계약 메모')
 
-    await user.click(editor.getByRole('button', { name: '저장' }))
+    expect(within(dlg).queryByRole('button', { name: 'Deal 수정' })).not.toBeInTheDocument()
+    expect(fields.getAllByRole('button').map((button) => button.getAttribute('aria-label'))).toEqual(['Vendor 수정', '제품명 수정'])
+    await user.click(fields.getByRole('button', { name: 'Vendor 수정' }))
+    const select = fields.getByRole('combobox', { name: 'Vendor' })
+    await user.selectOptions(select, 'Okta')
+    await waitFor(() => expect(fields.getByRole('button', { name: 'Vendor 수정' })).toHaveTextContent('Okta'))
 
-    expect(await screen.findByRole('dialog', { name: '계약 수정 - 바른제약 계약 연동' })).toBeVisible()
-    expect(screen.queryByRole('dialog', { name: 'Deal 수정' })).not.toBeInTheDocument()
-    expect(within(dlg).getByRole('group', { name: 'Deal 정보' })).toHaveTextContent('신규 라이선스 제품')
+    await user.click(fields.getByRole('button', { name: '제품명 수정' }))
+    const product = fields.getByRole('textbox', { name: '제품명' })
+    await user.clear(product)
+    await user.type(product, '신규 라이선스 제품')
+    await user.tab()
+
+    await waitFor(() => expect(fields.getByRole('button', { name: '제품명 수정' })).toHaveTextContent('신규 라이선스 제품'))
+    expect(screen.getAllByRole('dialog')).toEqual([dlg])
     expect(draft).toHaveValue('저장하지 않은 계약 메모')
-    expect(await gateway.deals.get(code)).toMatchObject({ name: '바른제약 계약 연동', product: '신규 라이선스 제품', ownerId: original.ownerId })
+    expect(updateDeal.mock.calls).toEqual([
+      [code, { vendorId: seedVendorId('Okta') }],
+      [code, { product: '신규 라이선스 제품' }],
+    ])
+    expect(await gateway.deals.get(code)).toMatchObject({ name: original.name, vendor: { name: 'Okta' }, product: '신규 라이선스 제품', ownerId: original.ownerId })
     expect(updateContract).not.toHaveBeenCalled()
     const table = within(screen.getByRole('table', { name: '계약 목록' }))
-    expect(table.getByRole('row', { name: /바른제약 계약 연동/ })).toHaveTextContent('신규 라이선스 제품')
+    const row = table.getByRole('row', { name: /바른제약 PAM/ })
+    expect(row).toHaveTextContent('신규 라이선스 제품')
+    expect(row).toHaveTextContent('Okta')
   })
 
-  it('cancels the Deal draft with Escape and returns to the contract popup', async () => {
-    const { user, code, editor, dlg } = await openDealEditor()
-    const name = editor.getByLabelText('Deal Name')
-    await user.clear(name)
-    await user.type(name, '취소할 Deal 이름')
+  it('cancels product editing with Escape without closing the contract', async () => {
+    const code = await dealCodeOf(12)
+    const { user, dlg } = await openContractOfDeal12(false)
+    const fields = within(within(dlg).getByRole('region', { name: 'Deal 정보' }))
+    await user.click(fields.getByRole('button', { name: '제품명 수정' }))
+    const product = fields.getByRole('textbox', { name: '제품명' })
+    await user.clear(product)
+    await user.type(product, '취소할 제품명')
     const updateDeal = vi.spyOn(gateway.deals, 'update')
 
     await user.keyboard('{Escape}')
 
-    expect(screen.queryByRole('dialog', { name: 'Deal 수정' })).not.toBeInTheDocument()
-    expect(within(dlg).getByRole('button', { name: 'Deal 수정' })).toHaveFocus()
+    expect(dlg).toBeVisible()
+    expect(fields.getByRole('button', { name: '제품명 수정' })).toHaveFocus()
     expect(updateDeal).not.toHaveBeenCalled()
-    expect((await gateway.deals.get(code)).name).toBe('바른제약 PAM')
+    expect((await gateway.deals.get(code)).product).toBe('PAM')
   })
 
-  it('closes the contract popup if the Deal change deletes the linked contract', async () => {
-    const { user, code, editor } = await openDealEditor()
-    await user.selectOptions(editor.getByLabelText('Forecast'), 'Commit')
-    const sync = within(await screen.findByRole('dialog', { name: '함께 바꿀 값 선택' }))
-    await user.click(sync.getByRole('radio', { name: '기술평가' }))
-    await user.click(sync.getByRole('button', { name: '확인' }))
-    await user.click(editor.getByRole('button', { name: '저장' }))
+  it('keeps a rejected product edit open and lets the user retry', async () => {
+    const { user, dlg } = await openContractOfDeal12(false)
+    const fields = within(within(dlg).getByRole('region', { name: 'Deal 정보' }))
+    vi.spyOn(gateway.deals, 'update').mockRejectedValueOnce(new Error('제품명을 저장하지 못했습니다.'))
+    await user.click(fields.getByRole('button', { name: '제품명 수정' }))
+    const product = fields.getByRole('textbox', { name: '제품명' })
+    await user.clear(product)
+    await user.type(product, '수정한 제품{Enter}')
 
-    const exit = within(await screen.findByRole('dialog', { name: '라이선스 계약 처리' }))
-    await user.click(exit.getByRole('button', { name: '삭제' }))
-
-    expect(await screen.findByText('Deal을 수정했습니다. 연결된 계약이 삭제되었습니다.')).toBeVisible()
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /^계약 수정/ })).not.toBeInTheDocument())
-    expect(await gateway.deals.get(code)).toMatchObject({ forecastKey: 'commit', licenseContractCount: 0 })
+    expect(await fields.findByRole('alert')).toHaveTextContent('제품명을 저장하지 못했습니다.')
+    expect(product).toHaveValue('수정한 제품')
+    await user.keyboard('{Enter}')
+    await waitFor(() => expect(fields.getByRole('button', { name: '제품명 수정' })).toHaveTextContent('수정한 제품'))
   })
 })

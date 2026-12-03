@@ -23,6 +23,8 @@ export function toLicenseContract(row: Schemas['LicenseContractResponse']): Lice
     status: row.status,
     licenseStart: row.license_start,
     licenseEnd: row.license_end,
+    amount: row.amount,
+    dealRevenueAmount: row.deal_revenue_amount,
     term: row.term === null ? null : { amount: row.term.amount, unit: row.term.unit },
     techOwner: row.tech_owner,
     inspection: row.inspection_cycle,
@@ -60,6 +62,7 @@ const WIRE_SORT: Record<LicenseContractSort, Schemas['LicenseContractSort']> = {
   partner: 'partner',
   licenseStart: 'license_start',
   licenseEnd: 'license_end',
+  amount: 'amount',
   status: 'status',
   salesOwner: 'sales_owner',
   techOwner: 'tech_owner',
@@ -74,7 +77,7 @@ export function toContractListParams(query: LicenseContractQuery, offset: number
     ...(query.product ? { product: query.product } : {}),
     ...(query.vendorId !== undefined ? { vendor_id: query.vendorId } : {}),
     ...(query.ownerId !== undefined ? { owner_user_id: query.ownerId } : {}),
-    ...(query.status ? { status: query.status } : {}),
+    ...(query.statuses?.length ? { status: [...query.statuses] } : {}),
     ...(query.startFrom ? { start_from: query.startFrom } : {}),
     ...(query.startTo ? { start_to: query.startTo } : {}),
     ...(query.endFrom ? { end_from: query.endFrom } : {}),
@@ -87,7 +90,12 @@ export function toContractListParams(query: LicenseContractQuery, offset: number
 }
 
 export function toFieldsBody(fields: LicenseContractFields): Schemas['LicenseContractFieldsRequest'] {
-  return { tech_owner: fields.techOwner, inspection_cycle: fields.inspection, note: fields.note }
+  return {
+    tech_owner: fields.techOwner,
+    inspection_cycle: fields.inspection,
+    note: fields.note,
+    ...(fields.amount === undefined ? {} : { amount: fields.amount }),
+  }
 }
 
 export function toIssueBody(input: LicenseIssueInput): Schemas['LicenseIssueRequest'] {

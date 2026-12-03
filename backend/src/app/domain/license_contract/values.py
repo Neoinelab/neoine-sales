@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, NewType
 
 from app.domain.common.errors import InvalidValueError
 from app.domain.common.validation import assign, check_date_in_bounds, reject_nul
+from app.domain.deal.values import AMOUNT_MAX
 from app.domain.license_contract.term import TermUnit, license_end
 
 if TYPE_CHECKING:
@@ -37,12 +38,17 @@ TERM_MAX = 99
 class ContractStatus(StrEnum):
     NOT_ISSUED = "not_issued"
     ISSUED_NEW = "issued_new"
+    RENEWAL_NEGOTIATING = "renewal_negotiating"
     ISSUED_RENEWAL = "issued_renewal"
     ENDED = "ended"
 
     @property
     def is_issued(self) -> bool:
-        return self in (ContractStatus.ISSUED_NEW, ContractStatus.ISSUED_RENEWAL)
+        return self in (
+            ContractStatus.ISSUED_NEW,
+            ContractStatus.RENEWAL_NEGOTIATING,
+            ContractStatus.ISSUED_RENEWAL,
+        )
 
 
 class InspectionCycle(StrEnum):
@@ -97,8 +103,13 @@ class ContractFields:
     tech_owner: str
     inspection: InspectionCycle
     note: str
+    amount: int | None = None
 
     def __post_init__(self) -> None:
+        if self.amount is not None and (
+            type(self.amount) is not int or not 1 <= self.amount <= AMOUNT_MAX
+        ):
+            raise InvalidValueError(f"계약 금액은 1~{AMOUNT_MAX:,}원 사이의 정수로 입력하세요.")
         assign(
             self,
             tech_owner=_checked_text(self.tech_owner, "기술담당", TECH_OWNER_MAX),
