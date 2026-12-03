@@ -13,6 +13,7 @@ import pytest
 from app.application.dashboard.criteria import DashboardCriteria
 from app.application.forecast.get_summary import GetForecastSummary
 from app.application.ports.forecast_repository import ForecastCriteria
+from app.domain.code.values import ForecastOutcome
 from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.forecast.period import ForecastPeriod
 from app.domain.forecast.summary import Tally
@@ -143,9 +144,10 @@ async def test_summary_forecast_part_equals_forecast_summary_total(env: DealEnv)
     )
 
     # then: 열·셀·Open 합계가 같고 Lost 열은 없다
-    assert dict(view.forecast_cells) == dict(expected.total.cells)
+    columns = [c for c in expected.columns if c.outcome != ForecastOutcome.LOST]
+    assert dict(view.forecast_cells) == {c.key: expected.total.cells[c.key] for c in columns}
     assert view.open_total == expected.total.open_total
-    assert [c.key for c in view.forecast_columns] == [c.key for c in expected.columns]
+    assert view.forecast_columns == columns
     assert "lost" not in [c.key for c in view.forecast_columns]
 
 
@@ -176,8 +178,9 @@ async def test_summary_forecast_part_equals_forecast_summary_with_owner_and_vend
     )
 
     # then: 열·셀·Open 합계가 같다
-    assert [c.key for c in view.forecast_columns] == [c.key for c in expected.columns]
-    assert dict(view.forecast_cells) == dict(expected.total.cells)
+    columns = [c for c in expected.columns if c.outcome != ForecastOutcome.LOST]
+    assert view.forecast_columns == columns
+    assert dict(view.forecast_cells) == {c.key: expected.total.cells[c.key] for c in columns}
     assert view.open_total == expected.total.open_total
 
 
@@ -443,7 +446,8 @@ async def test_quarters_match_the_forecast_summary_of_each_quarter(env: DealEnv)
                 vendor_id=sap.id,
             )
         )
-        assert dict(row.cells) == dict(expected.total.cells)
+        columns = [c for c in expected.columns if c.outcome != ForecastOutcome.LOST]
+        assert dict(row.cells) == {c.key: expected.total.cells[c.key] for c in columns}
         assert row.open_total == expected.total.open_total
         assert row.total == row.open_total.add(row.cells["won"])
     # then: 다른 담당자·Vendor의 Deal은 들지 않는다(Q2에 SAP인 other의 Pipeline 5원만 있다)

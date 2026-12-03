@@ -27,7 +27,7 @@ UNUSED_DATABASE_URL = "postgresql+asyncpg://user:pw@localhost:5432/none"  # 접�
 SESSION_COOKIE = "neoine_session"
 URL = "/api/v1/forecast/summary"
 ISO_WITH_OFFSET = re.compile(r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$")
-COLUMN_KEYS = ["pipeline", "best", "most_likely", "commit", "won"]
+COLUMN_KEYS = ["pipeline", "best", "most_likely", "commit", "won", "lost"]
 SERVER_NOW = datetime.fromisoformat("2026-10-15T09:00:00+09:00")
 
 
@@ -133,7 +133,7 @@ async def test_response_has_the_documented_shape_with_server_time() -> None:
     }
     assert [c["key"] for c in body["columns"]] == COLUMN_KEYS
     assert set(body["columns"][0]) == {"key", "name", "outcome", "order"}
-    assert [c["outcome"] for c in body["columns"]][-1] == "won"
+    assert [c["outcome"] for c in body["columns"]][-1] == "lost"
 
 
 async def test_month_period_has_the_month_range() -> None:
@@ -166,7 +166,6 @@ async def test_a_year_without_deals_returns_every_column_and_zero_totals() -> No
     # when: year=2031로 요약을 읽는다
     async with _client(use_cases, role=Role.USER) as http:
         response = await http.get(URL, params={"year": 2031})
-    # then: 200이고 열은 기본 5개, 행은 없고 합계 셀·Open 합계가 모두 0이다
     assert response.status_code == 200
     body = response.json()
     assert [c["key"] for c in body["columns"]] == COLUMN_KEYS

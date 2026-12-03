@@ -41,7 +41,7 @@
 
 | 용어 | 뜻 |
 | --- | --- |
-| 카탈로그 | 리포트에 쓸 수 있는 필드 45개(Deal 29 + Deal Actions 12 + Comments 4)와 한도·어휘. 여기 없는 key는 어떤 경로로도 SQL에 닿지 않는다 |
+| 카탈로그 | 리포트에 쓸 수 있는 필드 46개(Deal 30 + Deal Actions 12 + Comments 4)와 한도·어휘. 여기 없는 key는 어떤 경로로도 SQL에 닿지 않는다 |
 | 정의 | 조회 요청 하나: `columns`(컬럼 목록), `conditions`(조건 목록), `combine`(and/or), `row_limit` |
 | 컬럼 | 필드 + 표시 이름·포맷·앞 N자·그룹핑·집계·정렬 |
 | 그룹핑 리포트 | 그룹 컬럼(`group: true`)이 하나라도 있는 정의. 나머지 컬럼은 모두 집계가 된다 |
@@ -71,40 +71,41 @@
 | 6 | `deal.customer_company` | 고객사 | text | 연결된 고객 연락처의 회사 |
 | 7 | `deal.customer_contact` | 고객 담당자 | text | 연결된 고객 연락처의 이름 |
 | 8 | `deal.partner_company` | 파트너사(현재) | text | 활성 파트너 연결의 회사 |
-| 9 | `deal.vendor` | Vendor | code | 값 id, 출처 `vendors` |
-| 10 | `deal.status` | Status | code | 값 key, 출처 `status_codes` |
-| 11 | `deal.forecast` | Forecast | code | 값 key, 출처 `forecast_codes` |
-| 12 | `deal.forecast_outcome` | Forecast 구분 | code | 정적: open/Open, won/Won, lost/Lost |
-| 13 | `deal.quote_submitted` | 견적 제출 | code | 정적: YES/YES, NO/NO |
-| 14 | `deal.poc_state` | POC 상태 | code | 정적: YES, ING, NO |
-| 15~18 | `deal.bant_budget`·`deal.bant_authority`·`deal.bant_need`·`deal.bant_timeline` | BANT Budget·BANT Authority·BANT Need·BANT Timeline | code | 값 id, 출처 `bant_labels`, `options_category` = budget·authority·need·timeline |
-| 19 | `deal.risk` | 경고 | code | 정적: overdue/기한초과, stale/미업데이트 |
-| 20 | `deal.amount` | 금액 | number | `unit: krw`, 기본 집계 합계, Deal 숫자 |
-| 21 | `deal.users` | Users count | number | 기본 집계 합계, Deal 숫자 |
-| 22 | `deal.status_days` | Status 체류 일수 | number | 기본 집계 평균, Deal 숫자 |
-| 23 | `deal.expected_close` | Expected Close | date | |
-| 24 | `deal.quote_submitted_date` | 견적 제출일 | date | |
-| 25 | `deal.poc_completed_date` | POC 완료일 | date | |
-| 26 | `deal.created_at` | 등록일 | datetime | |
-| 27 | `deal.last_updated_at` | 최종 업데이트 | date | RK-R2의 `last_updated_on`(key 유지, RQ-R58) |
-| 28 | `deal.status_changed_at` | Status 진입일 | date | `status_changed_on`(key 유지, RQ-R58) |
-| 29 | `deal.comment` | Comment(Deal 전체) | text | 그 Deal 소속 Comment 전부(Deal Comment와 Action Comment 모두)를 작성 순(created_at·id 오름차순)으로 줄바꿈("\n")으로 이은 값. 없으면 null. Deal 필드(RQ-R61) |
-| 30 | `action.action` | 진행사항 | text | |
-| 31 | `action.next_action` | Next Action | text | |
-| 32 | `action.comment` | Comment(Action) | text | 그 Action에 연결된 Action Comment만 작성 순으로 줄바꿈으로 이은 값. 없으면 null(RQ-R60) |
-| 33 | `action.actor` | 수행자 | user | 값 id, 출처 `users` |
-| 34 | `action.type` | Action 유형 | code | 값 id, 출처 `action_types` |
-| 35 | `action.next_action_status` | Next Action 상태 | code | 정적: Next Action 상태 3개와 그 라벨(NA-R1) |
-| 36 | `action.status` | 당시 Status | code | 값 key, 출처 `status_codes`. Action 등록 요청 시점 값(수행일 당시 아님, AC-R37) |
-| 37 | `action.forecast` | 당시 Forecast | code | 값 key, 출처 `forecast_codes`. 등록 요청 시점 값(AC-R37) |
-| 38 | `action.due_date` | Due Date | date | |
-| 39 | `action.acted_at` | 수행일 | date | Action `acted_on`(key 유지, RQ-R58) |
-| 40 | `action.closed_at` | 종료일 | date | Next Action 종료일 `next_action_closed_on`(key 유지, RQ-R58) |
-| 41 | `action.count` | Action 건수 | number | 가상 필드: 그룹핑 전용, 조건 불가, 집계 건수 고정 |
-| 42 | `comment.body` | Comment 본문 | text | 개별 Comment 본문 |
-| 43 | `comment.created_at` | 작성일자 | datetime | Comment 작성 시각 |
-| 44 | `comment.updated_at` | 수정일자 | datetime | Comment 수정 시각 |
-| 45 | `comment.author` | 작성자 | user | Comment 작성자이며 조건 값은 사용자 ID |
+| 9 | `deal.partner_contact` | 파트너 담당자 | text | 활성 파트너 연락처의 이름. 활성 연결이 없으면 null. |
+| 10 | `deal.vendor` | Vendor | code | 값 id, 출처 `vendors` |
+| 11 | `deal.status` | Status | code | 값 key, 출처 `status_codes` |
+| 12 | `deal.forecast` | Forecast | code | 값 key, 출처 `forecast_codes` |
+| 13 | `deal.forecast_outcome` | Forecast 구분 | code | 정적: open/Open, won/Won, lost/Lost |
+| 14 | `deal.quote_submitted` | 견적 제출 | code | 정적: YES/YES, NO/NO |
+| 15 | `deal.poc_state` | POC 상태 | code | 정적: YES, ING, NO |
+| 16~19 | `deal.bant_budget`·`deal.bant_authority`·`deal.bant_need`·`deal.bant_timeline` | BANT Budget·BANT Authority·BANT Need·BANT Timeline | code | 값 id, 출처 `bant_labels`, `options_category` = budget·authority·need·timeline |
+| 20 | `deal.risk` | 경고 | code | 정적: overdue/기한초과, stale/미업데이트 |
+| 21 | `deal.amount` | 금액 | number | `unit: krw`, 기본 집계 합계, Deal 숫자 |
+| 22 | `deal.users` | Users count | number | 기본 집계 합계, Deal 숫자 |
+| 23 | `deal.status_days` | Status 체류 일수 | number | 기본 집계 평균, Deal 숫자 |
+| 24 | `deal.expected_close` | Expected Close | date | |
+| 25 | `deal.quote_submitted_date` | 견적 제출일 | date | |
+| 26 | `deal.poc_completed_date` | POC 완료일 | date | |
+| 27 | `deal.created_at` | 등록일 | datetime | |
+| 28 | `deal.last_updated_at` | 최종 업데이트 | date | RK-R2의 `last_updated_on`(key 유지, RQ-R58) |
+| 29 | `deal.status_changed_at` | Status 진입일 | date | `status_changed_on`(key 유지, RQ-R58) |
+| 30 | `deal.comment` | Comment(Deal 전체) | text | 그 Deal 소속 Comment 전부(Deal Comment와 Action Comment 모두)를 작성 순(created_at·id 오름차순)으로 줄바꿈("\n")으로 이은 값. 없으면 null. Deal 필드(RQ-R61) |
+| 31 | `action.action` | 진행사항 | text | |
+| 32 | `action.next_action` | Next Action | text | |
+| 33 | `action.comment` | Comment(Action) | text | 그 Action에 연결된 Action Comment만 작성 순으로 줄바꿈으로 이은 값. 없으면 null(RQ-R60) |
+| 34 | `action.actor` | 수행자 | user | 값 id, 출처 `users` |
+| 35 | `action.type` | Action 유형 | code | 값 id, 출처 `action_types` |
+| 36 | `action.next_action_status` | Next Action 상태 | code | 정적: Next Action 상태 3개와 그 라벨(NA-R1) |
+| 37 | `action.status` | 당시 Status | code | 값 key, 출처 `status_codes`. Action 등록 요청 시점 값(수행일 당시 아님, AC-R37) |
+| 38 | `action.forecast` | 당시 Forecast | code | 값 key, 출처 `forecast_codes`. 등록 요청 시점 값(AC-R37) |
+| 39 | `action.due_date` | Due Date | date | |
+| 40 | `action.acted_at` | 수행일 | date | Action `acted_on`(key 유지, RQ-R58) |
+| 41 | `action.closed_at` | 종료일 | date | Next Action 종료일 `next_action_closed_on`(key 유지, RQ-R58) |
+| 42 | `action.count` | Action 건수 | number | 가상 필드: 그룹핑 전용, 조건 불가, 집계 건수 고정 |
+| 43 | `comment.body` | Comment 본문 | text | 개별 Comment 본문 |
+| 44 | `comment.created_at` | 작성일자 | datetime | Comment 작성 시각 |
+| 45 | `comment.updated_at` | 수정일자 | datetime | Comment 수정 시각 |
+| 46 | `comment.author` | 작성자 | user | Comment 작성자이며 조건 값은 사용자 ID |
 
 형식별 허용표(카탈로그 각 필드의 `formats`·`operators`·`aggregates`·기본값)
 
@@ -122,7 +123,7 @@
 
 카탈로그 (`GET /reports/fields`)
 - **RQ-R1** `GET /reports/fields`와 `POST /reports/query`는 로그인한 모든 역할이 부른다(업무 조회, PL-R2). `POST /reports/query`는 POST지만 저장·변경이 없어 역할 가드가 없고 `user`도 실행한다. 미인증은 401 `unauthenticated`(PL-R5), `POST`는 CSRF 헤더가 없으면 403 `csrf`(PL-R9, 판정 순서 PL-R4). 두 경로 모두 아무것도 저장하지 않는다. 모든 역할이 모든 Deal을 대상으로 같은 결과를 받는다.
-- **RQ-R2** 카탈로그 응답은 정확히 `{limits, entities, formats, operators, aggregates, relative_periods, fields}`다. `fields`는 2.2 표의 45개를 `deal.*` 29개, `action.*` 12개, `comment.*` 4개 순으로 담는다. 각 항목은 `{key, label, entity, type, formats, default_format, unit, operators, aggregates, default_aggregate, groupable, filterable, requires_grouping, deal_number, value_kind, options, options_source, options_category}`다. 필드 키의 접두어는 `entity`와 같다. `entities`는 Deal, Deal Actions, Comments 순이다.
+- **RQ-R2** 카탈로그 응답은 정확히 `{limits, entities, formats, operators, aggregates, relative_periods, fields}`다. `fields`는 2.2 표의 46개를 `deal.*` 30개, `action.*` 12개, `comment.*` 4개 순으로 담는다. 각 항목은 `{key, label, entity, type, formats, default_format, unit, operators, aggregates, default_aggregate, groupable, filterable, requires_grouping, deal_number, value_kind, options, options_source, options_category}`다. 필드 키의 접두어는 `entity`와 같다. `entities`는 Deal, Deal Actions, Comments 순이다.
 - **RQ-R3** 각 필드의 `formats`·`default_format`·`operators`·`aggregates`는 2.2 형식별 허용표대로다. text·code·user·number는 `formats: []`, `default_format: null`이다. 숫자 필드는 `default_aggregate`가 있고(금액·Users count 합계, Status 체류 일수 평균) `deal_number: true`이며, 그 밖의 필드는 `default_aggregate: null`·`deal_number: false`다.
 - **RQ-R4** `unit`이 있는 필드는 `deal.amount`(`"krw"`, 원 단위) 하나뿐이다. `action.count`는 `operators: []`·`aggregates: []`·`default_aggregate: "count"`·`groupable: false`·`filterable: false`·`requires_grouping: true`·`deal_number: false`이며, `requires_grouping: true`인 필드는 이것 하나다. 그 밖의 필드는 모두 `groupable: true`·`filterable: true`다.
 - **RQ-R5** code·user 필드의 조건 값: 정적 선택지 필드(Forecast 구분·견적 제출·POC 상태·경고·Next Action 상태)는 `value_kind: "key"`와 `options: [{value, label}]`(2.2 표 순서)를 갖고 `options_source: null`이다. 경고의 선택지는 overdue·stale 둘뿐이다(결과 값의 "기한초과·미업데이트"는 선택지가 아니다). 출처 필드는 `options: null`과 `options_source`(`users`·`vendors`·`status_codes`·`forecast_codes`·`bant_labels`·`action_types`)를 갖고, `value_kind`는 담당자·수행자·Vendor·BANT·Action 유형이 `"id"`, Status·Forecast(당시 포함)가 `"key"`다. BANT 필드는 `options_category`(budget·authority·need·timeline)를 갖고 그 밖은 null이다.
@@ -170,7 +171,7 @@
   - SQL처럼 보이는 값은 글자 그대로 비교하며 데이터는 바뀌지 않는다(RQ-R34).
 - **RQ-R23** 상대 기간은 **조회할 때마다** 서버 업무 날짜(오늘, TM-R4)로 다시 풀린다: last_1_month·last_3_months·last_6_months = `months_before(오늘, 1·3·6)`(TM-R6) ~ 오늘, this_year = 올해 1-1~12-31, this_quarter = 이번 분기 첫날~마지막 날, this_month = 이번 달 1일~말일, last_n_days(N) = 오늘−(N−1)일 ~ 오늘, before_today = ~어제(시작 없음). 양끝 포함이고, 시각 필드는 RQ-R22의 반열린 구간이 된다. 저장한 리포트도 실행할 때 다시 푼다.
 - **RQ-R24** 경고(`deal.risk`) 조건은 Deals 목록 경고 필터(DL-R12)와 같은 판정(RK-R3~RK-R7, 경고 기준 `stale_days`는 조회 시점 설정, 없으면 기본값)이다. `in [overdue]`는 기한초과, `in [stale]`은 미업데이트, `in [overdue, stale]`은 둘 중 하나, `not_in`은 `in`의 여집합, `is_empty`는 경고가 없는 Deal을 고른다. Forecast가 `won` 또는 `lost`이면 모든 경고에서 제외하고, Status가 `contract_completed`이면 미업데이트에서 제외한다.
-- **RQ-R25** 결과 값(표시 값): code 필드는 이름(Status·Forecast는 코드 이름 CD-R1, Vendor 이름, BANT는 Label 이름, Action 유형 이름), 정적 선택지 필드는 그 라벨(경고 값은 "기한초과"·"미업데이트"·"기한초과·미업데이트" 또는 null), user 필드는 표시 이름(없거나 빈 값이면 아이디)이고 퇴사자는 뒤에 "(퇴사)"(US-R12). 고객사·고객 담당자는 연결된 고객 연락처, 파트너사(현재)는 활성 파트너 연결의 회사다. `deal.status_days`·`deal.last_updated_at`·`deal.risk`는 Deals 목록 행의 값과 같다(RK-R6·RK-R10, 최종 업데이트는 RK-R2).
+- **RQ-R25** 결과 값(표시 값): code 필드는 이름(Status·Forecast는 코드 이름 CD-R1, Vendor 이름, BANT는 Label 이름, Action 유형 이름), 정적 선택지 필드는 그 라벨(경고 값은 "기한초과"·"미업데이트"·"기한초과·미업데이트" 또는 null), user 필드는 표시 이름(없거나 빈 값이면 아이디)이고 퇴사자는 뒤에 "(퇴사)"(US-R12). 고객사·고객 담당자는 연결된 고객 연락처, 파트너사(현재)와 파트너 담당자는 활성 파트너 연락처의 회사와 이름이다. 활성 연결이 없으면 두 값은 null이다. `deal.status_days`·`deal.last_updated_at`·`deal.risk`는 Deals 목록 행의 값과 같다(RK-R6·RK-R10, 최종 업데이트는 RK-R2).
 - **RQ-R26** 날짜 묶음 포맷: year = 정수 연도, quarter = 텍스트 `"YYYY Qn"`, month = 텍스트 `"YYYY-MM"`, ymd = 날짜(시각 필드는 업무 날짜). 시각 필드는 업무 시간대 오프셋의 달력 날짜로 묶는다(예: `2026-12-31T15:30Z`는 +09:00에서 2027년·`"2027-01"`·2027-01-01). 표시 전용 포맷(ymd_hm·weekday·relative)과 포맷 없음은 SQL 식을 바꾸지 않아 원래 값으로 묶는다.
 - **RQ-R27** 결과 열의 `value_type`: 집계가 count·count_distinct면 `integer`, avg면 `decimal`, sum·min·max이거나 숫자 필드면 `integer`, 날짜·시각 필드는 포맷 year → `integer`, quarter·month → `text`, 날짜 필드이거나 포맷 ymd → `date`, 그 밖 → `datetime`, 나머지는 `text`. 값: integer는 정수, decimal은 소수 둘째 자리 반올림 실수, date는 `YYYY-MM-DD`, datetime은 서버 오프셋 ISO 시각(TM-R8), 빈 값은 null.
 - **RQ-R28** 그룹핑: 그룹 컬럼들의 조합으로 묶는다. 묶는 기준은 code·user 필드면 id·key(이름이 같아도 다른 값이면 다른 그룹), 날짜는 묶음 포맷 값, 그 밖은 원래 값이다. 행이 있는 그룹만 나온다. `total_count`는 그룹 수다.
@@ -324,7 +325,7 @@ RQ-R38~RQ-R56.
 | 코드 | 케이스 | 규칙·UC | 층 | 테스트 위치 |
 | --- | --- | --- | --- | --- |
 | RQ-001 | 로그인한 사용자는 필드 카탈로그를 받고 미인증은 401이다 | RQ-R1, RQ-R2, RQ-UC1 | backend | `web/test_report_routes.py` |
-| RQ-002 | 카탈로그는 Deal 29개·Deal Actions 12개를 정해진 key·이름·순서로 담는다 | RQ-R2, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
+| RQ-002 | 카탈로그는 Deal 30개·Deal Actions 12개를 정해진 key·이름·순서로 담는다 | RQ-R2, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-003 | 필드마다 형식별 포맷·연산자·집계와 기본값을 갖는다 | RQ-R3, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-004 | 숫자 필드는 포맷이 없고 금액만 원 단위이며 이름이 '금액'이다 | RQ-R3, RQ-R4, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-005 | Action 건수는 그룹핑 전용·조건 불가·집계 건수 고정이다 | RQ-R4, RQ-UC1 | backend | `domain/test_report_catalog.py` |
@@ -456,9 +457,9 @@ RQ-R38~RQ-R56.
 - When `GET /reports/fields`를 부르고, 로그인하지 않은 채 같은 경로를 부른다
 - Then 첫 요청은 200이고 본문 키는 정확히 `limits`·`entities`·`formats`·`operators`·`aggregates`·`relative_periods`·`fields`, `fields` key 순서는 카탈로그 순서, `entities` key는 `deal`·`action`·`comment`이며, 둘째 요청은 401 `unauthenticated`다
 
-### RQ-002 카탈로그는 Deal 29개·Deal Actions 12개·Comments 4개를 담는다
+### RQ-002 카탈로그는 Deal 30개·Deal Actions 12개·Comments 4개를 담는다
 - When 카탈로그를 읽는다
-- Then 필드 45개의 키·이름·순서는 2.2 표와 같고, 각 필드의 키 접두어가 `entity`와 같다.
+- Then 필드 46개의 키·이름·순서는 2.2 표와 같고, 각 필드의 키 접두어가 `entity`와 같다.
 
 ### RQ-003 필드마다 형식별 포맷·연산자·집계와 기본값을 갖는다
 - When 카탈로그를 읽는다
@@ -630,9 +631,9 @@ RQ-R38~RQ-R56.
 - Then 각 행의 경고 라벨("기한초과"·"미업데이트"·"기한초과·미업데이트"·null), 체류 일수, 최종 업데이트일이 같은 Deal의 Deals 목록 `risk`·`status_days`·`last_updated_on`과 같다
 
 ### RQ-041 코드·사용자·연락처 필드는 이름으로 보이고 퇴사자는 (퇴사)가 붙는다
-- Given 퇴사한 "kim2"가 담당자이고 Status 진행 중·Vendor SAP·고객 연락처(회사 "ACME", 이름 "홍길동")·지난 파트너 연결 "OldP"와 활성 파트너 연결 "NewP"인 Deal, 수행자 KIM의 Action
-- When 컬럼 `[deal.owner, deal.status, deal.vendor, deal.customer_company, deal.customer_contact, deal.partner_company, action.actor]`로 조회한다
-- Then 값은 "kim2(퇴사)", Status 코드 이름, "SAP", "ACME", "홍길동", "NewP", KIM 표시 이름이다
+- Given 퇴사한 "kim2"가 담당자이고 Status 진행 중·Vendor SAP·고객 연락처(회사 "ACME", 이름 "홍길동")·지난 파트너 연결 "OldP"와 활성 파트너 연결(회사 "NewP", 이름 "김파트너")인 Deal, 수행자 KIM의 Action
+- When 컬럼 `[deal.owner, deal.status, deal.vendor, deal.customer_company, deal.customer_contact, deal.partner_company, deal.partner_contact, action.actor]`로 조회한다
+- Then 값은 "kim2(퇴사)", Status 코드 이름, "SAP", "ACME", "홍길동", "NewP", "김파트너", KIM 표시 이름이다
 
 ### RQ-042 날짜 묶음 포맷은 분기·월·연도 경계를 지키고 표시 전용 포맷은 원래 값으로 묶는다
 - Given Expected Close 2026-03-31·2026-04-01·2026-12-31·2027-01-01인 Deal

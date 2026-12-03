@@ -41,6 +41,7 @@
 /* Deal에서 오는 읽기 전용 값(고객사명·Vendor·제품명·파트너사·담당영업) */
 .contract-deal-values .contract-edit-grid { grid-template-columns: 1fr; gap: 4px; }
 .contract-deal-values { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+.contract-deal-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .contract-deal-heading { margin: 0; font-size: var(--font-base); color: var(--muted); }
 .contract-deal-value { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: 8px; align-items: baseline; min-width: 0; overflow-wrap: anywhere; }
 .contract-delete-button { margin-right: auto; }

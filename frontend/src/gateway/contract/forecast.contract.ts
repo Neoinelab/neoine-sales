@@ -1,6 +1,6 @@
 /**
  * Forecast 요약 계약. mock과 실제 서버가 같은 결과를 내야 한다.
- * 시드에 기대지 않고 구조·불변식(Lost 제외, Total 정의, 합계 = 행 합, 원장 일치)만 본다.
+ * 시드에 기대지 않고 구조·불변식(Lost 포함, Total 정의, 합계 = 행 합, 원장 일치)만 본다.
  */
 
 import { describe, expect, it } from 'vitest'
@@ -39,19 +39,18 @@ export function forecastContract(make: MakeGateway): void {
     })
 
     // 테스트 코드: FC-050
-    it('열은 Lost를 뺀 Forecast 코드를 코드 순서로 나열한다', async () => {
+    it('열은 Lost를 포함한 Forecast 코드를 코드 순서로 나열한다', async () => {
       // given: user 게이트웨이
       const { forecast } = await make('user')
 
       // when: 요약을 읽는다
       const { columns } = await forecast.summary({ year: 2026 })
 
-      // then: lost가 없고 outcome이 open·won이며 order가 오름차순이다
-      expect(columns.map((c) => c.key)).not.toContain('lost')
-      expect(columns.every((c) => c.outcome === 'open' || c.outcome === 'won')).toBe(true)
+      // then: Lost outcome이 포함되고 order가 오름차순이다
+      expect(columns).toContainEqual(expect.objectContaining({ key: 'lost', outcome: 'lost' }))
       const orders = columns.map((c) => c.order)
       expect(orders).toEqual([...orders].sort((a, b) => a - b))
-      expect(columns.map((c) => c.key)).toEqual(expect.arrayContaining(['pipeline', 'best', 'most_likely', 'commit', 'won']))
+      expect(columns.map((c) => c.key)).toEqual(expect.arrayContaining(['pipeline', 'best', 'most_likely', 'commit', 'won', 'lost']))
     })
 
     // 테스트 코드: FC-050
@@ -107,13 +106,13 @@ export function forecastContract(make: MakeGateway): void {
       ['quarter', { year: 2026, quarter: 4 }],
       ['month', { year: 2026, month: 11 }],
       ['next january', { year: 2027, month: 1 }],
-    ])('%s 조건에서 Lost를 뺀 Deal 목록(원장) 합과 같다', async (_name, query) => {
+    ])('%s 조건에서 Lost를 포함한 Deal 목록(원장) 합과 같다', async (_name, query) => {
       // given: user 게이트웨이
       const gateway = await make('user')
 
       // when: 요약과 같은 조건의 Deal 목록을 읽는다
       const summary = await gateway.forecast.summary(query)
-      const deals = (await ledger(gateway, query)).filter((d) => d.forecastKey !== 'lost')
+      const deals = await ledger(gateway, query)
 
       // then: 합계 행의 Open 합과 Won 셀이 원장 합과 같다
       const open = new Set(openKeys(summary))
@@ -240,11 +239,11 @@ export function forecastContract(make: MakeGateway): void {
       for (const item of await forecast.snapshots()) {
         const summary = await forecast.snapshotSummary(item.period, { year: Number(item.period.slice(0, 4)) })
 
-        // then: basis snapshot, 기준 월, 생성 시각이 맞고 lost 열이 없다
+        // then: basis snapshot, 기준 월, 생성 시각이 맞고 Lost 열이 있다
         expect(summary.basis).toBe('snapshot')
         expect(summary.snapshotPeriod).toBe(item.period)
         expect(summary.asOf).toBe(item.takenAt)
-        expect(summary.columns.map((c) => c.key)).not.toContain('lost')
+        expect(summary.columns).toContainEqual(expect.objectContaining({ key: 'lost', outcome: 'lost' }))
       }
     })
   })

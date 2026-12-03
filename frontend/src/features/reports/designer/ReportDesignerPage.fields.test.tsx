@@ -27,6 +27,20 @@ describe('필드 목록', () => {
     expect(screen.queryByRole('button', { name: 'Status 컬럼에 추가' })).not.toBeInTheDocument()
   })
 
+  it('고객 담당자와 파트너 담당자를 각각 선택해 조회할 수 있다', async () => {
+    const { user } = await openDesigner()
+    const deal = within(screen.getByRole('group', { name: 'Deal' }))
+    const labels = ['고객 담당자', '파트너 담당자']
+    for (const label of labels) {
+      await user.click(deal.getByRole('button', { name: `${label} 컬럼에 추가` }))
+    }
+
+    await runQuery(user)
+
+    const table = await screen.findByRole('table', { name: '조회 결과' })
+    expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toEqual(labels)
+  })
+
   // 테스트 코드: CM-084
   it('Comments 그룹에서 본문과 작성·수정일자 및 작성자를 조회할 수 있다', async () => {
     // when: 새 리포트 작성 화면의 필드 목록을 연다

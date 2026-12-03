@@ -2,11 +2,10 @@ import type { ForecastCell, ForecastColumn, ForecastSummary, ForecastSummaryRow 
 import { AMOUNT_LABEL } from '../../shared/model/money'
 import { AmountText } from '../../shared/ui/AmountText'
 
-/** 표시 순서: Open은 확률이 높은 순(Commit → Pipeline), Won은 마지막 별도 열. 게이트웨이는 코드 order(Pipeline → Commit)로 준다. */
-export function displayColumns(columns: ForecastColumn[]): { open: ForecastColumn[]; won: ForecastColumn[] } {
+function displayColumns(columns: ForecastColumn[]): { open: ForecastColumn[]; closed: ForecastColumn[] } {
   return {
     open: columns.filter((c) => c.outcome === 'open').reverse(),
-    won: columns.filter((c) => c.outcome === 'won'),
+    closed: [...columns.filter((c) => c.outcome === 'won'), ...columns.filter((c) => c.outcome === 'lost')],
   }
 }
 
@@ -29,12 +28,12 @@ interface Props {
 interface RowProps {
   row: ForecastSummaryRow
   open: ForecastColumn[]
-  won: ForecastColumn[]
+  closed: ForecastColumn[]
   selected: boolean
   onSelect: (() => void) | undefined
 }
 
-function OwnerRow({ row, open, won, selected, onSelect }: RowProps) {
+function OwnerRow({ row, open, closed, selected, onSelect }: RowProps) {
   return (
     <tr className={onSelect && selected ? 'fc-selected' : undefined}>
       <th scope="row">
@@ -54,7 +53,7 @@ function OwnerRow({ row, open, won, selected, onSelect }: RowProps) {
       <td className="fc-num fc-total">
         <CellValue cell={row.total} />
       </td>
-      {won.map((c) => (
+      {closed.map((c) => (
         <td key={c.key} className="fc-num">
           <CellValue cell={row.cells[c.key]} />
         </td>
@@ -63,9 +62,8 @@ function OwnerRow({ row, open, won, selected, onSelect }: RowProps) {
   )
 }
 
-/** 담당자별 요약 표. 열: Commit / Most Likely / Best / Pipeline / Total(Open) / Won. 좁은 화면에서는 가로 스크롤. */
 export function SummaryTable({ summary, selectedId, onSelect }: Props) {
-  const { open, won } = displayColumns(summary.columns)
+  const { open, closed } = displayColumns(summary.columns)
   const { totalRow } = summary
   return (
     // 가로 스크롤 영역은 키보드로 스크롤할 수 있어야 하므로 포커스를 받는다(WCAG 2.1.1).
@@ -84,7 +82,7 @@ export function SummaryTable({ summary, selectedId, onSelect }: Props) {
             <th scope="col" className="fc-num fc-total">
               Total(Open)
             </th>
-            {won.map((c) => (
+            {closed.map((c) => (
               <th key={c.key} scope="col" className="fc-num">
                 {c.name}
               </th>
@@ -97,7 +95,7 @@ export function SummaryTable({ summary, selectedId, onSelect }: Props) {
               key={row.ownerId ?? 'none'}
               row={row}
               open={open}
-              won={won}
+              closed={closed}
               selected={row.ownerId === selectedId}
               onSelect={onSelect && (() => onSelect(row.ownerId === selectedId ? undefined : (row.ownerId ?? undefined)))}
             />
@@ -114,7 +112,7 @@ export function SummaryTable({ summary, selectedId, onSelect }: Props) {
             <td className="fc-num fc-total">
               <CellValue cell={totalRow.total} />
             </td>
-            {won.map((c) => (
+            {closed.map((c) => (
               <td key={c.key} className="fc-num">
                 <CellValue cell={totalRow.cells[c.key]} />
               </td>

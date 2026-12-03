@@ -20,14 +20,14 @@ async function ledger(gw: Gw, query: ForecastQuery) {
 }
 
 describe('forecast.summary', () => {
-  it('열은 Forecast 코드 순서이고 Lost는 제외된다', async () => {
+  it('열은 Lost를 포함한 Forecast 코드 순서다', async () => {
     // given: han으로 로그인한 Fake
     const { gateway } = await mockAs('han')
     // when: 2026년 요약을 읽는다
     const summary = await gateway.forecast.summary({ year: 2026 })
     // then: 열이 코드 순서이고 outcome이 맞으며 조건이 그대로 담긴다
-    expect(summary.columns.map((c) => c.key)).toEqual(['pipeline', 'best', 'most_likely', 'commit', 'won'])
-    expect(summary.columns.map((c) => c.outcome)).toEqual(['open', 'open', 'open', 'open', 'won'])
+    expect(summary.columns.map((c) => c.key)).toEqual(['pipeline', 'best', 'most_likely', 'commit', 'won', 'lost'])
+    expect(summary.columns.map((c) => c.outcome)).toEqual(['open', 'open', 'open', 'open', 'won', 'lost'])
     expect(summary.query).toEqual({ year: 2026 })
   })
 
@@ -94,7 +94,7 @@ describe('forecast.summary', () => {
     expect([dec.code, jan.code]).toHaveLength(2)
   })
 
-  it('Lost Deal은 어떤 열에도 합산되지 않는다', async () => {
+  it('Lost Deal도 해당 Forecast 열에 합산된다', async () => {
     // given: Lost Deal이 있는 연도
     const { gateway } = await mockAs('kim')
     const d16 = await gateway.deals.get(dealCode(16))
@@ -102,8 +102,8 @@ describe('forecast.summary', () => {
     const before = await gateway.forecast.summary({ year: Number(d16.revenueDate.slice(0, 4)) })
     const total = Object.values(before.totalRow.cells).reduce((s, c) => s + c.count, 0)
     const { items } = await ledger(gateway, { year: Number(d16.revenueDate.slice(0, 4)) })
-    // then: 요약 건수는 Lost가 아닌 Deal 수와 같다
-    expect(total).toBe(items.filter((d) => d.forecastKey !== 'lost').length)
+    // then: 요약 건수는 전체 Deal 수와 같다
+    expect(total).toBe(items.length)
   })
 
   it('Forecast 변경은 요약에 즉시 반영된다', async () => {

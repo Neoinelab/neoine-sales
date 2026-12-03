@@ -33,7 +33,7 @@
 | 스냅숏 | 기준 월 하나에 대해 저장해 둔 집계(열 = 그때의 Forecast 코드 목록, 셀 = 그때의 모든 Deal 묶음). `basis: "snapshot"` |
 | 기준 월(period) | 스냅숏의 이름인 연·월. 텍스트 형식은 `YYYY-MM` 하나뿐 |
 | 기간 | 요약 조건의 Expected Close 범위: 연 / 연+분기 / 연+월(양끝 포함, 분기와 월은 함께 쓸 수 없음) |
-| 열(column) | Lost가 아닌 Forecast 코드 하나(`{key, name, outcome, order}`) |
+| 열(column) | Forecast 코드 하나(`{key, name, outcome, order}`) |
 | 셀(cell) | (담당자, Forecast key)의 건수·금액. 금액은 `revenue_amount`(원) 합 |
 | Total(Open) / `open_total` | outcome이 `open`인 열의 셀 합(Won·Lost 제외) |
 | 원장 | 같은 조건의 Deal 목록(`GET /deals`, DL-R1) |
@@ -60,12 +60,12 @@
 - **FC-R1** 로그인한 모든 역할이 읽는다(업무 조회, PL-R2). 읽기만 하고 아무것도 저장하지 않는다. 미인증은 401 `unauthenticated`(PL-R5). 다른 담당자의 숫자도 모든 역할에게 같다.
 - **FC-R2** 쿼리 키는 `year`(필수), `quarter`, `month`, `owner_user_id`, `vendor_id` 다섯 개뿐이다. `year`는 정수 1900~9999, `quarter`는 정수 1~4 **한 값**(Deal 목록과 달리 여러 분기를 받지 않음), `month`는 정수 1~12, `owner_user_id`·`vendor_id`는 쿼리 id(PL-R15)다. 판정 순서: 401 → 422 `request-validation`(`year` 누락·정수 아님·범위 밖, `quarter`·`month` 범위 밖, id 형식, 모르는 키 — 예: `vendor=SAP`) → 422 `invalid-value` "Quarter와 월은 함께 선택할 수 없습니다."(quarter와 month를 함께 줌) → 결과.
 - **FC-R3** 조건은 Deal 목록과 같은 해석(DL-R15)이다: 기간은 Expected Close가 그 해 1월 1일~12월 31일 / 그 분기 첫날~마지막 날 / 그 달 1일~말일(윤년 2월 29일 포함)에 들면 맞는다(DL-R9, 양끝 포함, 12-31은 그 해 Q4·12월, 01-01은 다음 해 Q1·1월). 연도를 채우는 규칙은 없다(`year` 필수). `owner_user_id`는 Owner가 같은 Deal(퇴사자 포함, DL-R5), `vendor_id`는 그 Vendor의 Deal이고 없는 id는 오류 없이 0건이다(DL-R6). Vendor 조건이 없으면 모든 Vendor의 Deal을 센다.
-- **FC-R4** 열(`columns`)은 Forecast 코드 중 outcome이 `lost`가 아닌 것을 코드 order 오름차순으로 나열한 것이다. 항목은 정확히 `{key, name, outcome, order}`이고 이름·순서는 **지금** 코드 값이다(CD-R13 이름 변경, CD-R14 순서 변경이 바로 반영). admin이 추가한 코드(CD-R10, outcome `open`)도 열이 된다. 이름을 바꿔도 key와 그 key의 셀은 그대로다(CD-R9). 조건에 Deal이 없어도 열은 모두 나온다.
-- **FC-R5** 셀은 (담당자, Forecast key)별 Deal 건수와 `revenue_amount` 합(원, 정수)이다. 2^31을 넘는 금액도 정확히 더한다. 각 행의 `cells`는 `columns`와 같은 순서·같은 key의 목록이고 Deal이 없는 칸은 `{count: 0, amount: 0}`이다. Lost Deal은 어떤 셀·합계에도 들어가지 않는다.
+- **FC-R4** 열(`columns`)은 모든 Forecast 코드를 코드 order 오름차순으로 나열한 것이다. 항목은 정확히 `{key, name, outcome, order}`이고 이름·순서는 **지금** 코드 값이다(CD-R13 이름 변경, CD-R14 순서 변경이 바로 반영). admin이 추가한 코드(CD-R10, outcome `open`)도 열이 된다. 이름을 바꿔도 key와 그 key의 셀은 그대로다(CD-R9). 조건에 Deal이 없어도 열은 모두 나온다.
+- **FC-R5** 셀은 (담당자, Forecast key)별 Deal 건수와 `revenue_amount` 합(원, 정수)이다. 2^31을 넘는 금액도 정확히 더한다. 각 행의 `cells`는 `columns`와 같은 순서·같은 key의 목록이고 Deal이 없는 칸은 `{count: 0, amount: 0}`이다. Lost Deal도 해당 코드 셀에 집계한다.
 - **FC-R6** `open_total`은 그 행에서 outcome이 `open`인 열의 셀 합이다(Won·Lost 제외). 합계 행(`total`)은 담당자 행들의 셀 합이고 `owner`는 null이다.
-- **FC-R7** 행(`rows`)은 기간·조건 안에 Open 또는 Won Deal이 한 건이라도 있는 담당자만이다(Lost만 있으면 행이 없다). 행의 `owner`는 UserRef(US-R12)이며 퇴사자도 남는다(`resigned: true`, `label` `<이름>(퇴사)`). 순서: 재직자 먼저 → UserRef `name`의 문자 코드 순 → 사용자 id 순.
+- **FC-R7** 행(`rows`)은 기간·조건 안에 Deal이 한 건이라도 있는 담당자다. 행의 `owner`는 UserRef(US-R12)이며 퇴사자도 남는다(`resigned: true`, `label` `<이름>(퇴사)`). 순서: 재직자 먼저 → UserRef `name`의 문자 코드 순 → 사용자 id 순.
 - **FC-R8** 응답은 정확히 `{basis, as_of, snapshot_period, period, columns, rows, total}`이다. 실시간은 `basis` `"live"`, `as_of` = 서버 현재 시각(TM-R1, 오프셋 포함 TM-R8), `snapshot_period` null. `period`는 `{year, quarter, month, from, to}`: `quarter`는 분기가 하나일 때 그 값·아니면 null, `month`는 월 또는 null, `from`·`to`는 기간 양끝 날짜(예: 2026 Q4 → 2026-10-01~2026-12-31, 2028년 2월 → 2028-02-01~2028-02-29). 조건에 Deal이 없으면 `rows` `[]`, 합계 셀·`open_total` 모두 0이다.
-- **FC-R9** 원장 일치: 같은 연·분기·월·담당자·Vendor 조건의 Deal 목록에서 Lost가 아닌 Deal의 건수·금액 = 요약 `total`의 Open 셀 합(`open_total`) + Won 열 셀. Deal의 경고 상태(기한초과·미업데이트, RK-R3~R5)는 집계에 영향이 없다.
+- **FC-R9** 원장 일치: 같은 연·분기·월·담당자·Vendor 조건의 Deal 목록의 Deal 건수·금액 = 요약 `total`의 Open 합(`open_total`) + Won·Lost 열 셀 합. Deal의 경고 상태(기한초과·미업데이트, RK-R3~R5)는 집계에 영향이 없다.
 
 월말 스냅숏 저장 (`TakeForecastSnapshot`)
 - **FC-R10** 스냅숏 하나는 기준 월, 생성 시각 `taken_at`(= 실행 시각), 열(실행 시점의 **모든** Forecast 코드 — Lost 포함 — 의 key·이름·outcome·order), 셀(실행 시점의 **모든** Deal을 기간 제한 없이 (Expected Close 연, Expected Close 월, Owner, Forecast key)로 묶은 건수·금액, Lost 포함)이다. 셀은 Deal이 있는 칸만 저장하고 코드 속성(이름 등)은 열에만 있다. 같은 달이라도 연도가 다르면 다른 셀이다. Deal이 하나도 없으면 열만 저장한다. 값은 실행 순간의 Deal이다(월말 순간이 아니라 확인이 실행된 시각, FC-R19).
@@ -78,7 +78,7 @@
 스냅숏 읽기
 - **FC-R16** `GET /forecast/snapshots`(로그인한 모든 역할, 쿼리 없음)는 200 `{items: [{period: "YYYY-MM", taken_at}]}`(항목 키는 이 둘)이다. 기준 월 최근 순(연도 먼저, 같은 해는 월)이며 저장된 것이 없으면 `items` `[]`다. `taken_at`은 서버 오프셋 시각(TM-R8).
 - **FC-R17** `GET /forecast/snapshots/{period}/summary`(로그인한 모든 역할)의 쿼리는 `year`(필수)·`quarter`·`month`·`owner_user_id` 네 개뿐이고 값 규칙은 FC-R2와 같다. `vendor_id`를 포함한 모르는 키는 422 `request-validation`이다(스냅숏에는 Vendor가 없다). 판정 순서: 401 → 쿼리 422(`request-validation` → `invalid-value` "Quarter와 월은 함께 선택할 수 없습니다.") → 기준 월 404. `period`가 정확히 `YYYY-MM`(7자, 숫자 4 + `-` + 숫자 2, 월 01~12)이 아니거나(예: `2026-9`, `abc`, `2026-13`) 그 기준 월 스냅숏이 없으면 404 `not-found` "해당 기준 월의 스냅숏이 없습니다: <period>"다.
-- **FC-R18** 스냅숏 요약은 실시간 요약과 같은 모양(FC-R8)이고 `basis` `"snapshot"`, `as_of` = 그 스냅숏의 `taken_at`, `snapshot_period` = 기준 월이다. 값은 저장된 셀이라 이후 Deal 추가·수정·삭제와 무관하다. 열은 **저장된 코드 목록**에서 Lost를 뺀 것(저장된 order 순, 저장 당시 이름)이다: 저장 뒤 이름을 바꾼 코드는 옛 이름, 저장 뒤 추가한 코드는 열이 아니고, 저장 당시 Deal이 없던 코드도 0건 열이다. 기간은 저장된 월별 셀 중 (연, 월)이 기간에 드는 것만 모은다(분기는 그 분기의 세 달). `owner_user_id`는 그 담당자의 셀만이다. 행·합계·`open_total`·Lost 제외 규칙은 FC-R5~R7과 같고, 행의 `owner`는 **지금의** 사용자 정보(현재 이름·퇴사 여부)다. 기간에 셀이 하나도 없어도 열은 모두 나오고 `rows`는 `[]`다.
+- **FC-R18** 스냅숏 요약은 실시간 요약과 같은 모양(FC-R8)이고 `basis` `"snapshot"`, `as_of` = 그 스냅숏의 `taken_at`, `snapshot_period` = 기준 월이다. 값은 저장된 셀이라 이후 Deal 추가·수정·삭제와 무관하다. 열은 **저장된 코드 목록** 전부(저장된 order 순, 저장 당시 이름)이다: 저장 뒤 이름을 바꾼 코드는 옛 이름, 저장 뒤 추가한 코드는 열이 아니고, 저장 당시 Deal이 없던 코드도 0건 열이다. 기간은 저장된 월별 셀 중 (연, 월)이 기간에 드는 것만 모은다(분기는 그 분기의 세 달). `owner_user_id`는 그 담당자의 셀만이다. 행·합계·`open_total` 규칙은 FC-R5~R7과 같고, 행의 `owner`는 **지금의** 사용자 정보(현재 이름·퇴사 여부)다. 기간에 셀이 하나도 없어도 열은 모두 나오고 `rows`는 `[]`다.
 
 스케줄러
 - **FC-R19** 확인(`EnsureMonthlyForecastSnapshot`): 기준 월 = 확인 시각의 업무 날짜 전월(잠금을 잡기 전에 한 번 계산). 작업 잠금 `forecast-snapshot`을 기다리지 않고 잡아 본다. 다른 곳이 쥐고 있으면 아무것도 읽거나 쓰지 않고 결과 `locked-elsewhere`. 잡았으면 전월 스냅숏이 있으면 아무것도 바꾸지 않고 `already-exists`(생성 시각·셀 유지, 그 사이 Deal이 바뀌었어도), 없으면 FC-R10으로 전월분을 저장하고 `taken`. 그래서 월초에 앱이 꺼져 있었어도 그달 안의 첫 확인이 전월분을 만들고, 전전월 이전은 만들지 않는다. 저장 실패는 호출자에게 전파되며 잠금은 어떤 경우든 블록을 나갈 때 풀린다.
@@ -104,18 +104,18 @@
   - 연도 기준·Vendor 목록·스냅숏 목록을 읽지 못하면 필터 안에 오류 배너를 보이고, 요약은 그대로 조회된다.
 - **FC-R27** 조회: `snap`이 없으면 실시간 요약(연도, Quarter 또는 월, 담당자, 조회에 쓰는 Vendor), 있으면 그 기준 월의 스냅숏 요약(Vendor 없이)을 읽는다. 조건이 바뀌어 다시 읽는 동안 이전 요약을 그대로 보인다. 조회가 실패하면(501 포함, 특별한 "준비 중" 처리 없음) 오류 배너에 서버 문구를 보이고 필터는 계속 보여 조건을 바꿀 수 있다. 없는 기준 월이면 서버 404 문구("해당 기준 월의 스냅숏이 없습니다: <period>", FC-R17)를 배너로 보인다.
 - **FC-R28** 기준 문구(응답이 있으면 행이 없어도 보임): 실시간 "기준: 지금(YYYY-MM-DD HH:mm)", 스냅숏 "기준: <YYYY-MM> 월말(생성 YYYY-MM-DD HH:mm)". 시각은 서버 문자열의 오프셋 벽시계 그대로다(TM-R14).
-- **FC-R29** 요약 카드(섹션 이름 "<기간> 요약", 기간 = "<연도> Q<n>" / "<연도> <m>월" / "<연도> 전체"): "Open 합계(단위:원)" = 합계 행 `open_total` 금액과 "<기간> · N건", "Won (별도, 단위:원)" = Won 열 합계 셀들의 금액 합과 "<기간> · N건".
-- **FC-R30** 요약 표: 가로 스크롤 영역(`region` "담당자별 Forecast 표 (가로 스크롤)", 키보드 포커스 가능) 안의 표 "담당자별 Forecast 요약", 캡션 "셀 값: 건수 · 금액(단위:원)". 머리글: "담당자", Open 열을 서버 순서의 **역순**(기본 코드면 Commit, Most Likely, Best, Pipeline), "Total(Open)", Won 열. 셀은 "N건 · <원 단위 콤마>", 0건은 "—". 행은 서버 순서, 담당자 칸은 UserRef `label`(퇴사자 "<이름>(퇴사)"). 맨 아래 "합계" 행. Lost 열은 없다.
+- **FC-R29** 요약 카드(섹션 이름 "<기간> 요약", 기간 = "<연도> Q<n>" / "<연도> <m>월" / "<연도> 전체"): "Open 합계(단위:원)" = 합계 행 `open_total` 금액과 "<기간> · N건", "Won (별도, 단위:원)" = Won 열 합계 셀들의 금액 합과 "<기간> · N건", "Lost (별도, 단위:원)" = Lost 열 합계 셀들의 금액 합과 "<기간> · N건".
+- **FC-R30** 요약 표: 가로 스크롤 영역(`region` "담당자별 Forecast 표 (가로 스크롤)", 키보드 포커스 가능) 안의 표 "담당자별 Forecast 요약", 캡션 "셀 값: 건수 · 금액(단위:원)". 머리글: "담당자", Open 열을 서버 순서의 **역순**(기본 코드면 Commit, Most Likely, Best, Pipeline), "Total(Open)", Won 열, Lost 열. 셀은 "N건 · <원 단위 콤마>", 0건은 "—". 행은 서버 순서, 담당자 칸은 UserRef `label`(퇴사자 "<이름>(퇴사)"). 맨 아래 "합계" 행.
 - **FC-R31** 담당자 선택(실시간만): 담당자 칸은 버튼(`aria-pressed`)이고 누르면 URL `sel`=그 id, 같은 버튼을 다시 누르면 `sel`을 지운다. 고른 행은 강조된다. 담당자 상세로 가는 메뉴·링크는 없다.
 - **FC-R32** 선택한 담당자의 Deal 목록(실시간에서 `sel`이 있을 때): 영역 제목 "선택한 담당자: <이름>"(요약 행 이름, 없으면 사용자 목록의 label, 그것도 없으면 "선택한 담당자")과 "선택 해제" 버튼(`sel` 삭제).
-  - 요청: `GET /deals`에 담당자, 연도, Quarter(분기 하나) 또는 월, 조회에 쓰는 Vendor, `forecast_key` = 요약 열 중 Lost가 아닌 key 전부(정렬), 정렬 Expected Close 오름차순, `limit` 200. Lost가 아닌 key가 하나도 없으면 요청하지 않고 "조건에 맞는 Deal이 없습니다."만 보인다.
-  - 위에 "Open N건 · 금액(단위:원) <금액>" = 요약 표 그 담당자 행의 `open_total`(목록에서 다시 계산하지 않음, 행이 없으면 생략). Lost Deal과 Lost 관련 안내는 없다.
-  - `total`이 받은 `limit`보다 크면 "총 N건 중 200건만 표시합니다." + 링크 "Deals 목록에서 모두 보기" = `/deals?owner=<id>&year=<연도>[&quarter=<n> | &month=<m>][&vendor=<id>]&forecast=<Lost 아닌 key 콤마 목록>`(DL-R20이 해석, Lost 제외 목록). 넘지 않으면 안내·링크가 없다.
+  - 요청: `GET /deals`에 담당자, 연도, Quarter(분기 하나) 또는 월, 조회에 쓰는 Vendor, `forecast_key` = 요약 열의 모든 key(정렬), 정렬 Expected Close 오름차순, `limit` 200. 요약 열이 하나도 없으면 요청하지 않고 "조건에 맞는 Deal이 없습니다."만 보인다.
+  - 위에 "Open N건 · 금액(단위:원) <금액>" = 요약 표 그 담당자 행의 `open_total`(목록에서 다시 계산하지 않음, 행이 없으면 생략). Lost Deal도 목록에 표시한다.
+  - `total`이 받은 `limit`보다 크면 "총 N건 중 200건만 표시합니다." + 링크 "Deals 목록에서 모두 보기" = `/deals?owner=<id>&year=<연도>[&quarter=<n> | &month=<m>][&vendor=<id>]&forecast=<전체 Forecast key 콤마 목록>`(DL-R20이 해석). 넘지 않으면 안내·링크가 없다.
   - 표 "<이름>의 Deal 목록"(가로 스크롤 영역): 열 Deal(이름 링크 `/deals/<code>` + 고객 회사명), Status 배지, Forecast 배지, 금액(단위:원), Expected Close, Next Action(내용 + "기한 · 상태 라벨", 없으면 "—"). 빈 목록이면 "조건에 맞는 Deal이 없습니다.". 읽는 동안 "불러오는 중…", 실패하면 오류 배너.
 - **FC-R33** 스냅숏 모드(`snap` 있음): Vendor 칸 비활성 + 안내 "스냅숏에서는 Vendor 필터를 사용할 수 없습니다."(실시간에서는 활성·안내 없음), URL `vendor`는 스냅숏 요청에 보내지 않는다. 요약 표의 담당자 이름은 버튼이 아닌 글자이고 URL에 `sel`이 있어도 선택 표시·담당자 Deal 목록·링크가 없다. 실시간에서 스냅숏으로 바꾸면 `sel`을 지우므로 다시 "지금"으로 돌아와도 목록이 열리지 않는다.
 - **FC-R34** 게이트웨이(`gateway/http/forecast.ts`): `summary(query)` = `GET /forecast/summary`에 `year`와 있는 값만 `quarter`·`month`·`owner_user_id`·`vendor_id`. `snapshots()` = `GET /forecast/snapshots`(쿼리 없음) → `[{period, takenAt}]`(서버 순서). `snapshotSummary(period, query)` = 경로에 `period`, 쿼리는 `year`·`quarter`·`month`·`owner_user_id`만(호출자가 Vendor를 넘겨도 보내지 않음). 응답 변환: 열 `{key, name, outcome(won이면 won, 그 밖 open), order}`, 행 `{ownerId: owner.id, ownerName: owner.label(합계 행은 null·"합계"), cells: key별 레코드(없는 key는 0), total: open_total}`, `basis`·`asOf`·`snapshotPeriod`(없으면 null)·보낸 조건(`query`). 오류는 PL-R39(`ApiError`).
 - **FC-R35** 갱신: Forecast 요약 캐시는 Deal·코드·사용자·Action 변경 훅이 함께 무효화하는 묶음(`['forecast']`) 아래에 있어, 같은 화면 세션에서 Deal 값을 바꾸면 요약을 다시 읽는다.
-- **FC-R36** Fake 게이트웨이(`test/fake/gateway/{forecast,forecastSnapshots}.ts`, 스냅숏 fixture `test/fixtures/forecastSnapshot.ts`)는 실시간·스냅숏 요약에서 서버와 같은 규칙을 따른다. 서버와 달랐던 곳은 **Fake를 서버 동작에 맞춘다(2026-11-11 결정)**: ① 스냅숏 열은 저장된 코드 목록(Lost 제외, 저장 order 순·저장 당시 이름)이고 저장 당시 Deal이 없던 코드도 0건 열이다(FC-R18 — 저장 셀에서 열을 만들지 않으며 fixture는 저장 열 목록을 가진다) ② 행 순서는 재직자 먼저 → UserRef `name`의 문자 코드 순 → 사용자 id 순이다(FC-R7 — `localeCompare` 아님) ③ 없는 기준 월은 404 `not-found` "해당 기준 월의 스냅숏이 없습니다: <period>"다(FC-R17) ④ 스냅숏 요약에 Vendor 조건이 오면 서버와 같은 422 `request-validation`(게이트웨이 kind `validation`, Fake 고유 문구 아님)이다(FC-R17. 게이트웨이·화면은 Vendor를 보내지 않는다 — FC-R33·R34). 그래서 케이스 기대 결과는 서버 동작 기준이다(FC-075, FC-081).
+- **FC-R36** Fake 게이트웨이(`test/fake/gateway/{forecast,forecastSnapshots}.ts`, 스냅숏 fixture `test/fixtures/forecastSnapshot.ts`)는 실시간·스냅숏 요약에서 서버와 같은 규칙을 따른다. 서버와 달랐던 곳은 **Fake를 서버 동작에 맞춘다(2026-11-11 결정)**: ① 스냅숏 열은 저장된 코드 목록(Lost 포함, 저장 order 순·저장 당시 이름)이고 저장 당시 Deal이 없던 코드도 0건 열이다(FC-R18 — 저장 셀에서 열을 만들지 않으며 fixture는 저장 열 목록을 가진다) ② 행 순서는 재직자 먼저 → UserRef `name`의 문자 코드 순 → 사용자 id 순이다(FC-R7 — `localeCompare` 아님) ③ 없는 기준 월은 404 `not-found` "해당 기준 월의 스냅숏이 없습니다: <period>"다(FC-R17) ④ 스냅숏 요약에 Vendor 조건이 오면 서버와 같은 422 `request-validation`(게이트웨이 kind `validation`, Fake 고유 문구 아님)이다(FC-R17. 게이트웨이·화면은 Vendor를 보내지 않는다 — FC-R33·R34). 그래서 케이스 기대 결과는 서버 동작 기준이다(FC-075, FC-081).
 
 ### 2.4 상태와 전이
 
@@ -168,7 +168,7 @@ FC-R24~FC-R36.
 ### FC-UC1 실시간 Forecast 보기
 - 행위자: 로그인한 모든 역할
 - 사전 조건: 로그인, 메뉴 Forecast(`/forecast`)
-- 기본 흐름: 올해 전체 기간의 담당자별 요약이 열린다(FC-R25) → 연도·Quarter·월·담당자·Vendor를 바꾸면 주소가 바뀌고 요약을 다시 읽는다(FC-R1~R9, R26, R27) → 카드와 표에서 Open 합계·Won을 본다(FC-R29, R30)
+- 기본 흐름: 올해 전체 기간의 담당자별 요약이 열린다(FC-R25) → 연도·Quarter·월·담당자·Vendor를 바꾸면 주소가 바뀌고 요약을 다시 읽는다(FC-R1~R9, R26, R27) → 카드와 표에서 Open 합계·Won·Lost를 본다(FC-R29, R30)
 - 대안: 주소를 공유해 같은 조건으로 연다, 기간에 Deal이 없으면 빈 문구
 - 예외: 잘못된 URL 값은 무시, 서버 오류는 배너, 연도·Vendor 목록 실패는 필터 배너
 - 결과: 같은 조건의 Deal 목록과 일치하는 요약(FC-R9)
@@ -176,7 +176,7 @@ FC-R24~FC-R36.
 ### FC-UC2 담당자 Deal 검토
 - 행위자: 로그인한 모든 역할
 - 사전 조건: 실시간 요약(FC-UC1)
-- 기본 흐름: 표에서 담당자를 누른다 → 아래에 같은 조건·Lost 제외의 그 담당자 Deal이 Expected Close 순으로 나온다 → Deal 이름으로 상세로 간다(FC-R31, R32)
+- 기본 흐름: 표에서 담당자를 누른다 → 아래에 같은 조건의 그 담당자 Deal이 Expected Close 순으로 나온다 → Deal 이름으로 상세로 간다(FC-R31, R32)
 - 대안: 200건을 넘으면 Deals 목록 링크로 전부 본다, "선택 해제"나 같은 버튼으로 닫는다
 - 예외: 목록 조회 실패는 배너
 - 결과: 요약 행의 Open 합계와 같은 조건의 Deal 목록
@@ -204,16 +204,16 @@ FC-R24~FC-R36.
 | 코드 | 케이스 | 규칙·UC | 층 | 테스트 위치 |
 | --- | --- | --- | --- | --- |
 | FC-001 | 모든 역할이 실시간 요약을 읽고 미인증은 401이다 | FC-R1, FC-UC1 | backend | `web/test_forecast_routes.py` |
-| FC-002 | 실시간 요약은 담당자·Forecast 코드별 건수·금액이고 Lost와 기간 밖 Deal은 빠진다 | FC-R3, FC-R5, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
+| FC-002 | 실시간 요약은 담당자·Forecast 코드별 건수·금액이며 기간 밖 Deal은 빠진다 | FC-R3, FC-R5, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
 | FC-003 | Total(Open)은 Open 열 합이고 Won·Lost를 빼며 합계 행은 담당자 행의 합이다 | FC-R6, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
-| FC-004 | Lost만 있는 담당자는 행이 없다 | FC-R7, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
+| FC-004 | Lost만 있는 담당자도 행에 표시한다 | FC-R7, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
 | FC-005 | 퇴사한 담당자도 행에 남고 재직자 다음에 이름 순으로 온다 | FC-R7, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
-| FC-006 | 열은 Lost를 뺀 코드 order 순이고 바꾼 이름·추가한 Open 코드를 따르며 셀은 열 순서의 목록이다 | FC-R4, FC-R5, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
+| FC-006 | 열은 Lost를 포함한 코드 order 순이고 바꾼 이름·추가한 Open 코드를 따르며 셀은 열 순서의 목록이다 | FC-R4, FC-R5, FC-UC1 | backend | `application/test_get_forecast_summary.py` |
 | FC-007 | 기간은 Expected Close의 연·분기·월 양끝을 포함하고 이웃 기간은 뺀다 | FC-R3, FC-UC1 | backend | `repositories/test_forecast_tally_contract.py` |
 | FC-008 | owner_user_id·vendor_id는 그 담당자·Vendor의 Deal만 센다 | FC-R3, FC-UC1 | backend | `application/test_get_forecast_summary.py`, `repositories/test_forecast_tally_contract.py` |
 | FC-009 | Deal이 없는 기간도 모든 열과 0인 합계를 돌려준다 | FC-R8, FC-UC1 | backend | `application/test_get_forecast_summary.py`, `web/test_forecast_routes.py` |
 | FC-010 | 응답은 basis live·서버 현재 시각·기간 양끝 날짜를 담는다 | FC-R8, FC-UC1 | backend | `application/test_get_forecast_summary.py`, `web/test_forecast_routes.py` |
-| FC-011 | 요약 합계는 같은 조건의 Deal 목록(Lost 제외) 건수·금액과 같다 | FC-R9, FC-UC1 | backend | `repositories/test_forecast_tally_contract.py` |
+| FC-011 | 요약 합계는 같은 조건의 Deal 목록 건수·금액과 같다 | FC-R9, FC-UC1 | backend | `repositories/test_forecast_tally_contract.py` |
 | FC-012 | 경고 상태는 Forecast 집계를 바꾸지 않는다 | FC-R9, FC-UC1 | backend | `repositories/test_forecast_tally_contract.py` |
 | FC-013 | 2^31을 넘는 금액도 정확히 더한다 | FC-R5, FC-UC1 | backend | `repositories/test_forecast_tally_by_month_contract.py`, `repositories/test_forecast_tally_contract.py` |
 | FC-014 | 연도 누락·범위 밖·형식 오류·모르는 키는 422 request-validation이다 | FC-R2, FC-UC1 | backend | `web/test_forecast_routes.py` |
@@ -233,7 +233,7 @@ FC-R24~FC-R36.
 | FC-028 | 스냅숏 열은 저장된 코드 목록이다(옛 이름, 뒤에 추가한 코드 없음, 0건 열 포함) | FC-R18, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py` |
 | FC-029 | 스냅숏 요약은 저장된 월별 셀을 기간으로 모은다 | FC-R18, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py`, `web/test_forecast_snapshot_routes.py` |
 | FC-030 | 스냅숏 요약의 owner_user_id는 그 담당자 행만 남긴다 | FC-R18, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py`, `web/test_forecast_snapshot_routes.py` |
-| FC-031 | 스냅숏의 Lost 셀은 열·합계·행에 나오지 않는다 | FC-R18, FC-R7, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py` |
+| FC-031 | 스냅숏의 Lost 셀은 별도 열에 집계한다 | FC-R18, FC-R7, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py` |
 | FC-032 | 스냅숏 행의 담당자는 지금 사용자 정보이고 재직자 먼저 이름 순이다 | FC-R18, FC-R7, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py` |
 | FC-033 | 없거나 형식이 틀린 기준 월은 404 not-found다 | FC-R17, FC-UC3 | backend | `application/test_get_forecast_snapshot_summary.py`, `web/test_forecast_snapshot_routes.py` |
 | FC-034 | 스냅숏 요약에 vendor_id·잘못된 쿼리는 422이고 쿼리 오류가 404보다 먼저다 | FC-R17, FC-UC3 | backend | `web/test_forecast_snapshot_routes.py` |
@@ -252,10 +252,10 @@ FC-R24~FC-R36.
 | FC-047 | 모든 역할이 Forecast 화면을 보고 쓰기 동작은 없다 | FC-R24, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx`, `gateway/contract/forecast.contract.ts` |
 | FC-048 | 연도 없이 열면 앱 시계의 올해로 조회하고 URL 연도는 그대로 쓴다 | FC-R25, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx`, `features/forecast/ForecastPage.today.test.tsx` |
 | FC-049 | 요약 표 머리글은 Open 역순·Total(Open)·Won이고 담당자 버튼과 합계 행이 있다 | FC-R30, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
-| FC-050 | 표의 모든 셀이 Deal 목록 원장 합과 같고 Total은 Open 합이며 Lost 열이 없다 | FC-R30, FC-R9, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx`, `gateway/contract/forecast.contract.ts` |
+| FC-050 | 표의 모든 셀이 Deal 목록 원장 합과 같고 Total은 Open 합이며 Lost 열이 있다 | FC-R30, FC-R9, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx`, `gateway/contract/forecast.contract.ts` |
 | FC-051 | Expected Close 12/31은 그 해 Q4, 1/1은 다음 해 Q1로 들어간다 | FC-R30, FC-R3, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
 | FC-052 | 연도·Quarter·Vendor를 걸어도 합계가 원장 합과 같다 | FC-R30, FC-R9, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
-| FC-053 | 요약 카드는 기간의 Open 합계와 Won(별도)을 건수와 함께 보인다 | FC-R29, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
+| FC-053 | 요약 카드는 기간의 Open 합계와 Won·Lost(별도)를 건수와 함께 보인다 | FC-R29, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
 | FC-054 | 퇴사 담당자는 "(퇴사)" 이름으로 행에 나온다 | FC-R30, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
 | FC-055 | 조건에 Deal이 없으면 빈 문구, 읽는 동안 로딩 문구를 보인다 | FC-R24, FC-R27, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx` |
 | FC-056 | 요약 조회가 실패하면(501 포함) 오류 배너를 보이고 필터는 남는다 | FC-R27, FC-UC1 | frontend | `features/forecast/ForecastPage.notReady.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
@@ -270,15 +270,15 @@ FC-R24~FC-R36.
 | FC-065 | Vendor 선택지는 등록 Vendor id이고 목록에 없는 URL id는 전체로 보이며 조회에서 빠진다 | FC-R26, FC-UC1 | frontend | `features/forecast/ForecastPage.test.tsx`, `features/forecast/ForecastPage.vendorMismatch.test.tsx` |
 | FC-066 | Vendor 목록을 읽지 못하면 배너와 "선택한 Vendor"를 보이고 URL id로 조회한다 | FC-R26, FC-UC1 | frontend | `features/forecast/ForecastPage.vendorLoadError.test.tsx` |
 | FC-067 | 담당자를 누르면 아래에 그 담당자 Deal 목록이 열리고 다시 누르거나 선택 해제로 닫힌다 | FC-R31, FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
-| FC-068 | 담당자 목록 위 Open 요약은 요약 행 값이고 Lost Deal·안내는 없다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
-| FC-069 | 담당자 목록은 같은 기간·Vendor·Lost 아닌 코드로 200건까지 Expected Close 순으로 요청한다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
+| FC-068 | 담당자 목록 위 Open 요약은 요약 행 값이고 목록에 Lost Deal도 표시한다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
+| FC-069 | 담당자 목록은 같은 기간·Vendor·모든 Forecast 코드로 200건까지 Expected Close 순으로 요청한다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx`, `features/forecast/ForecastPage.test.tsx` |
 | FC-070 | 200건을 넘으면 안내와 같은 조건의 Deals 목록 링크를 보이고 넘지 않으면 없다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx` |
-| FC-071 | 링크로 연 Deals 목록에는 Lost Deal이 없다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx` |
-| FC-072 | Lost 아닌 열이 없으면 담당자 목록을 요청하지 않고 링크도 없다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx` |
+| FC-071 | 링크로 연 Deals 목록에도 Lost Deal이 있다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx` |
+| FC-072 | 요약 열이 없으면 담당자 목록을 요청하지 않고 링크도 없다 | FC-R32, FC-UC2 | frontend | `features/forecast/ForecastPage.ownerDeals.test.tsx` |
 | FC-073 | 기준 시점 선택지는 "지금"과 저장된 스냅숏이고 기본은 "지금"이다 | FC-R26, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx`, `gateway/contract/forecast.contract.ts` |
 | FC-074 | 스냅숏을 고르면 URL snap이 생기고 "지금"이면 지워지며 URL snap으로 바로 열린다 | FC-R25, FC-R26, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
 | FC-075 | 스냅숏 표의 열은 저장된 코드 목록과 저장 당시 이름이다 | FC-R33, FC-R18, FC-R36, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
-| FC-076 | 스냅숏 표는 저장값(Lost 제외)이고 Deal을 추가해도 그대로이며 실시간은 바뀐다 | FC-R33, FC-R18, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
+| FC-076 | 스냅숏 표는 저장값(Lost 포함)이고 Deal을 추가해도 그대로이며 실시간은 바뀐다 | FC-R33, FC-R18, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
 | FC-077 | 스냅숏에서도 기간·담당자 조건이 저장값을 거른다 | FC-R33, FC-R18, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
 | FC-078 | 스냅숏 기준 문구는 기준 월과 생성 시각을 보인다 | FC-R28, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
 | FC-079 | 스냅숏에서는 Vendor 칸이 비활성·안내이고 Vendor를 보내지 않는다 | FC-R33, FC-UC3 | frontend | `features/forecast/ForecastPage.snapshot.test.tsx` |
@@ -293,30 +293,30 @@ FC-R24~FC-R36.
 - When ROOT·KIM·VIEWER가 각각, 그리고 로그인하지 않은 채 `GET /forecast/summary?year=2026`을 부른다
 - Then 세 역할은 200이고 합계 `open_total`이 `{count: 1, amount: 7}`로 같으며, 미인증은 401 `unauthenticated`다
 
-### FC-002 실시간 요약은 담당자·Forecast 코드별 건수·금액이고 Lost와 기간 밖 Deal은 빠진다
+### FC-002 실시간 요약은 담당자·Forecast 코드별 건수·금액이며 기간 밖 Deal은 빠진다
 - Given KIM: pipeline 100(2026-11-15)·pipeline 40(2026-10-01)·commit 7(2026-12-31)·won 500(2026-11-20)·lost 999(2026-11-01)·pipeline 5000(2026-09-30), LEE: most_likely 30(2026-11-02), PARK: lost 77(2026-11-03)
 - When `year=2026&quarter=4`로 요약을 읽는다
-- Then KIM 행 셀은 pipeline (2, 140)·commit (1, 7)·won (1, 500)·나머지 0, LEE 행은 most_likely (1, 30)이고, 5000원 Deal과 Lost 금액은 어떤 셀에도 없다
+- Then KIM 행 셀은 pipeline (2, 140)·commit (1, 7)·won (1, 500)·lost (1, 999)이고 나머지 셀은 0이다. LEE 행은 most_likely (1, 30), PARK 행은 lost (1, 77)이며 5000원 Deal은 제외된다
 
 ### FC-003 Total(Open)은 Open 열 합이고 Won·Lost를 빼며 합계 행은 담당자 행의 합이다
 - Given FC-002와 같은 Deal
 - When 같은 조건으로 요약을 읽는다
-- Then KIM `open_total`은 (3, 147), LEE는 (1, 30), 합계 행 셀은 pipeline (2, 140)·commit (1, 7)·most_likely (1, 30)·won (1, 500)이고 `open_total`은 (4, 177), 합계 행 `owner`는 null이다
+- Then KIM `open_total`은 (3, 147), LEE는 (1, 30), 합계 행 셀은 pipeline (2, 140)·commit (1, 7)·most_likely (1, 30)·won (1, 500)·lost (2, 1076)이고 `open_total`은 (4, 177), 합계 행 `owner`는 null이다
 
-### FC-004 Lost만 있는 담당자는 행이 없다
+### FC-004 Lost만 있는 담당자도 행에 표시한다
 - Given FC-002와 같은 Deal(PARK은 Lost 1건뿐)
 - When 같은 조건으로 요약을 읽는다
-- Then 행의 담당자는 KIM·LEE 둘뿐이고 PARK 행이 없다
+- Then KIM·LEE·PARK 행을 표시하고 PARK의 Lost 셀은 (1, 77), `open_total`은 (0, 0)이다
 
 ### FC-005 퇴사한 담당자도 행에 남고 재직자 다음에 이름 순으로 온다
 - Given 이름 "aaa-gone"인 sales의 Deal 1건과 KIM의 Deal 1건(둘 다 2026년), 그 뒤 "aaa-gone"이 퇴사 처리됨
 - When `year=2026`으로 요약을 읽는다
 - Then 행 순서는 KIM, aaa-gone이고 두 번째 행 `owner`는 `resigned: true`, `label` "aaa-gone(퇴사)", 첫 행은 `resigned: false`다
 
-### FC-006 열은 Lost를 뺀 코드 order 순이고 바꾼 이름·추가한 Open 코드를 따르며 셀은 열 순서의 목록이다
+### FC-006 열은 Lost를 포함한 코드 order 순이고 바꾼 이름·추가한 Open 코드를 따르며 셀은 열 순서의 목록이다
 - Given admin이 Forecast 코드 "Verbal"을 추가하고 `commit` 이름을 "확정"으로 바꿈, KIM의 commit 7·Verbal 3 Deal(2026 Q4)
 - When `year=2026&quarter=4`로 요약을 읽는다
-- Then 열은 코드 order 순이고 Lost가 없으며 `commit` 열 이름은 "확정", Verbal 열의 outcome은 `open`이고, KIM 행은 commit (1, 7)·Verbal (1, 3)·`open_total` (2, 10)이며 모든 행의 `cells` key 순서는 `columns` 순서와 같다
+- Then 열은 Lost를 포함해 코드 order 순이고 `commit` 열 이름은 "확정", Verbal 열의 outcome은 `open`이고, KIM 행은 commit (1, 7)·Verbal (1, 3)·`open_total` (2, 10)이며 모든 행의 `cells` key 순서는 `columns` 순서와 같다
 
 ### FC-007 기간은 Expected Close의 연·분기·월 양끝을 포함하고 이웃 기간은 뺀다
 - Given KIM의 Pipeline Deal 금액 1(2026-09-30)·2(2026-12-31)·4(2027-01-01)·8(2027-03-31)·16(2027-04-01), 별도로 2028-02-29 Deal
@@ -338,10 +338,10 @@ FC-R24~FC-R36.
 - When `year=2026&quarter=4`, `year=2028&month=2`로 읽는다
 - Then 키는 정확히 `basis, as_of, snapshot_period, period, columns, rows, total`이고 `basis` "live", `snapshot_period` null, `as_of`는 오프셋이 있는 서버 시각과 같으며, `period`는 각각 `{2026, 4, null, 2026-10-01, 2026-12-31}`, `{2028, null, 2, 2028-02-01, 2028-02-29}`다
 
-### FC-011 요약 합계는 같은 조건의 Deal 목록(Lost 제외) 건수·금액과 같다
+### FC-011 요약 합계는 같은 조건의 Deal 목록 건수·금액과 같다
 - Given Vendor SAP, KIM·LEE의 Deal 7건(pipeline·commit·lost·best·won·most_likely, 2026-03-15~2027-01-01, 일부 SAP)
 - When 연, 연+분기, 연+월, 다음 해 1월, Vendor, 담당자, 월+담당자+Vendor 조건으로 각각 요약과 Deal 목록을 읽는다
-- Then 모든 조건에서 요약 `total.open_total` + Won 셀의 건수·금액 = 같은 조건 Deal 목록 중 Lost가 아닌 Deal의 건수·금액 합이다
+- Then 모든 조건에서 요약 `total.open_total` + Won·Lost 셀의 건수·금액 = 같은 조건 Deal 목록의 건수·금액 합이다
 
 ### FC-012 경고 상태는 Forecast 집계를 바꾸지 않는다
 - Given 같은 기간에 기한초과·미업데이트 Deal과 정상 Deal이 섞여 있다
@@ -437,10 +437,10 @@ FC-R24~FC-R36.
 - When `year=2026&owner_user_id=<LEE>`로 읽는다
 - Then 행은 LEE 하나이고 합계 `open_total`은 (1, 30)이다
 
-### FC-031 스냅숏의 Lost 셀은 열·합계·행에 나오지 않는다
+### FC-031 스냅숏의 Lost 셀은 별도 열에 집계한다
 - Given KIM pipeline 5·lost 999, PARK lost 77(모두 2026-08)로 만든 2026-09 스냅숏
 - When `year=2026`으로 스냅숏 요약을 읽는다
-- Then 행은 KIM 하나, 열에 `lost`가 없고 합계 `open_total`은 (1, 5)다
+- Then KIM·PARK의 Lost 합계는 (2, 1076)이고 합계 `open_total`은 (1, 5)다
 
 ### FC-032 스냅숏 행의 담당자는 지금 사용자 정보이고 재직자 먼저 이름 순이다
 - Given KIM·LEE 셀이 있는 스냅숏, 그 뒤 LEE가 퇴사 처리됨
@@ -531,10 +531,10 @@ FC-R24~FC-R36.
 - When `/forecast?year=2026`을 연다
 - Then 머리글은 담당자, Commit, Most Likely, Best, Pipeline, Total(Open), Won이고 김영업·박영업은 버튼, 맨 아래 "합계" 행이 있다
 
-### FC-050 표의 모든 셀이 Deal 목록 원장 합과 같고 Total은 Open 합이며 Lost 열이 없다
+### FC-050 표의 모든 셀이 Deal 목록 원장 합과 같고 Total은 Open 합이며 Lost 열이 있다
 - Given 기본 Fake 시드(Lost·Won Deal 포함)
 - When `/forecast?year=2026`을 연다
-- Then 합계 행과 각 담당자 행의 셀이 같은 조건 Deal 목록의 코드별 "N건 · 금액"과 같고, Total(Open)은 Open 코드 합, Won 칸은 Won 합이며 "Lost" 머리글이 없다
+- Then 합계 행과 각 담당자 행의 셀이 같은 조건 Deal 목록의 코드별 "N건 · 금액"과 같고, Total(Open)은 Open 코드 합, Won·Lost 칸은 각각 Won·Lost 합이다
 
 ### FC-051 Expected Close 12/31은 그 해 Q4, 1/1은 다음 해 Q1로 들어간다
 - Given 이영업 Pipeline Deal 두 건의 Expected Close를 2026-12-31(650,000,000)과 2027-01-01(180,000,000)로 바꿈
@@ -546,7 +546,7 @@ FC-R24~FC-R36.
 - When `/forecast?year=2026&quarter=4&vendor=<Silverfort>`를 연다
 - Then 합계 행 셀이 같은 조건 Deal 목록의 코드별 합과 같다
 
-### FC-053 요약 카드는 기간의 Open 합계와 Won(별도)을 건수와 함께 보인다
+### FC-053 요약 카드는 기간의 Open 합계와 Won·Lost(별도)를 건수와 함께 보인다
 - Given 기본 Fake 시드
 - When `/forecast?year=2026&quarter=4`를 연다
 - Then "2026 Q4 요약" 영역에 "Open 합계(단위:원)" = Open 합 금액·"2026 Q4 · N건", "Won (별도, 단위:원)" = Won 합 금액·"2026 Q4 · M건"이 보이고, 표 캡션은 "셀 값: 건수 · 금액(단위:원)"이다
@@ -620,28 +620,28 @@ FC-R24~FC-R36.
 - When 김영업 버튼을 누르고, 다시 누르고, 또 눌러 연 뒤 "선택 해제"를 누른다
 - Then 처음에는 URL에 `sel=<김영업>`이 생기고 "선택한 담당자: 김영업" 영역에 Deal 이름 링크(`/deals/<code>`)가 보이며, 다시 누르면 `sel`이 지워지고, "선택 해제"도 `sel`을 지운다. 담당자 상세 링크는 없다
 
-### FC-068 담당자 목록 위 Open 요약은 요약 행 값이고 Lost Deal·안내는 없다
-- Given 김영업에게 Lost Deal이 있는 시드, 목록 응답이 Lost를 포함하지 않음
+### FC-068 담당자 목록 위 Open 요약은 요약 행 값이고 Lost Deal도 표시한다
+- Given 김영업에게 Lost Deal이 있는 시드, 목록 응답이 Lost를 포함함
 - When `sel=<김영업>`으로 연다
-- Then 영역 위 "Open N건 · 금액(단위:원) X"는 요약 표 김영업 행의 Total(Open) 값과 같고, 목록에 Lost Deal이 없으며 Lost 관련 문구가 없다
+- Then 영역 위 "Open N건 · 금액(단위:원) X"는 요약 표 김영업 행의 Total(Open) 값과 같고, 목록에 Lost Deal이 표시된다
 
-### FC-069 담당자 목록은 같은 기간·Vendor·Lost 아닌 코드로 200건까지 Expected Close 순으로 요청한다
+### FC-069 담당자 목록은 같은 기간·Vendor·모든 Forecast 코드로 200건까지 Expected Close 순으로 요청한다
 - Given `/forecast?year=2026&month=11&sel=<김영업>`, admin이 Open 코드 하나를 추가함
 - When 화면을 연다
-- Then Deal 목록 요청은 `ownerId` 김영업, `year` 2026, `month` 11, `forecastKeys` = 응답 열 중 Lost가 아닌 key 전부(추가한 코드 포함), `sort` revenueDate·`order` asc, `limit` 200이고 오류 배너 없이 Expected Close 오름차순으로 보인다
+- Then Deal 목록 요청은 `ownerId` 김영업, `year` 2026, `month` 11, `forecastKeys` = 응답 열의 모든 key(추가한 코드 포함), `sort` revenueDate·`order` asc, `limit` 200이고 오류 배너 없이 Expected Close 오름차순으로 보인다
 
 ### FC-070 200건을 넘으면 안내와 같은 조건의 Deals 목록 링크를 보이고 넘지 않으면 없다
 - Given 목록 응답이 `total` 250·`limit` 200(그리고 별도로 다 들어오는 응답)
 - When `/forecast?year=2026&quarter=4&vendor=7&sel=<김영업>`과 `?year=2026&month=11&sel=<김영업>`을 연다
-- Then "총 250건 중 200건만 표시합니다."와 링크 "Deals 목록에서 모두 보기"가 보이고 링크 쿼리는 각각 `{owner, year: 2026, quarter: 4, vendor: 7, forecast: <Lost 아닌 key 콤마>}`, `{owner, year: 2026, month: 11, forecast: …}`이며, 다 들어오면 안내·링크가 없다
+- Then "총 250건 중 200건만 표시합니다."와 링크 "Deals 목록에서 모두 보기"가 보이고 링크 쿼리는 각각 `{owner, year: 2026, quarter: 4, vendor: 7, forecast: <전체 Forecast key 콤마>}`, `{owner, year: 2026, month: 11, forecast: …}`이며, 다 들어오면 안내·링크가 없다
 
-### FC-071 링크로 연 Deals 목록에는 Lost Deal이 없다
+### FC-071 링크로 연 Deals 목록에도 Lost Deal이 있다
 - Given FC-070의 링크
 - When 링크를 따라간다
-- Then Deals 목록의 Forecast 필터가 Lost 제외 묶음이고 Lost Deal 행이 없다
+- Then Deals 목록의 Forecast 필터에 Lost가 포함되고 Lost Deal 행이 있다
 
-### FC-072 Lost 아닌 열이 없으면 담당자 목록을 요청하지 않고 링크도 없다
-- Given 요약 응답의 열이 하나도 없음(Lost 아닌 코드 없음), `sel` 있음
+### FC-072 요약 열이 없으면 담당자 목록을 요청하지 않고 링크도 없다
+- Given 요약 응답의 열이 하나도 없음, `sel` 있음
 - When 화면을 연다
 - Then Deal 목록 요청이 나가지 않고 영역에 "조건에 맞는 Deal이 없습니다."만 있으며 링크가 없다
 
@@ -658,12 +658,12 @@ FC-R24~FC-R36.
 ### FC-075 스냅숏 표의 열은 저장된 코드 목록과 저장 당시 이름이다
 - Given 2026-09 스냅숏 fixture(commit 저장 이름 SNAPSHOT_COMMIT_NAME, 저장 열 목록에 저장 당시 Deal이 없던 Open 코드 포함)
 - When `…&snap=2026-09`를 연다
-- Then 머리글의 Open 열은 저장된 코드 목록(Lost 제외)을 역순으로 모두 보이고 Deal이 없던 저장 코드도 열이며 그 칸은 "—"이고, commit 열 이름은 저장 당시 이름이다(Fake를 서버 동작에 맞춤, 2026-11-11 결정)
+- Then 머리글의 Open 열은 저장된 Open 코드 목록을 역순으로 모두 보이고 Deal이 없던 저장 코드도 열이며 그 칸은 "—"이고, commit 열 이름은 저장 당시 이름이다(Fake를 서버 동작에 맞춤, 2026-11-11 결정)
 
-### FC-076 스냅숏 표는 저장값(Lost 제외)이고 Deal을 추가해도 그대로이며 실시간은 바뀐다
+### FC-076 스냅숏 표는 저장값(Lost 포함)이고 Deal을 추가해도 그대로이며 실시간은 바뀐다
 - Given 2026-09 스냅숏 fixture, 저장된 Lost 셀 포함
 - When 스냅숏 화면을 보고, Q3에 Deal을 추가한 뒤 다시 보고, "지금"으로 바꾼다
-- Then 담당자 행·합계 행은 저장값이고 Lost가 빠지며, Deal 추가 뒤에도 스냅숏 값은 같고 실시간 값은 늘어난다
+- Then 담당자 행·합계 행은 Lost를 포함한 저장값이고, Deal 추가 뒤에도 스냅숏 값은 같고 실시간 값은 늘어난다
 
 ### FC-077 스냅숏에서도 기간·담당자 조건이 저장값을 거른다
 - Given 2026-09 스냅숏 fixture

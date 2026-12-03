@@ -1,7 +1,7 @@
 """ForecastSummary.build / ForecastColumn.from_codes / ordered.
 
-규칙: Lost 열·묶음은 제외, open_total은 OPEN 셀의 합(Won·Lost 제외), total은 행 합, 없는 셀은 0,
-기간 안에 Open 또는 Won이 없는 담당자는 행에서 뺀다.
+Forecast 코드별로 집계하며 open_total은 Open 셀의 합이고 total은 행의 합이다.
+Deal이 없는 셀은 0이며 기간 안에 Deal이 없는 담당자는 행에서 뺀다.
 """
 
 from app.domain.code.values import CodeKind, ForecastOutcome
@@ -58,8 +58,7 @@ def test_tally_zero_is_the_identity() -> None:
 # ---- from_codes ----
 
 
-def test_columns_from_default_codes_are_in_order_without_lost() -> None:
-    """기본 코드에서 만든 열은 order 순이고 Lost가 없다"""
+def test_columns_from_default_codes_are_in_order() -> None:
     # given: 기본 Forecast 코드
     codes = [c for c in default_codes() if c.kind is CodeKind.FORECAST]
 
@@ -67,8 +66,8 @@ def test_columns_from_default_codes_are_in_order_without_lost() -> None:
     columns = ForecastColumn.from_codes(codes)
 
     # then: pipeline~won 순이고 won의 outcome이 won이며 order가 오름차순이다
-    assert [c.key for c in columns] == ["pipeline", "best", "most_likely", "commit", "won"]
-    assert [c.outcome for c in columns][-1] is ForecastOutcome.WON
+    assert [c.key for c in columns] == ["pipeline", "best", "most_likely", "commit", "won", "lost"]
+    assert columns[-1].outcome is ForecastOutcome.LOST
     assert [c.order for c in columns] == sorted(c.order for c in columns)
 
 
@@ -87,13 +86,11 @@ def test_columns_carry_the_code_name_for_display() -> None:
 # ---- build: 열 ----
 
 
-def test_lost_column_is_excluded_from_columns() -> None:
-    """Lost 열은 요약 열에서 제외한다"""
+def test_lost_column_is_available_even_without_lost_deals() -> None:
     # when: Lost를 포함한 열로 요약을 만든다
     summary = ForecastSummary.build(COLUMNS, [])
 
-    # then: 열에 lost가 없다
-    assert [c.key for c in summary.columns] == ["pipeline", "best", "commit", "won"]
+    assert summary.total.cells["lost"] == Tally.ZERO
 
 
 def test_custom_open_code_becomes_column() -> None:
@@ -120,7 +117,7 @@ def test_missing_cells_are_zero() -> None:
 
     # then: 모든 열이 있고 commit만 값이 있다
     cells = summary.rows[0].cells
-    assert set(cells) == {"pipeline", "best", "commit", "won"}
+    assert set(cells) == {"pipeline", "best", "commit", "won", "lost"}
     assert cells["pipeline"] == Tally.ZERO
     assert cells["won"] == Tally.ZERO
     assert cells["commit"] == Tally(1, 100)
@@ -155,27 +152,24 @@ def test_won_is_not_in_open_total() -> None:
     assert row.cells["won"] == Tally(4, 400)
 
 
-def test_lost_bucket_is_ignored() -> None:
-    """Lost 묶음은 무시한다"""
+def test_lost_bucket_is_counted_separately_from_open() -> None:
     # when: commit과 lost 묶음으로 요약을 만든다
     summary = ForecastSummary.build(
         COLUMNS, [_bucket(KIM, "commit", 1, 50), _bucket(KIM, "lost", 9, 900)]
     )
 
-    # then: 행·합계 어디에도 lost가 없고 Open 합계는 commit뿐이다
     assert summary.rows[0].open_total == Tally(1, 50)
-    assert "lost" not in summary.rows[0].cells
-    assert "lost" not in summary.total.cells
+    assert summary.rows[0].cells["lost"] == Tally(9, 900)
+    assert summary.total.cells["lost"] == Tally(9, 900)
     assert summary.total.open_total == Tally(1, 50)
 
 
-def test_owner_with_only_lost_has_no_row() -> None:
-    """Lost만 있는 담당자는 행이 없다"""
+def test_owner_with_only_lost_has_a_row() -> None:
     # when: Lost 묶음만으로 요약을 만든다
     summary = ForecastSummary.build(COLUMNS, [_bucket(KIM, "lost", 2, 200)])
 
-    # then: 행이 없다
-    assert list(summary.rows) == []
+    assert [row.owner_id for row in summary.rows] == [KIM]
+    assert summary.rows[0].cells["lost"] == Tally(2, 200)
 
 
 def test_owner_with_only_won_has_row() -> None:
@@ -215,7 +209,6 @@ def test_buckets_of_the_same_owner_share_one_row() -> None:
 
 
 def test_total_row_equals_sum_of_rows() -> None:
-    """합계 행은 행의 합이다 (Lost 제외)"""
     # given: KIM·LEE의 여러 코드 묶음(Lost 포함)
     buckets = [
         _bucket(KIM, "pipeline", 2, 100),

@@ -167,12 +167,12 @@ async def test_snapshot_summary_has_the_live_shape_with_snapshot_basis() -> None
         "from": "2026-07-01",
         "to": "2026-09-30",
     }
-    assert [c["key"] for c in body["columns"]] == ["pipeline", "won"]
+    assert [c["key"] for c in body["columns"]] == ["pipeline", "won", "lost"]
     assert body["columns"][0]["name"] == "초기"  # 스냅숏 당시 이름
     assert [r["owner"]["id"] for r in body["rows"]] == [kim]
 
 
-async def test_snapshot_summary_cells_follow_the_columns_and_leave_out_lost() -> None:
+async def test_snapshot_summary_cells_follow_the_columns_including_lost() -> None:
     """스냅숏 요약의 셀은 열 순서를 따르고 Lost 셀은 나오지 않는다"""
     # given: Pipeline·Won·Lost 셀이 있는 스냅숏
     use_cases, _ = await _seeded()
@@ -182,8 +182,8 @@ async def test_snapshot_summary_cells_follow_the_columns_and_leave_out_lost() ->
 
     # then: 셀은 pipeline·won 순이고 Open 합계는 Pipeline 값이며 합계 행 owner는 null이다
     row = body["rows"][0]
-    assert [c["key"] for c in row["cells"]] == ["pipeline", "won"]
-    assert [(c["count"], c["amount"]) for c in row["cells"]] == [(2, 140), (1, 500)]
+    assert [c["key"] for c in row["cells"]] == ["pipeline", "won", "lost"]
+    assert [(c["count"], c["amount"]) for c in row["cells"]] == [(2, 140), (1, 500), (1, 999)]
     assert row["open_total"] == {"count": 2, "amount": 140}
     assert body["total"]["owner"] is None
     assert body["total"]["open_total"] == {"count": 2, "amount": 140}

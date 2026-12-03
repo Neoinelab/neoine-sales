@@ -32,11 +32,11 @@ function inRange(date: string, query: ForecastQuery): boolean {
 function summarize(ctx: MockContext, query: ForecastQuery): ForecastSummary {
   if (query.quarter !== undefined && query.month !== undefined) throw validation(QUARTER_MONTH_EXCLUSIVE)
   const { data } = ctx.store
-  const forecasts = codeSetOf(ctx).forecasts.filter((c) => c.outcome !== 'lost')
+  const forecasts = codeSetOf(ctx).forecasts
   const columns: ForecastColumn[] = forecasts.map((c) => ({
     key: c.key,
     name: c.name,
-    outcome: c.outcome === 'won' ? 'won' : 'open',
+    outcome: c.outcome,
     order: c.order,
   }))
   const openKeys = new Set(columns.filter((c) => c.outcome === 'open').map((c) => c.key))
@@ -57,7 +57,7 @@ function summarize(ctx: MockContext, query: ForecastQuery): ForecastSummary {
   const byOwner = new Map<number, { ref: UserRef; row: ForecastSummaryRow }>()
   for (const deal of deals) {
     const cell = totalRow.cells[deal.forecastKey]
-    if (!cell) continue // Lost 등 열에 없는 Forecast는 합계에서 제외
+    if (!cell) continue
     const ref = userRef(data, deal.ownerId)
     const entry = byOwner.get(ref.id) ?? { ref, row: blank(ref.id, userLabel(ref)) }
     byOwner.set(ref.id, entry)

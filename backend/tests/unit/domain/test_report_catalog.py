@@ -26,6 +26,7 @@ DEAL_KEYS = [
     "deal.customer_company",
     "deal.customer_contact",
     "deal.partner_company",
+    "deal.partner_contact",
     "deal.vendor",
     "deal.status",
     "deal.forecast",
@@ -126,16 +127,11 @@ def test_catalog_has_the_fields_of_the_design() -> None:
     ]
 
 
-def test_catalog_has_29_deal_fields_and_12_action_fields() -> None:
-    """카탈로그는 Deal 필드 29개와 Action 필드 12개를 가진다.
-
-    테스트 코드: RQ-002
-    """
+def test_catalog_has_30_deal_fields_and_12_action_fields() -> None:
     # when: 필드마다 소속 엔터티를 모은다
     entities = [f.entity for f in FIELD_CATALOG]
 
-    # then: Deal이 29개, Action이 12개다
-    assert entities.count(Entity.DEAL) == 29
+    assert entities.count(Entity.DEAL) == 30
     assert entities.count(Entity.ACTION) == 12
 
 

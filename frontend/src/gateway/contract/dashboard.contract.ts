@@ -115,8 +115,9 @@ export function dashboardContract(make: MakeGateway): void {
       const summary = await gateway.forecast.summary(forecastQuery)
 
       // then: 열·셀·Open 합계가 같다
-      expect(dashboard.forecast.columns.map((c) => c.key)).toEqual(summary.columns.map((c) => c.key))
-      for (const column of summary.columns) expect(cellOf(dashboard.forecast.cells[column.key] ?? { count: -1, amount: -1 })).toEqual(summary.totalRow.cells[column.key])
+      const columns = summary.columns.filter((c) => c.outcome !== 'lost')
+      expect(dashboard.forecast.columns.map((c) => c.key)).toEqual(columns.map((c) => c.key))
+      for (const column of columns) expect(cellOf(dashboard.forecast.cells[column.key] ?? { count: -1, amount: -1 })).toEqual(summary.totalRow.cells[column.key])
       expect(dashboard.forecast.openTotal).toEqual(summary.totalRow.total)
     })
 
@@ -198,7 +199,7 @@ export function dashboardContract(make: MakeGateway): void {
       // then: 분기마다 셀·Open 합계·합계가 그 분기 Forecast 요약과 같다
       for (const row of quarters) {
         const summary = await gateway.forecast.summary({ year: 2026, quarter: row.quarter })
-        for (const column of summary.columns) expect(row.cells[column.key], `Q${row.quarter} ${column.key}`).toEqual(summary.totalRow.cells[column.key])
+        for (const column of summary.columns.filter((c) => c.outcome !== 'lost')) expect(row.cells[column.key], `Q${row.quarter} ${column.key}`).toEqual(summary.totalRow.cells[column.key])
         expect(row.openTotal).toEqual(summary.totalRow.total)
         const won = summary.totalRow.cells.won ?? { count: 0, amount: 0 }
         expect(row.total).toEqual(sum([summary.totalRow.total, won]))

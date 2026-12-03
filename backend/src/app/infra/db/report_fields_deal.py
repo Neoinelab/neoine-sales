@@ -57,6 +57,7 @@ def deal_fields(joins: Joins, context: ReportContext, risk: RiskExprs) -> dict[s
         "deal.customer_company": FieldSql(lambda: deal_customer(joins).c.company),
         "deal.customer_contact": FieldSql(lambda: deal_customer(joins).c.name),
         "deal.partner_company": FieldSql(lambda: deal_partner(joins).c.company),
+        "deal.partner_contact": FieldSql(lambda: deal_partner(joins).c.name),
         "deal.vendor": FieldSql(lambda: c.vendor_id, value=lambda: deal_vendor(joins).c.name),
         "deal.status": FieldSql(
             lambda: c.status_key,

@@ -120,16 +120,16 @@ describe('스냅숏 요약 표', () => {
     // then: 머리글에 저장 당시 이름(확정(당시))과 Most Likely 열이 있고 현재 코드 이름은 없다
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
 
-    expect(headers).toEqual(['담당자', SNAPSHOT_COMMIT_NAME, 'Most Likely', 'Best', 'Pipeline', 'Total(Open)', 'Won'])
+    expect(headers).toEqual(['담당자', SNAPSHOT_COMMIT_NAME, 'Most Likely', 'Best', 'Pipeline', 'Total(Open)', 'Won', 'Lost'])
   })
 
   // 테스트 코드: FC-076
-  it('담당자별·합계 행에 저장값을 보이고 저장된 Lost Deal은 보이지 않는다', async () => {
+  it('담당자별·합계 행에 저장값을 보이고 저장된 Lost 집계를 포함한다', async () => {
     // when: 스냅숏 기준 2026 Q3 화면을 연다
     await renderAt(SNAP_Q3)
     await screen.findByRole('rowheader', { name: '합계' })
 
-    // then: 담당자·합계 행의 셀이 저장값이고 Lost 금액은 어디에도 없다
+    // then: 담당자·합계 행의 셀이 저장값이고 Lost 금액도 표시한다
     expect(readRow('김영업')).toEqual([
       cellText(1, 50_000_000),
       cellText(0, 0),
@@ -137,6 +137,7 @@ describe('스냅숏 요약 표', () => {
       cellText(2, 200_000_000),
       cellText(3, 250_000_000),
       cellText(1, 700_000_000),
+      cellText(3, 999_000_000),
     ])
     expect(readRow('박영업')).toEqual([
       cellText(0, 0),
@@ -144,6 +145,7 @@ describe('스냅숏 요약 표', () => {
       cellText(1, 30_000_000),
       cellText(0, 0),
       cellText(1, 30_000_000),
+      cellText(0, 0),
       cellText(0, 0),
     ])
     expect(readRow('합계')).toEqual([
@@ -153,8 +155,12 @@ describe('스냅숏 요약 표', () => {
       cellText(2, 200_000_000),
       cellText(4, 280_000_000),
       cellText(1, 700_000_000),
+      cellText(3, 999_000_000),
     ])
-    expect(screen.queryByText(new RegExp(formatWon(999_000_000)))).not.toBeInTheDocument()
+    const cards = screen.getByRole('region', { name: '2026 Q3 요약' })
+    const lostCard = within(cards).getByRole('heading', { name: /Lost/ }).parentElement
+    expect(lostCard).toHaveTextContent(formatWon(999_000_000))
+    expect(lostCard).toHaveTextContent('3건')
   })
 
   // 테스트 코드: FC-076
@@ -196,6 +202,7 @@ describe('스냅숏 요약 표', () => {
       cellText(0, 0),
       cellText(1, 5_000_000),
       cellText(1, 5_000_000),
+      cellText(0, 0),
       cellText(0, 0),
     ]))
     expect(location()).toContain(`snap=${SNAPSHOT_PERIOD}`)
@@ -261,6 +268,7 @@ describe('스냅숏에서는 Vendor 필터와 담당자 Deal 목록을 쓰지 �
       cellText(2, 200_000_000),
       cellText(4, 280_000_000),
       cellText(1, 700_000_000),
+      cellText(3, 999_000_000),
     ])
   })
 

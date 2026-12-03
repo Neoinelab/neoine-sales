@@ -45,7 +45,7 @@ TAKEN_AT = local(2026, 10, 1, 0, 5)
 Q3 = ForecastPeriod(year=2026, quarters=frozenset({3}))
 
 
-DEFAULT_KEYS = ["pipeline", "best", "most_likely", "commit", "won"]
+DEFAULT_KEYS = ["pipeline", "best", "most_likely", "commit", "won", "lost"]
 
 
 def _use_case(env: DealEnv) -> GetForecastSnapshotSummary:
@@ -94,7 +94,7 @@ async def test_snapshot_summary_has_the_live_shape_with_snapshot_basis(env: Deal
     kim, lee, _, _ = await _given_kim_and_lee_september_snapshot(env)
     # when: 2026 Q3로 요약을 읽는다
     view = await _use_case(env).execute(SEPT, ForecastCriteria(period=Q3))
-    # then: basis snapshot, 기준 월·생성 시각, 기본 열 5개, 행은 KIM·LEE이고 KIM 셀이 저장값이다
+    # then: basis snapshot, 기준 월·생성 시각, 기본 열 6개, 행은 KIM·LEE이고 KIM 셀이 저장값이다
     assert view.basis is SummaryBasis.SNAPSHOT
     assert str(view.snapshot_period) == "2026-09"
     assert view.as_of == TAKEN_AT
@@ -205,8 +205,8 @@ async def test_snapshot_summary_owner_condition_keeps_only_that_owner(env: DealE
     assert view.total.open_total == Tally(1, 30)
 
 
-async def test_snapshot_summary_leaves_out_lost_cells_columns_and_owners(env: DealEnv) -> None:
-    """스냅숏의 Lost 셀은 열·합계·행에 나오지 않는다.
+async def test_snapshot_summary_includes_lost_only_owners(env: DealEnv) -> None:
+    """스냅숏은 Lost만 있는 담당자도 표시한다.
 
     테스트 코드: FC-031
     """
@@ -219,9 +219,9 @@ async def test_snapshot_summary_leaves_out_lost_cells_columns_and_owners(env: De
     await _take_september(env)
     # when: 2026년 스냅숏 요약을 읽는다
     view = await _use_case(env).execute(SEPT, ForecastCriteria(period=ForecastPeriod(year=2026)))
-    # then: 행은 KIM 하나, 열에 lost가 없고 Open 합계는 (1, 5)다
-    assert [row.owner.id for row in view.rows if row.owner] == [kim]
-    assert "lost" not in [c.key for c in view.columns]
+    # then: KIM과 PARK이 나오고 Lost 합계는 (2, 1076), Open 합계는 (1, 5)다
+    assert [row.owner.id for row in view.rows if row.owner] == [kim, park]
+    assert view.total.cells["lost"] == Tally(2, 1076)
     assert view.total.open_total == Tally(1, 5)
 
 
@@ -344,11 +344,12 @@ async def test_columns_are_the_stored_code_list_in_stored_order_including_zero_c
     # when: 읽는다
     view = await _use_case(env).execute(SEPT, ForecastCriteria(period=Q3))
 
-    # then: Lost를 뺀 pipeline·commit·won 순이고 Deal 없던 열은 0건이다
+    # then: pipeline·commit·won·lost 순이고 Deal 없던 열은 0건이다
     assert [(c.key, c.name) for c in view.columns] == [
         ("pipeline", "Pipeline"),
         ("commit", "확정"),
         ("won", "Won"),
+        ("lost", "Lost"),
     ]
     assert view.total.cells["commit"] == Tally.ZERO
     assert view.total.cells["won"] == Tally.ZERO
@@ -364,14 +365,20 @@ async def test_a_month_without_any_deal_in_the_selected_period_still_shows_every
     # when: Q3로 읽는다
     view = await _use_case(env).execute(SEPT, ForecastCriteria(period=Q3))
 
-    # then: 열은 기본 5개이고 행·Open 합계는 비어 있다
-    assert [c.key for c in view.columns] == ["pipeline", "best", "most_likely", "commit", "won"]
+    assert [c.key for c in view.columns] == [
+        "pipeline",
+        "best",
+        "most_likely",
+        "commit",
+        "won",
+        "lost",
+    ]
     assert list(view.rows) == []
     assert view.total.open_total == Tally.ZERO
 
 
-async def test_lost_cells_are_left_out_of_the_view(env: DealEnv) -> None:
-    """Lost 셀은 열과 합계에서 빠진다"""
+async def test_lost_cells_are_included_separately(env: DealEnv) -> None:
+    """Lost 셀은 별도 열에 표시하고 Open 합계에서 제외한다"""
     # given: Lost 999원과 pipeline 5원 셀이 있는 스냅숏
     await store_snapshot(
         env, SEPT, TAKEN_AT, cell(2026, 8, "lost", amount=999), cell(2026, 8, "pipeline", amount=5)
@@ -380,8 +387,8 @@ async def test_lost_cells_are_left_out_of_the_view(env: DealEnv) -> None:
     # when: 읽는다
     view = await _use_case(env).execute(SEPT, ForecastCriteria(period=Q3))
 
-    # then: lost 열이 없고 Open 합계는 (1, 5)다
-    assert "lost" not in [c.key for c in view.columns]
+    # then: Lost 합계는 (1, 999), Open 합계는 (1, 5)다
+    assert view.total.cells["lost"] == Tally(1, 999)
     assert view.total.open_total == Tally(1, 5)
 
 

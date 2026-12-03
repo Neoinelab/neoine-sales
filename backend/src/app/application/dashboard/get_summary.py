@@ -8,7 +8,7 @@ from app.application.dashboard.views import (
     StatusItemView,
 )
 from app.application.deal.views import load_thresholds
-from app.domain.code.values import CodeKind
+from app.domain.code.values import CodeKind, ForecastOutcome
 from app.domain.common.business_date import business_date
 from app.domain.dashboard.quarter_closing import QuarterClosing
 from app.domain.dashboard.status_pipeline import StatusColumn, StatusPipeline
@@ -34,7 +34,11 @@ class GetDashboardSummary:
         today = business_date(now)
         async with self._uow_factory() as uow:
             stale_days = (await load_thresholds(uow)).stale_days
-            forecast_columns = ForecastColumn.from_codes(await uow.codes.list(CodeKind.FORECAST))
+            forecast_columns = ForecastColumn.from_codes(
+                code
+                for code in await uow.codes.list(CodeKind.FORECAST)
+                if code.outcome is not ForecastOutcome.LOST
+            )
             status_columns = StatusColumn.from_codes(await uow.codes.list(CodeKind.STATUS))
             forecast = ForecastSummary.build(
                 forecast_columns, await uow.forecast.tally(criteria.forecast_criteria())

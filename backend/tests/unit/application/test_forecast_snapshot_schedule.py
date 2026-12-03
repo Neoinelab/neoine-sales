@@ -76,6 +76,7 @@ async def test_missing_previous_month_is_taken_and_readable(env: DealEnv) -> Non
         "pipeline": Tally(2, 140),
         "commit": Tally(1, 7),
         "won": Tally(1, 500),
+        "lost": Tally(1, 999),
     }
     assert next(r for r in q3.rows if r.owner and r.owner.id == kim).open_total == Tally(3, 147)
     assert _cells(q3, lee) == {"best": Tally(1, 30)}
@@ -101,6 +102,7 @@ async def test_existing_previous_month_is_not_replaced_by_a_later_check(env: Dea
         "pipeline": Tally(2, 140),
         "commit": Tally(1, 7),
         "won": Tally(1, 500),
+        "lost": Tally(1, 999),
     }
     assert next(r for r in q3.rows if r.owner and r.owner.id == kim).open_total == Tally(3, 147)
     assert _cells(await _september_summary(env, Q4), kim) == {"pipeline": Tally(1, 5000)}

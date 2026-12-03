@@ -110,7 +110,7 @@ describe('useReportFields', () => {
     const { result } = renderHook(() => useReportFields(), { wrapper })
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
-    expect(result.current.data?.fields).toHaveLength(45)
+    expect(result.current.data?.fields).toHaveLength(46)
     expect(keys.reportFields).toEqual(['reports', 'fields'])
     expect(queryClient.getQueryData(keys.reportFields)).toBe(result.current.data)
   })

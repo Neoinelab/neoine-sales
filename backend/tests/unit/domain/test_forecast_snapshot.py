@@ -155,13 +155,13 @@ def test_columns_carry_the_stored_outcome() -> None:
     # when: 셀 없는 스냅숏을 요약한다
     summary = _snapshot().summary(ForecastPeriod(year=2026), None)
 
-    # then: 열 outcome이 저장된 값(won만 won, Lost 제외)이다
     assert {c.key: c.outcome for c in summary.columns} == {
         "pipeline": ForecastOutcome.OPEN,
         "best": ForecastOutcome.OPEN,
         "most_likely": ForecastOutcome.OPEN,
         "commit": ForecastOutcome.OPEN,
         "won": ForecastOutcome.WON,
+        "lost": ForecastOutcome.LOST,
     }
 
 
@@ -174,7 +174,14 @@ def test_a_code_without_any_deal_is_still_a_zero_column() -> None:
     summary = snapshot.summary(ForecastPeriod(year=2026), None)
 
     # then: 저장된 열이 모두 나오고 commit은 0, pipeline은 값이 있다
-    assert [c.key for c in summary.columns] == ["pipeline", "best", "most_likely", "commit", "won"]
+    assert [c.key for c in summary.columns] == [
+        "pipeline",
+        "best",
+        "most_likely",
+        "commit",
+        "won",
+        "lost",
+    ]
     assert summary.total.cells["commit"] == Tally.ZERO
     assert summary.total.cells["pipeline"] == Tally(1, 5)
 
@@ -196,29 +203,25 @@ def test_columns_are_the_same_whatever_period_is_selected() -> None:
     assert q3.total.cells["pipeline"] == Tally(1, 100)
 
 
-def test_lost_column_is_not_shown_and_its_cells_are_left_out_of_rows_and_totals() -> None:
-    """Lost 열은 보이지 않고 Lost 셀은 행·합계에서 빠진다"""
+def test_lost_column_uses_stored_totals_without_affecting_open() -> None:
     # given: Lost 999원과 pipeline 5원 셀
     snapshot = _snapshot(_cell(2026, 7, "lost", amount=999), _cell(2026, 7, "pipeline", amount=5))
 
     # when: 요약한다
     summary = snapshot.summary(ForecastPeriod(year=2026), None)
 
-    # then: lost 열이 없고 Open 합계는 (1, 5)다
-    assert "lost" not in [c.key for c in summary.columns]
+    assert summary.total.cells["lost"] == Tally(1, 999)
     assert summary.total.open_total == Tally(1, 5)
 
 
-def test_owner_with_only_lost_cells_has_no_row() -> None:
-    """Lost 셀만 있는 담당자는 행이 없다"""
+def test_owner_with_only_lost_cells_has_a_row() -> None:
     # given: LEE는 Lost 셀만, KIM은 pipeline 셀
     snapshot = _snapshot(_cell(2026, 7, "lost", owner=LEE), _cell(2026, 7, "pipeline", owner=KIM))
 
     # when: 요약한다
     summary = snapshot.summary(ForecastPeriod(year=2026), None)
 
-    # then: KIM 행만 있다
-    assert [row.owner_id for row in summary.rows] == [KIM]
+    assert {row.owner_id for row in summary.rows} == {KIM, LEE}
 
 
 def test_open_total_leaves_out_won_and_total_row_is_the_sum_of_rows() -> None:
@@ -248,7 +251,14 @@ def test_snapshot_without_cells_has_zero_columns_but_no_rows() -> None:
     summary = _snapshot().summary(ForecastPeriod(year=2026), None)
 
     # then: 열은 모두 있고 행이 없으며 Open 합계는 0이다
-    assert [c.key for c in summary.columns] == ["pipeline", "best", "most_likely", "commit", "won"]
+    assert [c.key for c in summary.columns] == [
+        "pipeline",
+        "best",
+        "most_likely",
+        "commit",
+        "won",
+        "lost",
+    ]
     assert list(summary.rows) == []
     assert summary.total.open_total == Tally.ZERO
 

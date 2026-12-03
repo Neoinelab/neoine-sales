@@ -89,7 +89,7 @@ describe('forecast.snapshotSummary', () => {
     expect(summary.query).toEqual({ year: 2026, quarter: 3 })
   })
 
-  it('열은 저장된 코드 목록이다: 저장 당시 이름, 저장 order 순, Lost 없음, Deal 없던 코드도 0건 열', async () => {
+  it('열은 저장된 코드 목록이다: 저장 당시 이름, 저장 order 순, Lost 포함, Deal 없던 코드도 0건 열', async () => {
     // given: Most Likely 셀이 없는 스냅숏
     const { gateway } = await mockAs('kim')
 
@@ -103,6 +103,7 @@ describe('forecast.snapshotSummary', () => {
       ['most_likely', 'Most Likely', 'open', 3],
       ['commit', SNAPSHOT_COMMIT_NAME, 'open', 4],
       ['won', 'Won', 'won', 5],
+      ['lost', 'Lost', 'lost', 6],
     ])
     expect(totalRow.cells.most_likely).toEqual({ count: 0, amount: 0 })
   })
@@ -140,14 +141,14 @@ describe('forecast.snapshotSummary', () => {
     expect(empty.totalRow.total).toEqual({ count: 0, amount: 0 })
   })
 
-  it('분기의 저장된 월 셀을 담당자별로 더하고 Lost는 뺀다', async () => {
+  it('분기의 저장된 월 셀을 담당자별로 더하고 Lost도 포함한다', async () => {
     // given: 2026-09 스냅숏(kim: pipeline·commit·won·lost, park: best)
     const { gateway } = await mockAs('kim')
 
     // when: 2026 Q3 요약을 읽는다
     const summary = await gateway.forecast.snapshotSummary(SNAPSHOT_PERIOD, { year: 2026, quarter: 3 })
 
-    // then: 행은 kim·park이고 셀·합계가 저장값이며 Lost 금액은 없다
+    // then: 행은 kim·park이고 셀·합계가 저장값이며 Lost 금액도 반영한다
     expect(summary.rows.map((r) => [r.ownerId, r.ownerName])).toEqual([
       [USER_ID.kim, '김영업'],
       [USER_ID.park, '박영업'],
@@ -159,12 +160,14 @@ describe('forecast.snapshotSummary', () => {
       most_likely: { count: 0, amount: 0 },
       commit: { count: 1, amount: 50_000_000 },
       won: { count: 1, amount: 700_000_000 },
+      lost: { count: 3, amount: 999_000_000 },
     })
     expect(kim?.total).toEqual({ count: 3, amount: 250_000_000 })
     expect(park?.total).toEqual({ count: 1, amount: 30_000_000 })
     expect(summary.totalRow).toMatchObject({ ownerId: null, ownerName: '합계' })
     expect(summary.totalRow.total).toEqual({ count: 4, amount: 280_000_000 })
     expect(summary.totalRow.cells.won).toEqual({ count: 1, amount: 700_000_000 })
+    expect(summary.totalRow.cells.lost).toEqual({ count: 3, amount: 999_000_000 })
   })
 
   it('요청한 월·분기·연도의 셀만 모은다', async () => {

@@ -1,6 +1,6 @@
 """GetForecastSummary: 실시간 집계 유스케이스. Fake UoW 위에서 결과(상태)를 본다.
 
-집계 규칙 자체(Lost 제외·Total 정의)는 도메인 테스트가, 저장소 묶음은 저장소 계약이 검증한다.
+집계 규칙 자체(Forecast별 집계·Open 합계)는 도메인 테스트가, 저장소 묶음은 저장소 계약이 검증한다.
 여기서는 코드 목록에서 열을 만들고, 조건을 저장소에 전달하고, 담당자 표시 정보를 붙여 정렬하고,
 기준 시각·기준(live)을 채우는지 본다.
 """
@@ -84,12 +84,18 @@ async def _given_kim_lee_park_deals(env: DealEnv) -> tuple[UserId, UserId, UserI
 
 
 async def test_summary_uses_forecast_codes_in_order(env: DealEnv) -> None:
-    """열은 Forecast 코드를 order 순으로 만든다 (Lost 제외)"""
     # when: 2026 Q4 요약을 읽는다
     view = await _use_case(env).execute(ForecastCriteria(period=Q4))
 
     # then: 열 key가 기본 코드 순이고 order가 오름차순이다
-    assert [c.key for c in view.columns] == ["pipeline", "best", "most_likely", "commit", "won"]
+    assert [c.key for c in view.columns] == [
+        "pipeline",
+        "best",
+        "most_likely",
+        "commit",
+        "won",
+        "lost",
+    ]
     assert [c.order for c in view.columns] == sorted(c.order for c in view.columns)
 
 
@@ -152,8 +158,7 @@ async def test_summary_counts_deals_by_owner_and_forecast(env: DealEnv) -> None:
     assert view.total.open_total == Tally(2, 140)
 
 
-async def test_summary_ignores_lost_deals(env: DealEnv) -> None:
-    """Lost Deal은 Open 합계에도 열에도 없다"""
+async def test_summary_counts_lost_deals_separately(env: DealEnv) -> None:
     # given: commit 10원과 lost 999원
     await _deal(env, "commit", 10)
     await _deal(env, "lost", 999)
@@ -161,9 +166,8 @@ async def test_summary_ignores_lost_deals(env: DealEnv) -> None:
     # when: 요약을 읽는다
     view = await _use_case(env).execute(ForecastCriteria(period=Q4))
 
-    # then: Open 합계는 (1, 10)이고 lost 열은 없다
     assert view.total.open_total == Tally(1, 10)
-    assert "lost" not in [c.key for c in view.columns]
+    assert view.total.cells["lost"] == Tally(1, 999)
 
 
 async def test_summary_resolves_owner_refs_including_resigned(env: DealEnv) -> None:
@@ -298,10 +302,10 @@ async def test_summary_with_no_deals_has_zero_cells_and_no_rows(env: DealEnv) ->
     assert view.total.open_total == Tally.ZERO
 
 
-async def test_summary_groups_cells_by_owner_and_forecast_leaving_out_lost_and_other_periods(
+async def test_summary_groups_cells_by_owner_and_forecast_for_selected_period(
     env: DealEnv,
 ) -> None:
-    """실시간 요약은 담당자·Forecast 코드별 건수·금액이고 Lost와 기간 밖 Deal은 빠진다.
+    """실시간 요약은 담당자·Forecast 코드별 건수·금액이며 기간 밖 Deal은 빠진다.
 
     테스트 코드: FC-002
     """
@@ -309,7 +313,6 @@ async def test_summary_groups_cells_by_owner_and_forecast_leaving_out_lost_and_o
     kim, lee, _ = await _given_kim_lee_park_deals(env)
     # when: 2026 Q4로 요약을 읽는다
     view = await _use_case(env).execute(ForecastCriteria(period=Q4))
-    # then: KIM·LEE 행의 셀에 Q4 Open·Won Deal만 들어가고 5000원·Lost 금액은 어디에도 없다
     by_owner = {row.owner.id: row for row in view.rows if row.owner}
     assert {key: (t.count, t.amount) for key, t in by_owner[kim].cells.items()} == {
         "pipeline": (2, 140),
@@ -317,6 +320,7 @@ async def test_summary_groups_cells_by_owner_and_forecast_leaving_out_lost_and_o
         "most_likely": (0, 0),
         "commit": (1, 7),
         "won": (1, 500),
+        "lost": (1, 999),
     }
     assert by_owner[lee].cells["most_likely"] == Tally(1, 30)
     assert by_owner[lee].cells["pipeline"] == Tally.ZERO
@@ -345,19 +349,15 @@ async def test_summary_totals_open_columns_only_and_the_total_row_sums_the_owner
     assert view.total.owner is None
 
 
-async def test_summary_has_no_row_for_an_owner_with_only_lost_deals(env: DealEnv) -> None:
-    """Lost만 있는 담당자는 행이 없다.
-
-    테스트 코드: FC-004
-    """
+async def test_summary_has_a_row_for_an_owner_with_only_lost_deals(env: DealEnv) -> None:
     # given: KIM·LEE의 Open Deal과 Lost Deal만 가진 PARK
     kim, lee, park = await _given_kim_lee_park_deals(env)
     # when: 2026 Q4로 요약을 읽는다
     view = await _use_case(env).execute(ForecastCriteria(period=Q4))
-    # then: 행의 담당자는 KIM·LEE뿐이고 PARK 행이 없다
-    owners = {row.owner.id for row in view.rows if row.owner}
-    assert owners == {kim, lee}
-    assert park not in owners
+    by_owner = {row.owner.id: row for row in view.rows if row.owner}
+    assert set(by_owner) == {kim, lee, park}
+    assert by_owner[park].cells["lost"] == Tally(1, 77)
+    assert by_owner[park].open_total == Tally.ZERO
 
 
 async def test_summary_keeps_a_resigned_owner_after_the_active_ones(env: DealEnv) -> None:
@@ -409,13 +409,13 @@ async def test_summary_columns_follow_renamed_and_added_codes_and_cells_follow_t
     await _deal(env, "verbal", 3, owner_user_id=kim)
     # when: 2026 Q4로 요약을 읽는다
     view = await _use_case(env).execute(ForecastCriteria(period=Q4))
-    # then: 열은 order 순·Lost 없음·새 이름·Open 열이고, KIM 행 셀 순서는 열 순서와 같다
     assert [c.key for c in view.columns] == [
         "pipeline",
         "best",
         "most_likely",
         "commit",
         "won",
+        "lost",
         "verbal",
     ]
     by_key = {c.key: c for c in view.columns}

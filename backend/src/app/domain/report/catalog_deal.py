@@ -1,5 +1,3 @@
-"""Deal 필드 28개 (계획 4.3 표 순서)."""
-
 from app.domain.report.fields import (
     CodeSource,
     FieldSpec,
@@ -28,6 +26,7 @@ DEAL_FIELDS: tuple[FieldSpec, ...] = (
     text_field("deal.customer_company", "고객사"),
     text_field("deal.customer_contact", "고객 담당자"),
     text_field("deal.partner_company", "파트너사(현재)"),
+    text_field("deal.partner_contact", "파트너 담당자"),
     code_field("deal.vendor", "Vendor", CodeSource.by_id(OptionsSource.VENDORS)),
     code_field("deal.status", "Status", CodeSource.by_key(OptionsSource.STATUS_CODES)),
     code_field("deal.forecast", "Forecast", CodeSource.by_key(OptionsSource.FORECAST_CODES)),

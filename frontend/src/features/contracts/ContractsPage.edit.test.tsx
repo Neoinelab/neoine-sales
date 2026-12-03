@@ -67,6 +67,7 @@ describe('행 클릭 -> 계약 수정 (B1, AC11)', () => {
     const { dlg } = await openEdit(c)
 
     const dealValues = within(dlg).getByRole('group', { name: 'Deal 정보' })
+    expect(within(dealValues).getByRole('button', { name: 'Deal 수정' })).toBeVisible()
     // when: 행을 클릭한다
     for (const [label, value] of [
       ['고객사명', c.customer],
@@ -209,7 +210,7 @@ describe('계약 수정 저장 (B2, AC11)', () => {
 
   // user에게는 저장 버튼이 없다.
   // 테스트 코드: LC-038
-  it('shows no save button for a read-only user', async () => {
+  it('keeps contract and Deal editing unavailable to a read-only user', async () => {
     // given: user로 연 계약 수정 대화상자
     const c = pick()
     // when: 대화상자를 연다
@@ -217,6 +218,7 @@ describe('계약 수정 저장 (B2, AC11)', () => {
 
     // then: 저장 버튼이 없다
     expect(within(dlg).queryByRole('button', { name: '저장' })).not.toBeInTheDocument()
+    expect(within(dlg).queryByRole('button', { name: 'Deal 수정' })).not.toBeInTheDocument()
     expect(within(dlg).getByLabelText('기술담당')).toBeDisabled()
   })
 })

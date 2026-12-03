@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, ClassVar
 
-from app.domain.code.values import ForecastOutcome
 from app.domain.common.errors import InvalidValueError
 from app.domain.forecast.errors import SnapshotMonthNotAllowedError
 from app.domain.forecast.summary import ForecastBucket, ForecastColumn, ForecastSummary
@@ -10,6 +9,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import date, datetime
 
+    from app.domain.code.values import ForecastOutcome
     from app.domain.forecast.period import ForecastPeriod
     from app.domain.forecast.summary import Tally
     from app.domain.user.value_objects import UserId
@@ -98,10 +98,7 @@ class ForecastSnapshot:
 
     def summary(self, period: ForecastPeriod, owner_id: UserId | None) -> ForecastSummary:
         """기간·담당자로 셀을 모아 실시간과 같은 규칙으로 요약한다. 열은 저장한 코드 목록이다."""
-        shown = sorted(
-            (c for c in self.columns if c.outcome is not ForecastOutcome.LOST),
-            key=lambda column: column.order,
-        )
+        shown = sorted(self.columns, key=lambda column: column.order)
         columns = [ForecastColumn(c.key, c.name, c.outcome, c.order) for c in shown]
         buckets = [
             ForecastBucket(cell.owner_id, cell.forecast_key, cell.tally)

@@ -40,8 +40,8 @@ export function reportsContract(make: MakeGateway): void {
       // when: 필드 목록을 읽는다
       const catalog = await reports.fields()
 
-      expect(catalog.fields).toHaveLength(45)
-      expect(catalog.fields.filter((f) => f.entity === 'deal')).toHaveLength(29)
+      expect(catalog.fields).toHaveLength(46)
+      expect(catalog.fields.filter((f) => f.entity === 'deal')).toHaveLength(30)
       expect(catalog.fields.filter((f) => f.entity === 'action')).toHaveLength(12)
       expect(catalog.fields.filter((f) => f.entity === 'comment')).toHaveLength(4)
       for (const field of catalog.fields) {

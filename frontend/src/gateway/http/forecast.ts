@@ -39,7 +39,7 @@ function toSummary(body: Schemas['ForecastSummaryResponse'], query: ForecastQuer
     asOf: body.as_of,
     snapshotPeriod: body.snapshot_period ?? null,
     query: { ...query },
-    columns: body.columns.map((c) => ({ key: c.key, name: c.name, outcome: c.outcome === 'won' ? 'won' : 'open', order: c.order })),
+    columns: body.columns.map((c) => ({ key: c.key, name: c.name, outcome: c.outcome, order: c.order })),
     rows: body.rows.map((r) => toRow(r, keys)),
     totalRow: toRow(body.total, keys),
   }

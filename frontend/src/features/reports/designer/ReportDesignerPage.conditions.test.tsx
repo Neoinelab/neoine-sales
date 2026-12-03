@@ -60,8 +60,8 @@ describe('조건 행', () => {
 
     const names = optionTexts(screen.getByRole('combobox', { name: '조건 1 필드' }))
 
-    expect(names).toHaveLength(42)
-    expect(names).toEqual(expect.arrayContaining(['작성일자', '수정일자', '작성자']))
+    expect(names).toHaveLength(43)
+    expect(names).toEqual(expect.arrayContaining(['고객 담당자', '파트너 담당자', '작성일자', '수정일자', '작성자']))
     expect(names).not.toContain('Action 건수')
   })
 

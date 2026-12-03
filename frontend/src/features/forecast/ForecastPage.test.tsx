@@ -52,24 +52,25 @@ function expectedCells(deals: DealRow[]): string[] {
   const cols = COLUMNS.map((k) => sumOf(deals, (d) => d.forecastKey === k))
   const total = sumOf(deals, (d) => OPEN.has(d.forecastKey))
   const won = sumOf(deals, (d) => d.forecastKey === 'won')
-  return [...cols, total, won].map((s) => cellText(s.count, s.amount))
+  const lost = sumOf(deals, (d) => d.forecastKey === 'lost')
+  return [...cols, total, won, lost].map((s) => cellText(s.count, s.amount))
 }
 
 describe('Forecast 요약 표', () => {
   // 테스트 코드: FC-049
-  it('열 순서(Commit, Most Likely, Best, Pipeline, Total(Open), Won)와 담당자 버튼·합계 행을 보여 준다', async () => {
+  it('열 순서(Commit, Most Likely, Best, Pipeline, Total(Open), Won, Lost)와 담당자 버튼·합계 행을 보여 준다', async () => {
     // when: 2026년 Forecast 화면을 연다 (전제: 기본 시드 Deal)
     await renderAt('/forecast?year=2026')
     await screen.findByRole('rowheader', { name: '합계' })
-    // then: 머리글이 Open 열 역순·Total(Open)·Won이고 담당자 버튼과 합계 행이 있다
+    // then: 머리글이 Open 열 역순·Total(Open)·Won·Lost이고 담당자 버튼과 합계 행이 있다
     const headers = screen.getAllByRole('columnheader').map((h) => h.textContent)
-    expect(headers).toEqual(['담당자', 'Commit', 'Most Likely', 'Best', 'Pipeline', 'Total(Open)', 'Won'])
+    expect(headers).toEqual(['담당자', 'Commit', 'Most Likely', 'Best', 'Pipeline', 'Total(Open)', 'Won', 'Lost'])
     expect(screen.getByRole('button', { name: '김영업' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '박영업' })).toBeInTheDocument()
   })
 
   // 테스트 코드: FC-050
-  it('합계 행과 담당자 행의 모든 셀이 Deal 목록 원장 합과 같다 (Lost 제외)', async () => {
+  it('합계 행과 담당자 행의 모든 셀이 Deal 목록 원장 합과 같다', async () => {
     // when: 2026년 Forecast 화면을 연다 (전제: 기본 시드 Deal)
     await renderAt('/forecast?year=2026')
     await screen.findByRole('rowheader', { name: '합계' })
@@ -87,7 +88,7 @@ describe('Forecast 요약 표', () => {
     // when: 2026년 Forecast 화면을 연다 (전제: Won·Lost Deal이 있는 시드)
     await renderAt('/forecast?year=2026')
     await screen.findByRole('rowheader', { name: '합계' })
-    // then: Total 셀은 Open 합, Won 셀은 Won 합이고 Lost 열은 없다
+    // then: Total 셀은 Open 합, Won 셀은 Won 합이고 Lost 셀은 Lost 합이다
     const deals = await ledger({ year: 2026 })
     const lost = deals.filter((d) => d.forecastKey === 'lost')
     const won = deals.filter((d) => d.forecastKey === 'won')
@@ -97,9 +98,12 @@ describe('Forecast 요약 표', () => {
     const openSum = sumOf(deals, (d) => OPEN.has(d.forecastKey))
     expect(cells[4]).toBe(cellText(openSum.count, openSum.amount))
     expect(cells[5]).toBe(cellText(won.length, won.reduce((s, d) => s + (d.revenueAmount ?? 0), 0)))
-    // Lost를 더했다면 건수가 달라진다.
+    expect(cells[6]).toBe(cellText(lost.length, lost.reduce((s, d) => s + (d.revenueAmount ?? 0), 0)))
     expect(openSum.count + won.length + lost.length).toBe(deals.length)
-    expect(screen.queryByRole('columnheader', { name: 'Lost' })).not.toBeInTheDocument()
+    const cards = screen.getByRole('region', { name: '2026 전체 요약' })
+    const lostCard = within(cards).getByRole('heading', { name: /Lost/ }).parentElement
+    expect(lostCard).toHaveTextContent(formatWon(lost.reduce((sum, deal) => sum + (deal.revenueAmount ?? 0), 0)))
+    expect(lostCard).toHaveTextContent(`${lost.length}건`)
   })
 
   // 테스트 코드: FC-051
@@ -177,9 +181,8 @@ describe('Forecast 요약 표', () => {
     // then: 담당자 영역에 Open 건수와 금액(단위:원)이 요약 행 값으로 보인다
     const section = await screen.findByRole('region', { name: '선택한 담당자: 김영업' })
     const all = await ledger({ year: 2026, quarter: 4, ownerId: USER_ID.kim })
-    const notLost = all.filter((d) => d.forecastKey !== 'lost')
-    await waitFor(() => expect(within(section).getAllByRole('link')).toHaveLength(notLost.length))
-    const open = sumOf(notLost, (d) => OPEN.has(d.forecastKey))
+    await waitFor(() => expect(within(section).getAllByRole('link')).toHaveLength(all.length))
+    const open = sumOf(all, (d) => OPEN.has(d.forecastKey))
     expect(section).toHaveTextContent(`Open ${open.count}건 · 금액(단위:원) ${formatWon(open.amount)}`)
   })
 
@@ -217,7 +220,7 @@ describe('담당자 선택: 같은 화면 아래 Deal 목록', () => {
       .map((h) => h.textContent)
     expect(heads).toEqual(['Deal', 'Status', 'Forecast', '금액(단위:원)', 'Expected Close', 'Next Action'])
 
-    const deals = (await ledger({ year: 2026, ownerId: USER_ID.kim })).filter((d) => d.forecastKey !== 'lost')
+    const deals = await ledger({ year: 2026, ownerId: USER_ID.kim })
     await waitFor(() => expect(within(section).getAllByRole('link').length).toBeGreaterThanOrEqual(deals.length))
     const first = deals.find((d) => d.name === '한빛은행 ITDR 도입')
     expect(first).toBeDefined()
@@ -226,16 +229,14 @@ describe('담당자 선택: 같은 화면 아래 Deal 목록', () => {
   })
 
   // 테스트 코드: FC-068
-  it('선택한 담당자의 목록 합계(Lost 제외)가 요약 표의 그 담당자 행과 같다', async () => {
+  it('선택한 담당자의 목록의 Open 합계가 요약 표의 그 담당자 행과 같다', async () => {
     // when: 2026 화면에서 김영업을 누른다
     const { user } = await renderAt('/forecast?year=2026')
     await user.click(await screen.findByRole('button', { name: '김영업' }))
-    // then: 목록 위 Open 요약이 요약 표 행의 Total과 같고 Lost Deal은 목록에 없다
+    // then: 목록 위 Open 요약이 요약 표 행의 Total과 같고 Lost Deal도 목록에 있다
     const section = await screen.findByRole('region', { name: '선택한 담당자: 김영업' })
-    const all = await ledger({ year: 2026, ownerId: USER_ID.kim })
-    const deals = all.filter((d) => d.forecastKey !== 'lost')
+    const deals = await ledger({ year: 2026, ownerId: USER_ID.kim })
     await waitFor(() => expect(within(section).getAllByRole('link')).toHaveLength(deals.length))
-    expect(deals.length).toBeLessThan(all.length) // Lost는 표에 없다
     const open = sumOf(deals, (d) => OPEN.has(d.forecastKey))
     expect(readRow('김영업')[4]).toBe(cellText(open.count, open.amount))
     expect(section).toHaveTextContent(`Open ${open.count}건`)
@@ -243,13 +244,13 @@ describe('담당자 선택: 같은 화면 아래 Deal 목록', () => {
   })
 
   // 테스트 코드: FC-068
-  it('Lost Deal은 목록에 없고 Lost 안내 문구도 없다', async () => {
+  it('Lost Deal을 목록에 표시한다', async () => {
     // when: 김영업이 선택된 2026 화면을 연다
     await renderAt(`/forecast?year=2026&sel=${USER_ID.kim}`)
-    // then: Lost Deal 링크와 Lost 안내 문구가 없다
+    // then: Lost Deal로 이동하는 링크가 있다
     const section = await screen.findByRole('region', { name: '선택한 담당자: 김영업' })
     expect(await within(section).findByRole('link', { name: '한빛은행 ITDR 도입' })).toBeInTheDocument()
-    expect(within(section).queryByRole('link', { name: '새론병원 SSO' })).not.toBeInTheDocument()
+    expect(within(section).getByRole('link', { name: '새론병원 SSO' })).toBeInTheDocument()
     expect(section).not.toHaveTextContent(/Lost \d+건/)
     expect(section).not.toHaveTextContent('합계에서 제외')
   })

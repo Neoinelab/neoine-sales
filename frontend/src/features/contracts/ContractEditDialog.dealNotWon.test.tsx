@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
 import { dealCodeOf } from '../../test/detailTestUtils'
@@ -100,5 +100,74 @@ describe('Won이 아닌 Deal의 계약 대화상자', () => {
 
     // then: 삭제 버튼이 보인다
     expect(within(dlg).getByRole('button', { name: '계약삭제' })).toBeEnabled()
+  })
+})
+
+describe('계약 팝업의 Deal 수정', () => {
+  async function openDealEditor(contractNote?: string) {
+    const code = await dealCodeOf(12)
+    const view = await openContractOfDeal12(false)
+    if (contractNote !== undefined) {
+      const note = within(view.dlg).getByLabelText('Note')
+      await view.user.clear(note)
+      await view.user.type(note, contractNote)
+    }
+    await view.user.click(within(view.dlg).getByRole('button', { name: 'Deal 수정' }))
+    const editor = within(await screen.findByRole('dialog', { name: 'Deal 수정' }))
+    await editor.findByLabelText('Deal Name')
+    return { ...view, code, editor }
+  }
+
+  it('saves the linked Deal, refreshes the contract summary and leaves its draft intact', async () => {
+    const { user, code, editor, dlg } = await openDealEditor('저장하지 않은 계약 메모')
+    const original = await gateway.deals.get(code)
+    const updateContract = vi.spyOn(gateway.licenseContracts, 'update')
+    await user.clear(editor.getByLabelText('Deal Name'))
+    await user.type(editor.getByLabelText('Deal Name'), '바른제약 계약 연동')
+    await user.clear(editor.getByLabelText('Product'))
+    await user.type(editor.getByLabelText('Product'), '신규 라이선스 제품')
+    const draft = within(dlg).getByLabelText('Note')
+
+    await user.click(editor.getByRole('button', { name: '저장' }))
+
+    expect(await screen.findByRole('dialog', { name: '계약 수정 - 바른제약 계약 연동' })).toBeVisible()
+    expect(screen.queryByRole('dialog', { name: 'Deal 수정' })).not.toBeInTheDocument()
+    expect(within(dlg).getByRole('group', { name: 'Deal 정보' })).toHaveTextContent('신규 라이선스 제품')
+    expect(draft).toHaveValue('저장하지 않은 계약 메모')
+    expect(await gateway.deals.get(code)).toMatchObject({ name: '바른제약 계약 연동', product: '신규 라이선스 제품', ownerId: original.ownerId })
+    expect(updateContract).not.toHaveBeenCalled()
+    const table = within(screen.getByRole('table', { name: '계약 목록' }))
+    expect(table.getByRole('row', { name: /바른제약 계약 연동/ })).toHaveTextContent('신규 라이선스 제품')
+  })
+
+  it('cancels the Deal draft with Escape and returns to the contract popup', async () => {
+    const { user, code, editor, dlg } = await openDealEditor()
+    const name = editor.getByLabelText('Deal Name')
+    await user.clear(name)
+    await user.type(name, '취소할 Deal 이름')
+    const updateDeal = vi.spyOn(gateway.deals, 'update')
+
+    await user.keyboard('{Escape}')
+
+    expect(screen.queryByRole('dialog', { name: 'Deal 수정' })).not.toBeInTheDocument()
+    expect(within(dlg).getByRole('button', { name: 'Deal 수정' })).toHaveFocus()
+    expect(updateDeal).not.toHaveBeenCalled()
+    expect((await gateway.deals.get(code)).name).toBe('바른제약 PAM')
+  })
+
+  it('closes the contract popup if the Deal change deletes the linked contract', async () => {
+    const { user, code, editor } = await openDealEditor()
+    await user.selectOptions(editor.getByLabelText('Forecast'), 'Commit')
+    const sync = within(await screen.findByRole('dialog', { name: '함께 바꿀 값 선택' }))
+    await user.click(sync.getByRole('radio', { name: '기술평가' }))
+    await user.click(sync.getByRole('button', { name: '확인' }))
+    await user.click(editor.getByRole('button', { name: '저장' }))
+
+    const exit = within(await screen.findByRole('dialog', { name: '라이선스 계약 처리' }))
+    await user.click(exit.getByRole('button', { name: '삭제' }))
+
+    expect(await screen.findByText('Deal을 수정했습니다. 연결된 계약이 삭제되었습니다.')).toBeVisible()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /^계약 수정/ })).not.toBeInTheDocument())
+    expect(await gateway.deals.get(code)).toMatchObject({ forecastKey: 'commit', licenseContractCount: 0 })
   })
 })

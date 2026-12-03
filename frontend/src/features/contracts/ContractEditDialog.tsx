@@ -1,13 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { usePermissions } from '../../data/auth'
 import { useEndContract, useIssueContract, useRemoveContract, useRenewContract, useUpdateContract } from '../../data/licenseContracts'
+import { FORECAST_WON } from '../../shared/model/constants'
 import { userLabel } from '../../shared/model/period'
-import type { InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
+import type { DealDetail, InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { Modal } from '../../shared/ui/Modal'
+import { Notice } from '../../shared/ui/Notice'
 import { SelectField, TextArea, TextField } from '../../shared/ui/fields'
 import { messageOf } from '../deals/detail/detailHelpers'
 import { ContractAttachments } from './ContractAttachments'
+import { ContractDealEditDialog } from './ContractDealEditDialog'
 import { INSPECTION_LABELS, STATUS_LABELS, isIssuedStatus } from './contractLabels'
 import { currentLicenseValues, endError, startError, startLicenseDraft, type LicenseDraft } from './licenseDraft'
 import { LicenseFields } from './LicenseFields'
@@ -36,18 +39,19 @@ function DealValue({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * 계약 수정 대화상자. 고객사명·Vendor·제품명·파트너사·담당영업은 Deal 값이라 읽기 전용이고, 계약 칸(기술담당·점검주기·Note)만 고친다.
  * 라이선스 칸은 상태 옆 발급·갱신 버튼을 눌러야 활성화된다. 계약 종료·삭제(admin)는 확인 뒤 바로 반영된다.
  * 첨부는 올리는 즉시 반영된다. 서버 거절(409·422 등)은 대화상자 안 알림으로 보이고 닫히지 않는다.
  */
-export function ContractEditDialog({ contract, today, onDone, onClose }: ContractEditDialogProps) {
-  const { canWrite, isAdmin } = usePermissions()
+export function ContractEditDialog({ contract: original, today, onDone, onClose }: ContractEditDialogProps) {
+  const { me, canWrite, isAdmin } = usePermissions()
   const update = useUpdateContract()
   const issue = useIssueContract()
   const renew = useRenewContract()
   const end = useEndContract()
   const remove = useRemoveContract()
-  const [fields, setFields] = useState<LicenseContractFields>({ techOwner: contract.techOwner, inspection: contract.inspection, note: contract.note })
+  const [editingDeal, setEditingDeal] = useState(false)
+  const [savedDeal, setSavedDeal] = useState<DealDetail | null>(null)
+  const [fields, setFields] = useState<LicenseContractFields>({ techOwner: original.techOwner, inspection: original.inspection, note: original.note })
   const [license, setLicense] = useState<LicenseDraft | null>(null)
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -61,6 +65,17 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
     if (mode) startRef.current?.focus()
   }, [mode])
   const set = (patch: Partial<LicenseContractFields>) => setFields((prev) => ({ ...prev, ...patch }))
+
+  const contract = savedDeal ? {
+    ...original,
+    dealName: savedDeal.name,
+    dealIsWon: savedDeal.forecastKey === FORECAST_WON,
+    customer: savedDeal.customer.company,
+    vendor: savedDeal.vendor,
+    product: savedDeal.product,
+    partner: savedDeal.activePartner?.company ?? null,
+    salesOwner: savedDeal.owner,
+  } : original
 
   const shown = license ?? currentLicenseValues(contract)
   const issued = isIssuedStatus(contract.status)
@@ -91,6 +106,16 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
     else void run(() => renew.mutateAsync({ id: contract.id, input }), '라이선스를 갱신했습니다.')
   }
 
+  function onDealSaved(deal: DealDetail) {
+    setEditingDeal(false)
+    if (deal.licenseContractCount === 0) {
+      onDone('Deal을 수정했습니다. 연결된 계약이 삭제되었습니다.')
+      return
+    }
+    if (deal.forecastKey !== FORECAST_WON) setLicense(null)
+    setSavedDeal(deal)
+  }
+
   return (
     <Modal
       title={`계약 수정 - ${contract.dealName}`}
@@ -115,9 +140,10 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
       }
     >
       <div role="group" aria-labelledby={dealId} className="contract-deal-values">
-        <h3 id={dealId} className="contract-deal-heading">
-          Deal 정보
-        </h3>
+        <div className="contract-deal-header">
+          <h3 id={dealId} className="contract-deal-heading">Deal 정보</h3>
+          {canWrite && <button type="button" className="contract-license-button" disabled={busy} onClick={() => setEditingDeal(true)}>Deal 수정</button>}
+        </div>
         <div className="contract-edit-grid">
           <DealValue label="고객사명" value={contract.customer} />
           <DealValue label="Vendor" value={contract.vendor?.name ?? ''} />
@@ -125,6 +151,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
           <DealValue label="파트너사" value={contract.partner ?? ''} />
           <DealValue label="담당영업" value={userLabel(contract.salesOwner)} />
         </div>
+        {savedDeal && <Notice kind="success">Deal을 수정했습니다.</Notice>}
       </div>
       <div className="contract-edit-license">
         <div role="group" aria-labelledby={statusId} className="contract-edit-status">
@@ -191,6 +218,9 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
         </p>
       )}
       <ContractAttachments contractId={contract.id} />
+      {editingDeal && canWrite && me && (
+        <ContractDealEditDialog dealCode={contract.dealCode} me={me} onSaved={onDealSaved} onClose={() => setEditingDeal(false)} />
+      )}
       {confirming === 'end' && (
         <ConfirmDialog
           title="계약 종료 확인"

@@ -5,6 +5,7 @@ import type { BantCategory } from './constants'
 import type {
   CodeKind,
   ContactKind,
+  ForecastOutcome,
   HistoryCategory,
   NextActionStatus,
   NextActionStatusFilter,
@@ -318,7 +319,7 @@ export interface ForecastCell {
 export interface ForecastColumn {
   key: string
   name: string
-  outcome: 'open' | 'won'
+  outcome: ForecastOutcome
   /** Forecast 코드 order(서버 값). */
   order: number
 }
@@ -353,7 +354,6 @@ export interface ForecastSummary {
   /** basis가 snapshot일 때 기준 월('YYYY-MM'), 실시간은 null. */
   snapshotPeriod: string | null
   query: ForecastQuery
-  /** Forecast 코드 order 순, Lost 제외. */
   columns: ForecastColumn[]
   rows: ForecastSummaryRow[]
   totalRow: ForecastSummaryRow

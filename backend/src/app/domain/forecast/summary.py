@@ -36,11 +36,10 @@ class ForecastColumn:
 
     @classmethod
     def from_codes(cls, codes: Iterable[Code]) -> list[ForecastColumn]:
-        """Forecast 코드에서 열을 만든다. order 순, Lost 제외."""
         columns = [
             cls(code.key.value, code.name, code.outcome, code.order)
             for code in codes
-            if code.kind is CodeKind.FORECAST and code.outcome is not ForecastOutcome.LOST
+            if code.kind is CodeKind.FORECAST
         ]
         return sorted(columns, key=lambda column: column.order)
 
@@ -69,11 +68,7 @@ class ForecastSummary:
 
     @classmethod
     def build(cls, columns: Iterable[ForecastColumn], buckets: Iterable[ForecastBucket]) -> Self:
-        """Lost 열·묶음과 알 수 없는 key를 버리고 행·합계를 만든다.
-
-        Open·Won 셀이 모두 0인 담당자는 행에서 뺀다. 합계 행은 행의 합이다.
-        """
-        shown = [column for column in columns if column.outcome is not ForecastOutcome.LOST]
+        shown = list(columns)
         keys = {column.key for column in shown}
         per_owner: dict[UserId, dict[str, Tally]] = defaultdict(dict)
         for bucket in buckets:

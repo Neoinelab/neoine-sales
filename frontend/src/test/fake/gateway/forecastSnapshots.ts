@@ -2,7 +2,7 @@
  * Forecast 월말 스냅숏 읽기의 Fake. 서버 규칙과 같게 정한다(FC-R36).
  * - 목록은 최근 기준 월부터. 요약은 실시간 요약과 같은 모양(basis 'snapshot', asOf = 생성 시각).
  * - 값은 스냅숏에 저장된 셀이다(현재 Deal·코드가 아니다). 열은 스냅숏에 저장된 코드 목록에서 만들어
- *   (Lost 제외, 저장 order 순) 기간을 바꿔도 같고, 저장 당시 Deal이 없던 코드도 0건 열이며 이름은 저장 당시 이름이다.
+ *   저장 order 순으로 보이고, 저장 당시 Deal이 없던 코드도 0건 열이며 이름은 저장 당시 이름이다.
  * - 담당자 표시는 지금의 사용자 정보다(퇴사자는 `이름(퇴사)`, 재직자 먼저 → 이름의 문자 코드 순 → id 순).
  * - Vendor 조건은 스냅숏에 없어 422 request-validation, 없는 기준 월·형식이 틀린 기준 월은 404("…없습니다: <기준 월>").
  */
@@ -67,9 +67,9 @@ export function snapshotSummary(ctx: MockContext, period: string, query: Omit<Fo
   const snapshot = find(ctx, period)
 
   const columns: ForecastColumn[] = snapshot.columns
-    .filter((c) => c.outcome !== 'lost') // Lost는 열이 아니다
+    .slice()
     .sort((a, b) => a.order - b.order)
-    .map((c) => ({ key: c.key, name: c.name, outcome: c.outcome === 'won' ? 'won' : 'open', order: c.order }))
+    .map((c) => ({ key: c.key, name: c.name, outcome: c.outcome, order: c.order }))
   const openKeys = new Set(columns.filter((c) => c.outcome === 'open').map((c) => c.key))
   const blank = (ownerId: number | null, ownerName: string): ForecastSummaryRow => ({
     ownerId,
@@ -82,7 +82,7 @@ export function snapshotSummary(ctx: MockContext, period: string, query: Omit<Fo
   const byOwner = new Map<number, { ref: UserRef; row: ForecastSummaryRow }>()
   for (const c of snapshot.cells) {
     const target = totalRow.cells[c.forecastKey]
-    if (!target || !inRange(c, query)) continue // Lost 등 열에 없는 Forecast와 기간 밖 셀은 제외
+    if (!target || !inRange(c, query)) continue
     if (query.ownerId !== undefined && c.ownerId !== query.ownerId) continue
     const ref = userRef(ctx.store.data, c.ownerId)
     const entry = byOwner.get(ref.id) ?? { ref, row: blank(ref.id, userLabel(ref)) }

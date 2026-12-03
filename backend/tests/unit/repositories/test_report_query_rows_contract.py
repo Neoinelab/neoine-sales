@@ -400,26 +400,37 @@ async def test_customer_columns_show_the_linked_customer(report_case: ReportCase
     assert rows == [("고객주식회사", "박고객")]
 
 
-async def test_partner_company_uses_only_the_active_link(report_case: ReportCase) -> None:
-    """파트너사는 활성 연결의 회사만 보인다.
-
-    테스트 코드: RQ-041
-    """
+async def test_partner_columns_use_only_the_active_link(report_case: ReportCase) -> None:
     # given: 파트너를 교체한 Deal, 연결을 해제한 Deal, 연결 없던 Deal
-    old = await report_case.deals.new_contact(ContactKind.PARTNER, company="구파트너")
-    new = await report_case.deals.new_contact(ContactKind.PARTNER, company="신파트너")
-    swapped = await report_case.add_deal(name="swapped", partner_id=old.id)
+    old = await report_case.deals.new_contact(
+        ContactKind.PARTNER, company="구파트너", name="이전담당자"
+    )
+    new = await report_case.deals.new_contact(
+        ContactKind.PARTNER, company="신파트너", name="새파트너담당자"
+    )
+    customer = await report_case.deals.new_contact(ContactKind.CUSTOMER, name="고객담당자")
+    swapped = await report_case.add_deal(name="swapped", partner_id=old.id, customer_id=customer.id)
     unlinked = await report_case.add_deal(name="unlinked", partner_id=old.id)
     await report_case.add_deal(name="never")
     at = kst(2026, 10, 2)
     await report_case.deals.replace_partner(swapped.id, new.id, at)
     await report_case.deals.replace_partner(unlinked.id, None, at + timedelta(minutes=1))
 
-    # when: Deal 이름과 파트너사로 조회한다
-    rows = await report_case.rows([col("deal.name"), col("deal.partner_company")])
+    rows = await report_case.rows(
+        [col("deal.name"), col("deal.partner_company"), col("deal.partner_contact")]
+    )
 
     # then: 교체한 Deal은 새 파트너, 나머지는 None이다
-    assert rows == [("swapped", "신파트너"), ("unlinked", None), ("never", None)]
+    assert rows == [
+        ("swapped", "신파트너", "새파트너담당자"),
+        ("unlinked", None, None),
+        ("never", None, None),
+    ]
+    contacts = await report_case.rows(
+        [col("deal.customer_contact"), col("deal.partner_contact")],
+        [cond("deal.partner_contact", "equals", "새파트너담당자")],
+    )
+    assert contacts == [("고객담당자", "새파트너담당자")]
 
 
 async def test_count_distinct_uses_keys_not_names(report_case: ReportCase) -> None:

@@ -3,11 +3,9 @@ import { Link, useParams } from 'react-router'
 import { useMe } from '../../../data/auth'
 import { useDeal } from '../../../data/deals'
 import { useLabels } from '../../../data/labels'
-import '../../../shared/ui/kvGrid.css'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
 import { useDealListPath } from '../../../shared/ui/useDealListPath'
 import { DealForm } from './DealForm'
-import './form.css'
 
 /** Deal 등록(`/deals/new`)·수정(`/deals/:dealCode/edit`) 공용 화면(계획 6.4). 권한 가드는 App의 RequireWrite가 맡는다. */
 export function DealFormPage() {

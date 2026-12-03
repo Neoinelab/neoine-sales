@@ -11,6 +11,7 @@ const COLUMNS = [
   { key: 'pipeline', name: 'Pipeline', outcome: 'open', order: 1 },
   { key: 'commit', name: '확정', outcome: 'open', order: 4 },
   { key: 'won', name: 'Won', outcome: 'won', order: 5 },
+  { key: 'lost', name: 'Lost', outcome: 'lost', order: 6 },
 ]
 
 /** 서버 요약 응답(columns 순서와 cells 순서가 같다). */
@@ -28,6 +29,7 @@ function serverSummary(over: Record<string, unknown> = {}) {
           { key: 'pipeline', count: 2, amount: 150_000_000 },
           { key: 'commit', count: 1, amount: 7_000_000 },
           { key: 'won', count: 0, amount: 0 },
+          { key: 'lost', count: 1, amount: 10_000_000 },
         ],
         open_total: { count: 3, amount: 157_000_000 },
       },
@@ -37,6 +39,7 @@ function serverSummary(over: Record<string, unknown> = {}) {
           { key: 'pipeline', count: 1, amount: 3 },
           { key: 'commit', count: 0, amount: 0 },
           { key: 'won', count: 1, amount: 9 },
+          { key: 'lost', count: 0, amount: 0 },
         ],
         open_total: { count: 1, amount: 3 },
       },
@@ -47,6 +50,7 @@ function serverSummary(over: Record<string, unknown> = {}) {
         { key: 'pipeline', count: 3, amount: 150_000_003 },
         { key: 'commit', count: 1, amount: 7_000_000 },
         { key: 'won', count: 1, amount: 9 },
+        { key: 'lost', count: 1, amount: 10_000_000 },
       ],
       open_total: { count: 4, amount: 157_000_003 },
     },
@@ -139,6 +143,7 @@ describe('forecast.summary over HTTP', () => {
       pipeline: { count: 2, amount: 150_000_000 },
       commit: { count: 1, amount: 7_000_000 },
       won: { count: 0, amount: 0 },
+      lost: { count: 1, amount: 10_000_000 },
     })
     expect(summary.rows[0]?.total).toEqual({ count: 3, amount: 157_000_000 })
   })
