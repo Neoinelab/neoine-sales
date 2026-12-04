@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { usePermissions } from '../../data/auth'
 import { useIssueContract, useRemoveContract, useRenewContract, useUpdateContract } from '../../data/licenseContracts'
-import { isIssuedStatus } from '../../shared/model/licenseContractTypes'
+import { CONTRACT_STATUSES, isIssuedStatus } from '../../shared/model/licenseContractTypes'
 import { formatWon, parseAmountInput, WON_MAX } from '../../shared/model/money'
-import type { ContractStatusChange, InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
+import type { ContractStatus, ContractStatusChange, InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { Modal } from '../../shared/ui/Modal'
 import { SelectField, TextArea, TextField } from '../../shared/ui/fields'
@@ -44,6 +44,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
   const [statusChange, setStatusChange] = useState<ContractStatusChange>()
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [statusError, setStatusError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<Confirming>(null)
   const startRef = useRef<HTMLInputElement | null>(null)
   const statusId = useId()
@@ -56,7 +57,6 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
 
   const shown = license ?? currentLicenseValues(contract)
   const status = mode === 'issue' ? 'issued_new' : mode === 'renew' ? 'issued_renewal' : statusChange ?? contract.status
-  const issued = isIssuedStatus(status)
   const busy = update.isPending || issue.isPending || renew.isPending || remove.isPending
   const startMessage = license && submitted ? startError(license.start) : undefined
   const endMessage = license && submitted ? endError(license.start, license.end) : undefined
@@ -69,8 +69,14 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
       : `계약 금액은 1~${formatWon(WON_MAX)}원 사이의 정수로 입력하세요.`
     : undefined
 
-  function beginLicense() {
-    const mode = issued ? 'renew' : 'issue'
+  function beginLicense(mode: LicenseDraft['mode']) {
+    if (!contract.dealIsWon) {
+      setStatusError('Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.')
+      return
+    }
+    setStatusError(null)
+    setError(null)
+    setStatusChange(undefined)
     setLicense({
       ...startLicenseDraft(contract, mode, today),
       amountText: mode === 'issue' && contract.dealRevenueAmount !== null ? formatWon(contract.dealRevenueAmount) : '',
@@ -95,6 +101,40 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
     setLicense(null)
     setSubmitted(false)
     setStatusChange(status)
+  }
+
+  function selectStatus(next: ContractStatus) {
+    setStatusError(null)
+    setError(null)
+    if (next === contract.status) {
+      setLicense(null)
+      setStatusChange(undefined)
+      setSubmitted(false)
+      return
+    }
+    if (contract.status === 'ended') {
+      setStatusError('종료된 계약의 상태는 변경할 수 없습니다.')
+      return
+    }
+    switch (next) {
+      case 'not_issued':
+        setStatusError('발급된 계약은 미발급으로 변경할 수 없습니다.')
+        break
+      case 'issued_new':
+        if (contract.status === 'not_issued') beginLicense('issue')
+        else setStatusError('미발급 계약만 신규 발급할 수 있습니다.')
+        break
+      case 'renewal_negotiating':
+        if (isIssuedStatus(contract.status)) stageStatus(next)
+        else setStatusError('발급 상태 계약만 갱신협의중으로 변경할 수 있습니다.')
+        break
+      case 'issued_renewal':
+        if (isIssuedStatus(contract.status)) beginLicense('renew')
+        else setStatusError('발급 상태 계약만 갱신할 수 있습니다.')
+        break
+      case 'ended':
+        setConfirming('end')
+    }
   }
 
   function save() {
@@ -152,44 +192,35 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
         onChange={(patch) => setDealDraft((prev) => ({ ...prev, ...patch }))}
       />
       <div className="contract-edit-license">
-        <div role="group" aria-labelledby={statusId} className="contract-edit-status">
-          <span id={statusId} className="contract-edit-label">
-            상태
-          </span>
-          <span className="contract-status-cell">
-            <span className="badge contract-status" data-status={status} aria-live="polite">
-              {STATUS_LABELS[status]}
-            </span>
-            {canWrite && issued && status !== 'renewal_negotiating' && !license && (
-              <button type="button" className="contract-license-button" disabled={busy} onClick={() => stageStatus('renewal_negotiating')}>
-                갱신협의중으로 변경
-              </button>
-            )}
-            {canWrite &&
-              status !== 'ended' &&
-              (license ? (
-                <span className="hint">{license.mode === 'issue' ? '저장하면 발급(신규)됩니다' : '저장하면 발급(갱신)됩니다'}</span>
-              ) : (
+        <fieldset aria-labelledby={statusId} className="contract-edit-status">
+          <div className="contract-edit-status-row">
+            <span id={statusId} className="contract-edit-label">상태</span>
+            <span className="contract-status-cell">
+              <span className="badge contract-status" data-status={status} role="status">
+                {STATUS_LABELS[status]}
+              </span>
+              {CONTRACT_STATUSES.map((next) => (
                 <button
+                  key={next}
                   type="button"
                   className="contract-license-button"
-                  disabled={busy || !contract.dealIsWon}
-                  onClick={beginLicense}
+                  disabled={!canWrite || busy || status === next}
+                  onClick={() => selectStatus(next)}
                 >
-                  {issued ? '라이선스 갱신' : '라이선스 발급'}
+                  {STATUS_LABELS[next]}
                 </button>
               ))}
-            {canWrite && status !== 'ended' && !license && !contract.dealIsWon && (
-              <span className="hint">Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.</span>
-            )}
-            {canWrite && status !== 'ended' && (
-              <button type="button" className="contract-license-button" disabled={busy} onClick={() => setConfirming('end')}>
-                계약 종료
-              </button>
-            )}
-            {!license && statusChange && <span className="hint">저장하면 상태가 반영됩니다.</span>}
-          </span>
-        </div>
+            </span>
+          </div>
+        </fieldset>
+        {canWrite && contract.status === 'issued_renewal' && (
+          <button type="button" className="contract-license-button" disabled={busy || mode === 'renew'} onClick={() => beginLicense('renew')}>
+            라이선스 갱신
+          </button>
+        )}
+        {statusError && <p role="alert" className="error contract-status-message">{statusError}</p>}
+        {license && <p className="hint contract-status-message">{license.mode === 'issue' ? '저장하면 발급(신규)됩니다' : '저장하면 발급(갱신)됩니다'}</p>}
+        {!license && statusChange && <p className="hint contract-status-message">저장하면 상태가 반영됩니다.</p>}
       </div>
       <LicenseFields
         {...shown}

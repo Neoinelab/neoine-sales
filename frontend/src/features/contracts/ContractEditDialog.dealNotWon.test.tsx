@@ -8,13 +8,10 @@ import { seedVendorId } from '../../test/fixtures/vendors'
 import { renderAt } from '../../test/mockApp'
 import { pinClock, unpinClock } from '../../test/partnerMeetings'
 
-/**
- * Won이 아닌 Deal의 계약: 계약 응답의 dealIsWon이 false면 '라이선스 발급' 버튼이 비활성화되고 힌트가 보인다.
- * 계약 종료·삭제(admin)·저장은 그대로다. 시드 12번 Deal('바른제약 PAM')은 Won이고 미발급 계약 1건뿐이다.
- */
+
 const LOAD = { timeout: 8000 }
 const DEAL_NOT_WON = 'Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.'
-const ISSUE = /라이.스 발급/
+const ISSUE = '발급(신규)'
 
 beforeEach(() => pinClock())
 afterEach(() => {
@@ -55,31 +52,15 @@ describe('Won이 아닌 Deal의 계약 대화상자', () => {
     expect(within(dlg).queryByText(DEAL_NOT_WON)).not.toBeInTheDocument()
   })
 
-  // Deal이 Won이 아니면 발급 버튼이 비활성이고 힌트를 보인다.
-  // 테스트 코드: LC-048
-  it('disables the issue button and shows the hint when the deal left Won', async () => {
-    // when: 대화상자를 연다 (전제: dealIsWon이 false인 미발급 계약 대화상자)
-    const { dlg } = await openContractOfDeal12(true)
-
-    // then: 발급 버튼이 비활성이고 Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다 힌트가 보인다
-    expect(within(dlg).getByRole('button', { name: ISSUE })).toBeDisabled()
-    expect(within(dlg).getByText(DEAL_NOT_WON)).toBeVisible()
-  })
-
-  // 비활성 발급 버튼을 눌러도 서버를 부르지 않는다.
-  // 테스트 코드: LC-048
-  it('does not call the server when the disabled issue button is clicked', async () => {
-    // given: dealIsWon이 false인 대화상자
+  it('shows why issuance requires a Won Deal without opening the dates or sending a request', async () => {
     const issue = vi.spyOn(gateway.licenseContracts, 'issue')
     const { user, dlg } = await openContractOfDeal12(true)
-
-    // when: 비활성 라이선스 발급 버튼을 누른다
     await user.click(within(dlg).getByRole('button', { name: ISSUE }))
-
-    // then: 버튼은 비활성이고 발급 요청이 가지 않는다
-    expect(within(dlg).getByRole('button', { name: ISSUE })).toBeDisabled()
+    expect(within(dlg).getByRole('button', { name: ISSUE })).toBeEnabled()
+    expect(within(dlg).getByRole('button', { name: '미발급' })).toBeDisabled()
+    expect(within(dlg).getByLabelText('라이선스 시작일')).toBeDisabled()
     expect(issue).not.toHaveBeenCalled()
-    expect(within(dlg).queryByRole('alert')).not.toBeInTheDocument()
+    expect(within(dlg).getByRole('alert')).toHaveTextContent(DEAL_NOT_WON)
   })
 
   // Won이 아니어도 계약 종료와 저장은 동작한다.
@@ -89,7 +70,7 @@ describe('Won이 아닌 Deal의 계약 대화상자', () => {
     const { dlg } = await openContractOfDeal12(true)
 
     // then: 계약 종료·저장 버튼이 활성이다
-    expect(within(dlg).getByRole('button', { name: '계약 종료' })).toBeEnabled()
+    expect(within(dlg).getByRole('button', { name: '종료' })).toBeEnabled()
     expect(within(dlg).getByRole('button', { name: '저장' })).toBeEnabled()
   })
 

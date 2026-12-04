@@ -36,8 +36,11 @@
 /* 계약 수정 대화상자 위쪽: 상태(배지 + 발급·갱신 버튼)와 라이선스 기간 */
 .contract-edit-license { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); }
 .contract-license-fields { display: grid; gap: 6px; margin-top: 10px; }
-.contract-edit-status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.contract-edit-status { min-width: 0; margin: 0; padding: 0; border: 0; }
+.contract-edit-status-row { display: flex; align-items: baseline; gap: 8px; }
+.contract-edit-status-row > .contract-edit-label { flex: none; }
 .contract-edit-status .contract-status-cell { flex-wrap: wrap; white-space: normal; min-width: 0; }
+.contract-status-message { flex-basis: 100%; margin: 0; }
 .contract-edit-label { font-weight: 600; color: var(--muted); }
 .contract-deal-values .contract-edit-grid { grid-template-columns: 1fr; gap: 4px; }
 .contract-deal-values { display: grid; gap: 6px; margin: 10px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }

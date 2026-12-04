@@ -49,15 +49,15 @@ describe('갱신협의중 상태', () => {
     await user.type(note, '협의 메모 초안')
     const dates = [c.licenseStart?.replaceAll('-', '.'), c.licenseEnd?.replaceAll('-', '.')]
 
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '갱신협의중으로 변경' }))
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '갱신협의중' }))
 
-    expect(await within(statusGroup(dlg)).findByText('갱신협의중')).toBeVisible()
+    expect(within(statusGroup(dlg)).getByRole('status')).toHaveTextContent('갱신협의중')
     expect(start).toHaveValue(dates[0])
     expect(end).toHaveValue(dates[1])
     expect(start).toBeDisabled()
     expect(end).toBeDisabled()
     expect(note).toHaveValue('협의 메모 초안')
-    expect(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' })).toBeEnabled()
+    expect(within(statusGroup(dlg)).getByRole('button', { name: '발급(갱신)' })).toBeEnabled()
     expect(await gateway.licenseContracts.get(c.id)).toMatchObject({ status, note: c.note })
     expect(rowOf(c.dealName)).not.toHaveTextContent('갱신협의중')
 
@@ -70,8 +70,8 @@ describe('갱신협의중 상태', () => {
   })
 
   it.each([
-    { button: '갱신협의중으로 변경', label: '갱신협의중' },
-    { button: '계약 종료', label: '종료' },
+    { button: '갱신협의중', label: '갱신협의중' },
+    { button: '종료', label: '종료' },
   ])('discards the $label draft when cancelling the edit dialog', async ({ button, label }) => {
     const c = first('issued_new')
     const { user, dlg } = await openEdit(c)
@@ -80,7 +80,7 @@ describe('갱신협의중 상태', () => {
       const confirmation = await screen.findByRole('dialog', { name: '계약 종료 확인' })
       await user.click(within(confirmation).getByRole('button', { name: '종료' }))
     }
-    expect(within(statusGroup(dlg)).getByText(label, { exact: true })).toBeVisible()
+    expect(within(statusGroup(dlg)).getByRole('status')).toHaveTextContent(label)
 
     await user.click(within(dlg).getByRole('button', { name: '취소' }))
 
@@ -88,9 +88,21 @@ describe('갱신협의중 상태', () => {
     expect(await gateway.licenseContracts.get(c.id)).toMatchObject({ status: c.status, endedOn: c.endedOn })
   })
 
-  it.each([['not_issued', 'sales'], ['issued_new', 'user']] as const)('does not offer negotiation for %s viewed by %s', async (status, role) => {
-    const { dlg } = await openEdit(first(status), role)
-    expect(within(statusGroup(dlg)).queryByRole('button', { name: '갱신협의중으로 변경' })).not.toBeInTheDocument()
+  it('restores the saved status while preserving other edits', async () => {
+    const c = first('issued_new')
+    const { user, dlg } = await openEdit(c)
+    const group = within(statusGroup(dlg))
+    const note = within(dlg).getByLabelText('Note')
+    await user.clear(note)
+    await user.type(note, '유지할 메모')
+    await user.click(group.getByRole('button', { name: '갱신협의중' }))
+    expect(group.getByRole('button', { name: '갱신협의중' })).toBeDisabled()
+    await user.click(group.getByRole('button', { name: '발급(신규)' }))
+    expect(group.getByRole('button', { name: '발급(신규)' })).toBeDisabled()
+    expect(group.getByRole('button', { name: '갱신협의중' })).toBeEnabled()
+    await user.click(within(dlg).getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(dlg).not.toBeInTheDocument())
+    expect(await gateway.licenseContracts.get(c.id)).toMatchObject({ status: 'issued_new', note: '유지할 메모' })
   })
 })
 
@@ -102,27 +114,14 @@ describe('계약 종료', () => {
     const { dlg } = await openEdit(first(status))
 
     // then: 상태 묶음에 계약 종료 버튼이 보인다
-    expect(within(statusGroup(dlg)).getByRole('button', { name: '계약 종료' })).toBeVisible()
+    expect(within(statusGroup(dlg)).getByRole('button', { name: '종료' })).toBeVisible()
   })
 
-  // 종료 계약에는 계약 종료 버튼이 없다.
-  // 테스트 코드: LC-057
-  it('has no 계약 종료 button for an ended contract', async () => {
-    // when: 대화상자를 연다 (전제: 종료 계약 대화상자)
-    const { dlg } = await openEdit(first('ended'))
-
-    // then: 계약 종료 버튼이 없다
-    expect(within(statusGroup(dlg)).queryByRole('button', { name: '계약 종료' })).not.toBeInTheDocument()
-  })
-
-  // user에게는 계약 종료 버튼이 없다.
-  // 테스트 코드: LC-038
-  it('has no 계약 종료 button for a read-only user', async () => {
-    // when: 대화상자를 연다 (전제: user로 연 계약 대화상자)
+  it('disables all five state buttons for a read-only user', async () => {
     const { dlg } = await openEdit(first('issued_new'), 'user')
-
-    // then: 계약 종료 버튼이 없다
-    expect(within(statusGroup(dlg)).queryByRole('button', { name: '계약 종료' })).not.toBeInTheDocument()
+    const buttons = within(statusGroup(dlg)).getAllByRole('button')
+    expect(buttons).toHaveLength(5)
+    for (const button of buttons) expect(button).toBeDisabled()
   })
 
   // 계약 종료는 확인 창을 띄우고 취소하면 요청하지 않는다.
@@ -134,7 +133,7 @@ describe('계약 종료', () => {
     const { user, dlg } = await openEdit(c)
 
     // when: 계약 종료를 누르고 확인 창에서 취소한다
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '계약 종료' }))
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '종료' }))
     const confirm = await screen.findByRole('dialog', { name: '계약 종료 확인' })
     await user.click(within(confirm).getByRole('button', { name: '취소' }))
 
@@ -151,10 +150,10 @@ describe('계약 종료', () => {
     const { user, dlg } = await openEdit(c)
 
     // when: 계약 종료를 누르고 확인 창에서 종료를 누른다
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '계약 종료' }))
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '종료' }))
     await user.click(within(await screen.findByRole('dialog', { name: '계약 종료 확인' })).getByRole('button', { name: '종료' }))
 
-    expect(within(statusGroup(dlg)).getByText('종료', { exact: true })).toBeVisible()
+    expect(within(statusGroup(dlg)).getByRole('status')).toHaveTextContent('종료')
     expect(await gateway.licenseContracts.get(c.id)).toMatchObject({ status: c.status, endedOn: null })
     expect(rowOf(c.dealName)).toBeVisible()
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
@@ -175,7 +174,7 @@ describe('계약 종료', () => {
     const { user, dlg } = await openEdit(c)
 
     // when: 계약 종료를 누르고 확인한다
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '계약 종료' }))
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '종료' }))
     await user.click(within(await screen.findByRole('dialog', { name: '계약 종료 확인' })).getByRole('button', { name: '종료' }))
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 

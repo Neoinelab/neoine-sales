@@ -494,7 +494,7 @@ describe('만료 임박 색과 상태 색 (B8)', () => {
     // given: 위험 색이 붙은 발급 계약
     const c = pick((x) => level(x) === 'danger')
     const { user, dlg } = await openEdit(c)
-    await user.click(within(within(dlg).getByRole('group', { name: '상태' })).getByRole('button', { name: '라이선스 갱신' }))
+    await user.click(within(dlg).getByRole('button', { name: c.status === 'issued_renewal' ? '라이선스 갱신' : '발급(갱신)' }))
     await user.type(within(dlg).getByLabelText(AMOUNT_LABEL), '5000000')
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
 

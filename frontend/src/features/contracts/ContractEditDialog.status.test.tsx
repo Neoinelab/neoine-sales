@@ -63,33 +63,25 @@ const endInput = (dlg: HTMLElement) => within(dlg).getByLabelText('라이선스 
 const amountInput = (dlg: HTMLElement) => within(dlg).getByLabelText(AMOUNT_LABEL)
 
 describe('상태 묶음과 라이선스 칸 (C3)', () => {
-  // 상태 묶음에 상태 배지와 그 상태의 라이선스 버튼이 보인다.
-  // 테스트 코드: LC-046, LC-053
-  it.each([
-    ['not_issued', '라이선스 발급'],
-    ['issued_new', '라이선스 갱신'],
-    ['renewal_negotiating', '라이선스 갱신'],
-    ['issued_renewal', '라이선스 갱신'],
-  ] as const)('shows the %s badge and its license button inside the 상태 group', async (status, button) => {
-    // when: 대화상자를 연다 (전제: 각 상태의 계약 대화상자)
+  it.each(['not_issued', 'issued_new', 'renewal_negotiating', 'issued_renewal', 'ended'] as const)('shows all five state buttons and disables only the %s button', async (status) => {
     const { dlg } = await openEdit(first(status))
-
-    // then: 미발급은 라이선스 발급, 발급 상태는 라이선스 갱신 버튼이 보인다
-    expect(within(statusGroup(dlg)).getByText(STATUS_LABELS[status])).toBeVisible()
-    expect(within(statusGroup(dlg)).getByRole('button', { name: button })).toBeVisible()
+    const group = within(statusGroup(dlg))
+    expect(group.getByRole('status')).toHaveTextContent(STATUS_LABELS[status])
+    expect(group.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      '미발급', '발급(신규)', '갱신협의중', '발급(갱신)', '종료',
+    ])
+    for (const button of group.getAllByRole('button')) {
+      if (button.textContent === STATUS_LABELS[status]) expect(button).toBeDisabled()
+      else expect(button).toBeEnabled()
+    }
   })
 
-  // 종료 계약에는 발급·갱신·계약 종료 버튼이 없고 라이선스 칸은 비활성이다.
-  // 테스트 코드: LC-057
-  it('shows no license or end button for an ended contract and keeps the license fields disabled', async () => {
-    // given: 종료 계약 대화상자
+  it('explains why an ended contract cannot be issued and keeps the dates disabled', async () => {
     const c = first('ended')
-    // when: 대화상자를 연다
-    const { dlg } = await openEdit(c)
-
-    // then: 발급·갱신·종료 버튼이 없고 라이선스 칸은 비활성이다
-    expect(within(statusGroup(dlg)).getByText(STATUS_LABELS.ended)).toBeVisible()
-    expect(within(statusGroup(dlg)).queryByRole('button')).not.toBeInTheDocument()
+    const { user, dlg } = await openEdit(c)
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '발급(신규)' }))
+    expect(within(statusGroup(dlg)).getByRole('status')).toHaveTextContent('종료')
+    expect(within(dlg).getByRole('alert')).toHaveTextContent('종료된 계약의 상태는 변경할 수 없습니다.')
     expect(startInput(dlg)).toBeDisabled()
     expect(endInput(dlg)).toBeDisabled()
     expect(startInput(dlg)).toHaveValue(dotted(c.licenseStart!))
@@ -138,7 +130,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
 
   async function startIssue() {
     const view = await openEdit(target())
-    await view.user.click(within(statusGroup(view.dlg)).getByRole('button', { name: '라이선스 발급' }))
+    await view.user.click(within(statusGroup(view.dlg)).getByRole('button', { name: '발급(신규)' }))
     return view
   }
 
@@ -198,7 +190,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     expect(startInput(dlg)).toHaveValue(TODAY_TEXT)
     expect(endInput(dlg)).toHaveValue('2028.03.14')
     expectEnd(dlg, '2028-03-14')
-    expect(within(statusGroup(dlg)).queryByRole('button', { name: '라이선스 발급' })).not.toBeInTheDocument()
+    expect(within(statusGroup(dlg)).getByRole('button', { name: '발급(신규)' })).toBeDisabled()
     expect(within(dlg).getByText('저장하면 발급(신규)됩니다')).toBeVisible()
   })
 
@@ -335,7 +327,7 @@ describe('라이선스 발급 (C4, C6, AC12)', () => {
     await user.click(within(rowOf(target().dealName)).getAllByRole('cell')[1]!)
     // then: 칸은 비활성이고 발급 버튼이 다시 보인다
     const again = await screen.findByRole('dialog', { name: /^계약 수정 - / })
-    expect(within(statusGroup(again)).getByRole('button', { name: '라이선스 발급' })).toBeVisible()
+    expect(within(statusGroup(again)).getByRole('button', { name: '발급(신규)' })).toBeVisible()
     expect(startInput(again)).toBeDisabled()
   })
 })
@@ -349,7 +341,7 @@ describe('라이선스 갱신 (C5, AC13)', () => {
     const { user, dlg } = await openEdit(c)
 
     // when: 라이선스 갱신을 누른다
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' }))
+    await user.click(within(dlg).getByRole('button', { name: status === 'issued_renewal' ? '라이선스 갱신' : '발급(갱신)' }))
 
     // then: 시작일 기본값이 종료일 다음 날이고 포커스되며 기간은 현재 기간이다
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
@@ -357,7 +349,7 @@ describe('라이선스 갱신 (C5, AC13)', () => {
     expect(startInput(dlg)).toHaveFocus()
     expect(startInput(dlg)).toHaveValue(dotted(nextDay(c.licenseEnd!)))
     expectEnd(dlg, licenseEnd(nextDay(c.licenseEnd!), c.term!.amount, c.term!.unit))
-    expect(within(statusGroup(dlg)).queryByRole('button', { name: '라이선스 갱신' })).not.toBeInTheDocument()
+    expect(within(statusGroup(dlg)).getByRole('button', { name: '발급(갱신)' })).toBeDisabled()
     expect(within(dlg).getByText('저장하면 발급(갱신)됩니다')).toBeVisible()
   })
 
@@ -369,7 +361,7 @@ describe('라이선스 갱신 (C5, AC13)', () => {
     const renew = vi.spyOn(gateway.licenseContracts, 'renew')
     const { user, dlg } = await openEdit({ ...c, amount: 4_500_000 })
     expect(amountInput(dlg)).toHaveValue('4,500,000')
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' }))
+    await user.click(within(dlg).getByRole('button', { name: status === 'issued_renewal' ? '라이선스 갱신' : '발급(갱신)' }))
 
     expect(amountInput(dlg)).toHaveValue('')
     await user.click(within(dlg).getByRole('button', { name: '저장' }))
@@ -398,7 +390,7 @@ describe('라이선스 갱신 (C5, AC13)', () => {
     const c = first('issued_new')
     const renew = vi.spyOn(gateway.licenseContracts, 'renew')
     const { user, dlg } = await openEdit(c)
-    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '라이선스 갱신' }))
+    await user.click(within(statusGroup(dlg)).getByRole('button', { name: '발급(갱신)' }))
 
     await user.clear(startInput(dlg))
     await user.type(amountInput(dlg), '5000000')
