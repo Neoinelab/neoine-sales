@@ -59,7 +59,7 @@ async def validate_form(
 ) -> CheckedForm:
     """첫 위반에서 InvalidValueError 계열로 거절한다. 저장소 확인은 `provided` 필드만 한다."""
     name = check_name(values.name)
-    vendor_id = await _vendor_choice(uow, values.vendor_id, check="vendor_id" in provided)
+    vendor_id = await vendor_choice(uow, values.vendor_id, check="vendor_id" in provided)
     product = check_product(values.product)
     owner_id = await _owner(uow, values.owner_user_id, "owner_user_id" in provided, actor_id)
     amount = (
@@ -89,7 +89,7 @@ async def validate_form(
     return CheckedForm(details=details, sync=sync, bant=bant, drafts=drafts)
 
 
-async def _vendor_choice(uow: UnitOfWork, vendor: int | None, *, check: bool) -> VendorId:
+async def vendor_choice(uow: UnitOfWork, vendor: int | None, *, check: bool) -> VendorId:
     """Vendor는 필수이며 등록 목록에서 고른다(보낸 경우에만 확인). Product는 Vendor와 무관하다."""
     if vendor is None:
         raise InvalidValueError(VENDOR_REQUIRED_MESSAGE)

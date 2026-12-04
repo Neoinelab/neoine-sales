@@ -13,6 +13,7 @@ import { read, requireUser, requireWrite, viewerOf, write, type MockContext } fr
 import { matchesContract, sortContracts, validateContractQuery } from './contractSearch'
 import { DEAL_NOT_WON } from './contractWon'
 import { contractAttachmentView, contractView, dealSideOf } from './contractViews'
+import { updateDeal } from './dealsWrite'
 import { userRef } from './views'
 
 const TECH_OWNER_MAX = 100
@@ -167,7 +168,9 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = find(ctx, id)
-        Object.assign(record, checkedFields(fields))
+        const checked = checkedFields(fields)
+        if (fields.dealPatch) updateDeal(ctx, record.dealCode, fields.dealPatch)
+        Object.assign(record, checked)
         touch(record, user.id)
         return contractView(ctx.store.data, record)
       }),
@@ -179,8 +182,10 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
         const fields = checkedFields(input)
         if (record.status !== 'not_issued') throw conflict(NOT_ISSUED_ONLY)
         assertNoOtherIssued(ctx, record)
-        applyIssue(record, input, 'issued_new')
-        Object.assign(record, fields)
+        const issued = { ...record, ...fields }
+        applyIssue(issued, input, 'issued_new')
+        if (input.dealPatch) updateDeal(ctx, record.dealCode, input.dealPatch)
+        Object.assign(record, issued)
         record.amount ??= dealSideOf(ctx.store.data, record).revenueAmount
         touch(record, user.id)
         return contractView(ctx.store.data, record)
@@ -212,6 +217,7 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
           updatedAt: now,
         }
         applyIssue(renewal, input, 'issued_renewal')
+        if (input.dealPatch) updateDeal(ctx, previous.dealCode, input.dealPatch)
         Object.assign(previous, { status: 'ended', endedOn: businessToday(now) })
         touch(previous, user.id)
         data.licenseContracts.push(renewal)

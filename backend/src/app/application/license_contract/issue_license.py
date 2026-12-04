@@ -1,6 +1,7 @@
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from app.application.license_contract.deal_patch import apply_deal_patch
 from app.domain.license_contract.errors import LicenseAlreadyIssuedError
 from app.domain.license_contract.won import ensure_issuable_on
 
@@ -45,6 +46,8 @@ class IssueLicense:
             other = await uow.license_contracts.issued_of_deal(contract.deal_code)
             if other is not None and other.id != contract.id:
                 raise LicenseAlreadyIssuedError
+            if data.deal_patch is not None:
+                await apply_deal_patch(uow, deal, data.deal_patch, actor_id=actor.user_id, now=now)
             await uow.license_contracts.update(contract)
             row = await uow.license_contracts.get_row(contract_id)
             await uow.commit()

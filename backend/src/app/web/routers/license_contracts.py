@@ -68,7 +68,10 @@ async def update_license_contract(
     provider: Provider,
 ) -> LicenseContractResponse:
     row = await provider.update_license_contract().execute(
-        LicenseContractId(contract_id), body.to_fields(), _actor(user)
+        LicenseContractId(contract_id),
+        body.to_fields(),
+        _actor(user),
+        deal_patch=body.to_deal_patch(),
     )
     return (await _response(provider, [row]))[0]
 

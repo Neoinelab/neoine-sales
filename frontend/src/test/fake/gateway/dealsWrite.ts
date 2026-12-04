@@ -87,7 +87,7 @@ const SCALAR_KEYS = [
   'revenueAmount', 'revenueDate', 'quote', 'poc', 'procurement',
 ] as const satisfies readonly (keyof DealPatch)[]
 
-function updateDeal(ctx: MockContext, code: string, patch: DealPatch) {
+export function updateDeal(ctx: MockContext, code: string, patch: DealPatch) {
   const user = requireWrite(ctx)
   if ('solution' in patch) throw requestValidation()
   const deal = findDeal(ctx.store.data, code)

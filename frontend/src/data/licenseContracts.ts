@@ -59,11 +59,16 @@ function useRefreshContracts(): () => Promise<void> {
 }
 
 /** 계약 변경은 Deal 쪽 값(`licenseContractCount`, 삭제 영향)에도 닿으므로 Deal 쿼리도 갱신한다. */
-function useRefreshAfterChange(): () => Promise<void> {
+function useRefreshAfterChange(): (changedDealCode?: string) => Promise<void> {
   const refresh = useRefreshContracts()
   const invalidate = useInvalidate()
-  return async () => {
-    await Promise.all([refresh(), invalidate(keys.deals)])
+  return async (changedDealCode) => {
+    await Promise.all([
+      refresh(),
+      changedDealCode === undefined
+        ? invalidate(keys.deals)
+        : invalidate(keys.deals, keys.history(changedDealCode), keys.forecast),
+    ])
   }
 }
 
@@ -71,7 +76,7 @@ export function useUpdateContract(): Mutation<{ id: number; fields: LicenseContr
   const refresh = useRefreshAfterChange()
   return useMutation<LicenseContract, ApiError, { id: number; fields: LicenseContractFields }>({
     mutationFn: ({ id, fields }) => gateway.licenseContracts.update(id, fields),
-    onSuccess: () => refresh(),
+    onSuccess: (contract, { fields }) => refresh(fields.dealPatch && contract.dealCode),
   })
 }
 
@@ -79,7 +84,7 @@ export function useIssueContract(): Mutation<{ id: number; input: LicenseIssueIn
   const refresh = useRefreshAfterChange()
   return useMutation<LicenseContract, ApiError, { id: number; input: LicenseIssueInput }>({
     mutationFn: ({ id, input }) => gateway.licenseContracts.issue(id, input),
-    onSuccess: () => refresh(),
+    onSuccess: (contract, { input }) => refresh(input.dealPatch && contract.dealCode),
   })
 }
 
@@ -88,7 +93,7 @@ export function useRenewContract(): Mutation<{ id: number; input: LicenseIssueIn
   const refresh = useRefreshAfterChange()
   return useMutation<LicenseContract, ApiError, { id: number; input: LicenseIssueInput }>({
     mutationFn: ({ id, input }) => gateway.licenseContracts.renew(id, input),
-    onSuccess: () => refresh(),
+    onSuccess: (contract, { input }) => refresh(input.dealPatch && contract.dealCode),
   })
 }
 

@@ -46,7 +46,7 @@ RESPONSE_FIELDS = {
     "created_at",
     "updated_at",
 }
-FIELDS_BODY = {"tech_owner", "inspection_cycle", "note", "amount"}
+FIELDS_BODY = {"tech_owner", "inspection_cycle", "note", "amount", "deal_patch"}
 ISSUE_BODY = {*FIELDS_BODY, "start_date", "end_date", "term_amount", "term_unit"}
 
 

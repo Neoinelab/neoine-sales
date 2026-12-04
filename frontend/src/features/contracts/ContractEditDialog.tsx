@@ -40,6 +40,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
   const end = useEndContract()
   const remove = useRemoveContract()
   const [fields, setFields] = useState<LicenseContractFields>({ techOwner: contract.techOwner, inspection: contract.inspection, note: contract.note })
+  const [dealDraft, setDealDraft] = useState(() => ({ vendor: contract.vendor, product: contract.product }))
   const [amountText, setAmountText] = useState(contract.amount === null ? '' : formatWon(contract.amount))
   const [license, setLicense] = useState<LicenseDraft | null>(null)
   const [submitted, setSubmitted] = useState(false)
@@ -98,7 +99,16 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
   function save() {
     setSubmitted(true)
     if (amountMessage) return
-    const values = amount === null ? fields : { ...fields, amount }
+    const vendorId = dealDraft.vendor?.id
+    const dealPatch = {
+      ...(vendorId !== undefined && vendorId !== contract.vendor?.id ? { vendorId } : {}),
+      ...(dealDraft.product !== contract.product ? { product: dealDraft.product } : {}),
+    }
+    const values = {
+      ...fields,
+      ...(amount === null ? {} : { amount }),
+      ...(Object.keys(dealPatch).length > 0 ? { dealPatch } : {}),
+    }
     if (license === null) {
       void run(() => update.mutateAsync({ id: contract.id, fields: values }), '계약을 수정했습니다.')
       return
@@ -113,7 +123,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
     <Modal
       title={`계약 수정 - ${contract.dealName}`}
       className="contract-edit-dialog"
-      onClose={onClose}
+      onClose={() => { if (!busy) onClose() }}
       footer={
         <>
           {isAdmin && (
@@ -121,7 +131,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
               계약삭제
             </button>
           )}
-          <button type="button" onClick={onClose}>
+          <button type="button" disabled={busy} onClick={onClose}>
             취소
           </button>
           {canWrite && (
@@ -132,7 +142,12 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
         </>
       }
     >
-      <ContractDealFields contract={contract} canEdit={canWrite} />
+      <ContractDealFields
+        contract={contract}
+        draft={dealDraft}
+        canEdit={canWrite && !busy}
+        onChange={(patch) => setDealDraft((prev) => ({ ...prev, ...patch }))}
+      />
       <div className="contract-edit-license">
         <div role="group" aria-labelledby={statusId} className="contract-edit-status">
           <span id={statusId} className="contract-edit-label">

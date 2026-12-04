@@ -1,15 +1,9 @@
-"""라이선스 계약 요청·응답 스키마. 값 검증은 도메인이 하고 길이 상한은 문서용이다.
-
-고객사명·Vendor·제품명·파트너사·담당영업은 Deal 값을 읽어 보여 주는 읽기 전용 응답 필드이며
-요청에는 없다(알 수 없는 필드는 422).
-"""
-
 from datetime import date
 from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
-from app.application.license_contract.inputs import LicenseIssueInput
+from app.application.license_contract.inputs import ContractDealPatch, LicenseIssueInput
 from app.application.ports.deal_repository import SortOrder
 from app.application.ports.license_contract_repository import (
     DEFAULT_CONTRACT_LIMIT,
@@ -31,9 +25,10 @@ from app.domain.license_contract.values import (
     LicenseTerm,
     TermUnit,
 )
+from app.domain.vendor.values import VendorId
 from app.web.schemas.common import CountedPage, RequestModel
 from app.web.schemas.deal_response import NamedRefResponse
-from app.web.schemas.ids import QueryId
+from app.web.schemas.ids import BodyId, QueryId
 from app.web.schemas.server_datetime import ServerDateTime
 from app.web.schemas.user_ref import UserRef, ref_of
 
@@ -45,13 +40,26 @@ if TYPE_CHECKING:
     from app.domain.user.value_objects import UserRef as DomainUserRef
 
 
-class LicenseContractFieldsRequest(RequestModel):
-    """계약 자체 칸. 생략하면 빈 기술담당·점검주기 없음·빈 Note다."""
+class ContractDealPatchRequest(RequestModel):
+    vendor_id: BodyId | None = None
+    product: str | None = None
 
+    def to_patch(self) -> ContractDealPatch:
+        return ContractDealPatch(
+            vendor_id=None if self.vendor_id is None else VendorId(self.vendor_id),
+            product=self.product,
+        )
+
+
+class LicenseContractFieldsRequest(RequestModel):
     tech_owner: Annotated[str, Field(max_length=TECH_OWNER_MAX)] = ""
     inspection_cycle: InspectionCycle = InspectionCycle.NONE
     note: Annotated[str, Field(description=f"{NOTE_MAX}자 이내")] = ""
     amount: Annotated[StrictInt | None, Field(ge=1, le=AMOUNT_MAX)] = None
+    deal_patch: ContractDealPatchRequest | None = None
+
+    def to_deal_patch(self) -> ContractDealPatch | None:
+        return None if self.deal_patch is None else self.deal_patch.to_patch()
 
     def to_fields(self) -> ContractFields:
         return ContractFields(
@@ -80,6 +88,7 @@ class LicenseIssueRequest(LicenseContractFieldsRequest):
             fields=self.to_fields(),
             start=self.start_date,
             end=self.end_date,
+            deal_patch=self.to_deal_patch(),
             term=None
             if self.term_amount is None or self.term_unit is None
             else LicenseTerm(amount=self.term_amount, unit=self.term_unit),

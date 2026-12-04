@@ -1,4 +1,4 @@
-/** 라이선스 계약(계약관리) 모델과 입력. 계약은 Deal이 Won이 될 때 서버가 만들며, Deal에서 오는 5칸(고객사·Vendor·제품·파트너사·담당영업)은 읽기 전용이다. */
+/** 라이선스 계약(계약관리) 모델과 입력. 계약은 Deal이 Won이 될 때 서버가 만든다. */
 
 import type { SortOrder } from './inputs'
 import type { NamedRef, UserRef } from './types'
@@ -78,12 +78,12 @@ export interface LicenseContractQuery {
   order: SortOrder
 }
 
-/** 계약 자체 칸(수정). 고객사명 등 Deal 값은 보내지 않는다. */
 export interface LicenseContractFields {
   techOwner: string
   inspection: InspectionCycle
   note: string
   amount?: number
+  dealPatch?: { vendorId?: number; product?: string }
 }
 
 export type LicenseIssueInput = LicenseContractFields & {

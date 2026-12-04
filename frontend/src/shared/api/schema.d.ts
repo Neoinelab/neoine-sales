@@ -1942,6 +1942,13 @@ export interface components {
              */
             outcome: "uploaded" | "replaced" | "skipped";
         };
+        /** ContractDealPatchRequest */
+        ContractDealPatchRequest: {
+            /** Product */
+            product?: string | null;
+            /** Vendor Id */
+            vendor_id?: number | null;
+        };
         /**
          * ContractStatus
          * @enum {string}
@@ -2772,13 +2779,11 @@ export interface components {
          * @enum {string}
          */
         LegendPosition: "top" | "right" | "bottom" | "none";
-        /**
-         * LicenseContractFieldsRequest
-         * @description 계약 자체 칸. 생략하면 빈 기술담당·점검주기 없음·빈 Note다.
-         */
+        /** LicenseContractFieldsRequest */
         LicenseContractFieldsRequest: {
             /** Amount */
             amount?: number | null;
+            deal_patch?: components["schemas"]["ContractDealPatchRequest"] | null;
             /** @default none */
             inspection_cycle: components["schemas"]["InspectionCycle"];
             /**
@@ -2854,6 +2859,7 @@ export interface components {
         LicenseIssueRequest: {
             /** Amount */
             amount?: number | null;
+            deal_patch?: components["schemas"]["ContractDealPatchRequest"] | null;
             /** End Date */
             end_date?: string | null;
             /** @default none */

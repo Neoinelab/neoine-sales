@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
 from app.application.ids import new_license_contract_id
+from app.application.license_contract.deal_patch import apply_deal_patch
 from app.domain.license_contract.won import ensure_issuable_on
 
 if TYPE_CHECKING:
@@ -43,6 +44,8 @@ class RenewLicense:
                 by=actor.user_id,
                 now=now,
             )
+            if data.deal_patch is not None:
+                await apply_deal_patch(uow, deal, data.deal_patch, actor_id=actor.user_id, now=now)
             await uow.license_contracts.update(previous)
             await uow.license_contracts.add(renewal)
             row = await uow.license_contracts.get_row(renewal.id)

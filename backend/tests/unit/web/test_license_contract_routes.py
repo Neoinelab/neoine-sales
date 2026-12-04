@@ -192,6 +192,34 @@ async def test_put_saves_the_contract_fields_only() -> None:
     assert edited.json()["deal_revenue_amount"] == body["deal_revenue_amount"]
 
 
+async def test_contract_save_applies_deal_patch_and_rejects_invalid_vendor() -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(use_cases)
+    route = f"{BASE}/{contract.id}"
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        client = c["kim"]
+        initial = (await client.get(route)).json()
+        rejected = await client.put(
+            route,
+            json={
+                "note": "거절된 메모",
+                "deal_patch": {"vendor_id": MISSING_ID, "product": "거절된 제품"},
+            },
+        )
+        problem(rejected, 422, "invalid-value")
+        unchanged = (await client.get(route)).json()
+        assert (unchanged["note"], unchanged["product"]) == (initial["note"], initial["product"])
+
+        saved = await client.put(
+            route, json={"note": "새 메모", "deal_patch": {"product": " 새 제품 "}}
+        )
+        assert saved.status_code == 200, saved.text
+        assert (saved.json()["note"], saved.json()["product"]) == ("새 메모", "새 제품")
+        deal = await client.get(f"/api/v1/deals/{initial['deal_code']}")
+        assert deal.status_code == 200, deal.text
+        assert deal.json()["product"] == "새 제품"
+
+
 @pytest.mark.parametrize(
     "extra",
     [
@@ -255,7 +283,10 @@ async def test_issue_returns_200_with_the_computed_end_date() -> None:
     contract = await seed_contract(use_cases, deal_overrides=WON_DEAL)
     # when: 시작일 2026-01-31, 1개월로 발급한다
     async with clients(use_cases, {"kim": Role.SALES}) as c:
-        response = await c["kim"].post(f"{BASE}/{contract.id}/issue", json=ISSUE_BODY)
+        response = await c["kim"].post(
+            f"{BASE}/{contract.id}/issue",
+            json={**ISSUE_BODY, "deal_patch": {"product": "발급 제품"}},
+        )
 
     body = response.json()
     # then: 발급(신규), 종료일 2026-02-28, 기간·기술담당 저장
@@ -264,6 +295,7 @@ async def test_issue_returns_200_with_the_computed_end_date() -> None:
     assert (body["license_start"], body["license_end"]) == ("2026-01-31", "2026-02-28")
     assert body["term"] == {"amount": 1, "unit": "month"}
     assert body["tech_owner"] == "이기술"
+    assert body["product"] == "발급 제품"
 
 
 @pytest.mark.parametrize(
@@ -343,7 +375,8 @@ async def test_renewal_is_201_with_a_location_and_the_new_contract() -> None:
     # when: 갱신한다
     async with clients(use_cases, {"kim": Role.SALES}) as c:
         response = await c["kim"].post(
-            f"{BASE}/{contract.id}/renewal", json={**ISSUE_BODY, "amount": 5_000_000}
+            f"{BASE}/{contract.id}/renewal",
+            json={**ISSUE_BODY, "amount": 5_000_000, "deal_patch": {"product": "갱신 제품"}},
         )
         previous = (await c["kim"].get(f"{BASE}/{contract.id}")).json()
 
@@ -357,6 +390,7 @@ async def test_renewal_is_201_with_a_location_and_the_new_contract() -> None:
     assert previous["status"] == "ended"
     assert previous["amount"] == 4_500_000
     assert body["amount"] == 5_000_000
+    assert body["product"] == previous["product"] == "갱신 제품"
 
 
 @pytest.mark.parametrize("initial", ["issued_new", "issued_renewal"])

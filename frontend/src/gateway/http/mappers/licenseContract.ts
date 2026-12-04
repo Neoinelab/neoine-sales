@@ -90,11 +90,16 @@ export function toContractListParams(query: LicenseContractQuery, offset: number
 }
 
 export function toFieldsBody(fields: LicenseContractFields): Schemas['LicenseContractFieldsRequest'] {
+  const dealPatch = fields.dealPatch
   return {
     tech_owner: fields.techOwner,
     inspection_cycle: fields.inspection,
     note: fields.note,
     ...(fields.amount === undefined ? {} : { amount: fields.amount }),
+    ...(dealPatch === undefined ? {} : { deal_patch: {
+      ...(dealPatch.vendorId === undefined ? {} : { vendor_id: dealPatch.vendorId }),
+      ...(dealPatch.product === undefined ? {} : { product: dealPatch.product }),
+    } }),
   }
 }
 

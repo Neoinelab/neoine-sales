@@ -1503,6 +1503,37 @@
         "title": "ContractAttachmentUploadResponse",
         "type": "object"
       },
+      "ContractDealPatchRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "product": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Product"
+          },
+          "vendor_id": {
+            "anyOf": [
+              {
+                "maximum": 9007199254740991.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vendor Id"
+          }
+        },
+        "title": "ContractDealPatchRequest",
+        "type": "object"
+      },
       "ContractStatus": {
         "enum": [
           "not_issued",
@@ -3811,7 +3842,6 @@
       },
       "LicenseContractFieldsRequest": {
         "additionalProperties": false,
-        "description": "계약 자체 칸. 생략하면 빈 기술담당·점검주기 없음·빈 Note다.",
         "properties": {
           "amount": {
             "anyOf": [
@@ -3825,6 +3855,16 @@
               }
             ],
             "title": "Amount"
+          },
+          "deal_patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractDealPatchRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "inspection_cycle": {
             "$ref": "#/components/schemas/InspectionCycle",
@@ -4075,6 +4115,16 @@
               }
             ],
             "title": "Amount"
+          },
+          "deal_patch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractDealPatchRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "end_date": {
             "anyOf": [
