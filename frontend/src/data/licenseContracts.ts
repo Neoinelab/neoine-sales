@@ -6,7 +6,7 @@ import type {
   ContractAttachment,
   DownloadedFile,
   LicenseContract,
-  LicenseContractFields,
+  LicenseContractUpdate,
   LicenseContractQuery,
   LicenseIssueInput,
   Page,
@@ -72,9 +72,9 @@ function useRefreshAfterChange(): (changedDealCode?: string) => Promise<void> {
   }
 }
 
-export function useUpdateContract(): Mutation<{ id: number; fields: LicenseContractFields }, LicenseContract> {
+export function useUpdateContract(): Mutation<{ id: number; fields: LicenseContractUpdate }, LicenseContract> {
   const refresh = useRefreshAfterChange()
-  return useMutation<LicenseContract, ApiError, { id: number; fields: LicenseContractFields }>({
+  return useMutation<LicenseContract, ApiError, { id: number; fields: LicenseContractUpdate }>({
     mutationFn: ({ id, fields }) => gateway.licenseContracts.update(id, fields),
     onSuccess: (contract, { fields }) => refresh(fields.dealPatch && contract.dealCode),
   })
@@ -94,22 +94,6 @@ export function useRenewContract(): Mutation<{ id: number; input: LicenseIssueIn
   return useMutation<LicenseContract, ApiError, { id: number; input: LicenseIssueInput }>({
     mutationFn: ({ id, input }) => gateway.licenseContracts.renew(id, input),
     onSuccess: (contract, { input }) => refresh(input.dealPatch && contract.dealCode),
-  })
-}
-
-export function useEndContract(): Mutation<number, LicenseContract> {
-  const refresh = useRefreshAfterChange()
-  return useMutation<LicenseContract, ApiError, number>({
-    mutationFn: (id) => gateway.licenseContracts.end(id),
-    onSuccess: () => refresh(),
-  })
-}
-
-export function useStartRenewalNegotiation(): Mutation<number, LicenseContract> {
-  const refresh = useRefreshContracts()
-  return useMutation<LicenseContract, ApiError, number>({
-    mutationFn: (id) => gateway.licenseContracts.startRenewalNegotiation(id),
-    onSuccess: () => refresh(),
   })
 }
 

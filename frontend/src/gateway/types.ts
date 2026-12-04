@@ -77,7 +77,7 @@ import type {
   DirectorySaveInput,
   DirectoryTestInput,
   LicenseContract,
-  LicenseContractFields,
+  LicenseContractUpdate,
   LicenseContractQuery,
   LicenseIssueInput,
   LoginResult,
@@ -303,7 +303,7 @@ export interface LicenseContractsGateway {
   /** 없으면 404. */
   get(id: number): Promise<LicenseContract>
   /** 모든 상태에서 가능(종료 포함). 기술담당 100자·Note 2000자 초과는 422. */
-  update(id: number, fields: LicenseContractFields): Promise<LicenseContract>
+  update(id: number, fields: LicenseContractUpdate): Promise<LicenseContract>
   /** 미발급만(아니면 409 "미발급 계약만 발급할 수 있습니다."). 종료일은 서버가 `시작일 + 기간 - 1일`로 계산한다. */
   issue(id: number, input: LicenseIssueInput): Promise<LicenseContract>
   /** 발급 상태만(아니면 409 "발급 상태 계약만 갱신할 수 있습니다."). 새 계약(발급(갱신))을 돌려주고 이전 계약은 종료된다. */

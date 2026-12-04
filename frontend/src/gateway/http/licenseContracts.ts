@@ -1,7 +1,7 @@
 import { api } from '../../shared/api/client'
 import type { LicenseContractsGateway } from '../types'
 import { fileNameFromDisposition } from './contentDisposition'
-import { toContractAttachment, toContractListParams, toFieldsBody, toIssueBody, toLicenseContract } from './mappers/licenseContract'
+import { toContractAttachment, toContractListParams, toIssueBody, toLicenseContract, toUpdateBody } from './mappers/licenseContract'
 import { malformedResponse, settle, unwrap, unwrapVoid } from './request'
 
 export function createLicenseContractsHttp(): LicenseContractsGateway {
@@ -13,7 +13,7 @@ export function createLicenseContractsHttp(): LicenseContractsGateway {
     },
     get: async (id) => toLicenseContract(await unwrap(api.GET('/api/v1/license-contracts/{contract_id}', path(id)))),
     update: async (id, fields) =>
-      toLicenseContract(await unwrap(api.PUT('/api/v1/license-contracts/{contract_id}', { ...path(id), body: toFieldsBody(fields) }))),
+      toLicenseContract(await unwrap(api.PUT('/api/v1/license-contracts/{contract_id}', { ...path(id), body: toUpdateBody(fields) }))),
     issue: async (id, input) =>
       toLicenseContract(await unwrap(api.POST('/api/v1/license-contracts/{contract_id}/issue', { ...path(id), body: toIssueBody(input) }))),
     renew: async (id, input) =>

@@ -29,7 +29,6 @@ from app.web.security import CurrentUser
 
 router = BusinessRouter(prefix="/api/v1/license-contracts", tags=["license-contracts"])
 LIST_ERRORS: dict[int | str, dict[str, Any]] = {422: PROBLEM}
-CHANGE_ERRORS: dict[int | str, dict[str, Any]] = {404: PROBLEM, 422: PROBLEM}
 
 
 def _actor(user: CurrentUser) -> Actor:
@@ -60,7 +59,7 @@ async def get_license_contract(contract_id: PathId, provider: Provider) -> Licen
     return (await _response(provider, [row]))[0]
 
 
-@router.put("/{contract_id}", response_model=LicenseContractResponse, responses=CHANGE_ERRORS)
+@router.put("/{contract_id}", response_model=LicenseContractResponse, responses=WRITE_ERRORS)
 async def update_license_contract(
     contract_id: PathId,
     body: LicenseContractFieldsRequest,
@@ -72,6 +71,7 @@ async def update_license_contract(
         body.to_fields(),
         _actor(user),
         deal_patch=body.to_deal_patch(),
+        status=body.status,
     )
     return (await _response(provider, [row]))[0]
 

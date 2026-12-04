@@ -1545,6 +1545,13 @@
         "title": "ContractStatus",
         "type": "string"
       },
+      "ContractStatusChange": {
+        "enum": [
+          "renewal_negotiating",
+          "ended"
+        ],
+        "type": "string"
+      },
       "CountedPage_ContactRowResponse_": {
         "properties": {
           "items": {
@@ -3875,6 +3882,16 @@
             "description": "2000자 이내",
             "title": "Note",
             "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ContractStatusChange"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "tech_owner": {
             "default": "",
@@ -13187,6 +13204,16 @@
             "description": "problem+json"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {

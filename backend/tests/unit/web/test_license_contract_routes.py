@@ -228,7 +228,7 @@ async def test_contract_save_applies_deal_patch_and_rejects_invalid_vendor() -> 
         {"product": "제품"},
         {"partner": "파트너"},
         {"sales_owner": 1},
-        {"status": "ended"},
+        {"status": "issued_new"},
     ],
 )
 async def test_put_rejects_the_deal_owned_columns_and_any_unknown_field(
@@ -247,6 +247,47 @@ async def test_put_rejects_the_deal_owned_columns_and_any_unknown_field(
 
     # then: 422 request-validation
     problem(response, 422, "request-validation")
+
+
+@pytest.mark.parametrize("status", ["renewal_negotiating", "ended"])
+async def test_put_saves_status_and_fields_without_changing_license_dates(status: str) -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(use_cases, status="issued_new", deal_overrides=WON_DEAL)
+    route = f"{BASE}/{contract.id}"
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        before = (await c["kim"].get(route)).json()
+        response = await c["kim"].put(route, json={"status": status, "note": "변경 메모"})
+        after = (await c["kim"].get(route)).json()
+
+    assert response.status_code == 200, response.text
+    assert after["status"] == status
+    assert after["note"] == "변경 메모"
+    assert (after["license_start"], after["license_end"], after["term"]) == (
+        before["license_start"],
+        before["license_end"],
+        before["term"],
+    )
+    assert (after["ended_on"] is not None) == (status == "ended")
+
+
+async def test_put_rejects_unissued_negotiation_and_preserves_the_old_fields() -> None:
+    use_cases = FakeUseCases()
+    contract = await seed_contract(use_cases, note="기존 메모")
+    route = f"{BASE}/{contract.id}"
+    async with clients(use_cases, {"kim": Role.SALES}) as c:
+        rejected = await c["kim"].put(
+            route,
+            json={
+                "status": "renewal_negotiating",
+                "note": "새 메모",
+                "deal_patch": {"product": "새 제품"},
+            },
+        )
+        current = (await c["kim"].get(route)).json()
+
+    problem(rejected, 409, "invalid-state")
+    assert (current["status"], current["note"]) == ("not_issued", "기존 메모")
+    assert current["product"] != "새 제품"
 
 
 @pytest.mark.parametrize(

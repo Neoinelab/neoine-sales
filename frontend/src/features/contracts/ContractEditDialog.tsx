@@ -1,9 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { usePermissions } from '../../data/auth'
-import { useEndContract, useIssueContract, useRemoveContract, useRenewContract, useStartRenewalNegotiation, useUpdateContract } from '../../data/licenseContracts'
+import { useIssueContract, useRemoveContract, useRenewContract, useUpdateContract } from '../../data/licenseContracts'
 import { isIssuedStatus } from '../../shared/model/licenseContractTypes'
 import { formatWon, parseAmountInput, WON_MAX } from '../../shared/model/money'
-import type { InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
+import type { ContractStatusChange, InspectionCycle, LicenseContract, LicenseContractFields } from '../../shared/model/types'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { Modal } from '../../shared/ui/Modal'
 import { SelectField, TextArea, TextField } from '../../shared/ui/fields'
@@ -28,7 +28,7 @@ const INSPECTIONS = Object.keys(INSPECTION_LABELS) as InspectionCycle[]
 type Confirming = 'end' | 'remove' | null
 
 /**
- * 라이선스 칸은 상태 옆 발급·갱신 버튼을 눌러야 활성화된다. 계약 종료·삭제(admin)는 확인 뒤 바로 반영된다.
+ * 라이선스 칸은 상태 옆 발급·갱신 버튼을 눌러야 활성화된다. 삭제(admin)는 확인 뒤 바로 반영된다.
  * 첨부는 올리는 즉시 반영된다. 서버 거절(409·422 등)은 대화상자 안 알림으로 보이고 닫히지 않는다.
  */
 export function ContractEditDialog({ contract, today, onDone, onClose }: ContractEditDialogProps) {
@@ -36,13 +36,12 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
   const update = useUpdateContract()
   const issue = useIssueContract()
   const renew = useRenewContract()
-  const negotiate = useStartRenewalNegotiation()
-  const end = useEndContract()
   const remove = useRemoveContract()
   const [fields, setFields] = useState<LicenseContractFields>({ techOwner: contract.techOwner, inspection: contract.inspection, note: contract.note })
   const [dealDraft, setDealDraft] = useState(() => ({ vendor: contract.vendor, product: contract.product }))
-  const [amountText, setAmountText] = useState(contract.amount === null ? '' : formatWon(contract.amount))
-  const [license, setLicense] = useState<LicenseDraft | null>(null)
+  const [contractAmount, setContractAmount] = useState(contract.amount === null ? '' : formatWon(contract.amount))
+  const [license, setLicense] = useState<(LicenseDraft & { amountText: string }) | null>(null)
+  const [statusChange, setStatusChange] = useState<ContractStatusChange>()
   const [submitted, setSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<Confirming>(null)
@@ -56,11 +55,12 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
   const set = (patch: Partial<LicenseContractFields>) => setFields((prev) => ({ ...prev, ...patch }))
 
   const shown = license ?? currentLicenseValues(contract)
-  const status = negotiate.data?.status ?? contract.status
+  const status = mode === 'issue' ? 'issued_new' : mode === 'renew' ? 'issued_renewal' : statusChange ?? contract.status
   const issued = isIssuedStatus(status)
-  const busy = update.isPending || issue.isPending || renew.isPending || negotiate.isPending || end.isPending || remove.isPending
+  const busy = update.isPending || issue.isPending || renew.isPending || remove.isPending
   const startMessage = license && submitted ? startError(license.start) : undefined
   const endMessage = license && submitted ? endError(license.start, license.end) : undefined
+  const amountText = license?.amountText ?? contractAmount
   const amount = parseAmountInput(amountText)
   const amountRequired = license !== null || contract.amount !== null
   const amountMessage = amount === null && (amountText !== '' || amountRequired)
@@ -71,8 +71,10 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
 
   function beginLicense() {
     const mode = issued ? 'renew' : 'issue'
-    setLicense(startLicenseDraft(contract, mode, today))
-    setAmountText(mode === 'issue' && contract.dealRevenueAmount !== null ? formatWon(contract.dealRevenueAmount) : '')
+    setLicense({
+      ...startLicenseDraft(contract, mode, today),
+      amountText: mode === 'issue' && contract.dealRevenueAmount !== null ? formatWon(contract.dealRevenueAmount) : '',
+    })
     setSubmitted(false)
   }
 
@@ -87,13 +89,12 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
     }
   }
 
-  async function startNegotiation() {
+  function stageStatus(status: ContractStatusChange) {
     setError(null)
-    try {
-      await negotiate.mutateAsync(contract.id)
-    } catch (caught) {
-      setError(messageOf(caught))
-    }
+    setConfirming(null)
+    setLicense(null)
+    setSubmitted(false)
+    setStatusChange(status)
   }
 
   function save() {
@@ -110,7 +111,9 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
       ...(Object.keys(dealPatch).length > 0 ? { dealPatch } : {}),
     }
     if (license === null) {
-      void run(() => update.mutateAsync({ id: contract.id, fields: values }), '계약을 수정했습니다.')
+      const fields = { ...values, ...(statusChange === undefined ? {} : { status: statusChange }) }
+      const message = statusChange === 'ended' ? '계약을 종료했습니다.' : '계약을 수정했습니다.'
+      void run(() => update.mutateAsync({ id: contract.id, fields }), message)
       return
     }
     if (startError(license.start) || endError(license.start, license.end)) return
@@ -158,7 +161,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
               {STATUS_LABELS[status]}
             </span>
             {canWrite && issued && status !== 'renewal_negotiating' && !license && (
-              <button type="button" className="contract-license-button" disabled={busy} onClick={() => void startNegotiation()}>
+              <button type="button" className="contract-license-button" disabled={busy} onClick={() => stageStatus('renewal_negotiating')}>
                 갱신협의중으로 변경
               </button>
             )}
@@ -184,6 +187,7 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
                 계약 종료
               </button>
             )}
+            {!license && statusChange && <span className="hint">저장하면 상태가 반영됩니다.</span>}
           </span>
         </div>
       </div>
@@ -195,7 +199,10 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
         amount={amountText}
         amountDisabled={!canWrite || busy}
         amountError={submitted ? amountMessage : undefined}
-        onAmountChange={setAmountText}
+        onAmountChange={(amountText) => {
+          if (license) setLicense({ ...license, amountText })
+          else setContractAmount(amountText)
+        }}
         startRef={startRef}
         onChange={(patch) => setLicense((prev) => (prev ? { ...prev, ...patch } : prev))}
       />
@@ -225,10 +232,9 @@ export function ContractEditDialog({ contract, today, onDone, onClose }: Contrac
       {confirming === 'end' && (
         <ConfirmDialog
           title="계약 종료 확인"
-          message={`Deal ${contract.dealName}의 계약을 종료합니다. 종료한 계약은 다시 발급·갱신할 수 없습니다.`}
+          message={`저장하면 Deal ${contract.dealName}의 계약이 종료됩니다. 종료한 계약은 다시 발급·갱신할 수 없습니다.`}
           confirmLabel="종료"
-          busy={end.isPending}
-          onConfirm={() => void run(() => end.mutateAsync(contract.id), '계약을 종료했습니다.')}
+          onConfirm={() => stageStatus('ended')}
           onCancel={() => setConfirming(null)}
         />
       )}

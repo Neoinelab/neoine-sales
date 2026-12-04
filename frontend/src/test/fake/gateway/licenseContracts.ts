@@ -6,7 +6,7 @@ import { licenseEnd } from '../../../shared/model/licensePeriod'
 import { isIssuedStatus } from '../../../shared/model/licenseContractTypes'
 import { isValidAmount } from '../../../shared/model/money'
 import { canDeleteAttachment, isAdmin } from '../../../shared/model/permissions'
-import type { LicenseContractFields, LicenseIssueInput } from '../../../shared/model/types'
+import type { ContractStatusChange, LicenseContractFields, LicenseIssueInput } from '../../../shared/model/types'
 import { conflict, fileExists, forbidden, notFound, storageUnavailable, validation } from '../errors'
 import { takeId, type ContractAttachmentRecord, type LicenseContractRecord } from '../store'
 import { read, requireUser, requireWrite, viewerOf, write, type MockContext } from './context'
@@ -79,6 +79,16 @@ function assertDealWon(ctx: MockContext, record: LicenseContractRecord): void {
 function assertNoOtherIssued(ctx: MockContext, record: LicenseContractRecord): void {
   const other = ctx.store.data.licenseContracts.some((c) => c.dealCode === record.dealCode && c.id !== record.id && isIssuedStatus(c.status))
   if (other) throw conflict(ALREADY_ISSUED)
+}
+
+function changeStatus(record: LicenseContractRecord, status: ContractStatusChange, now: string): void {
+  if (status === 'renewal_negotiating') {
+    if (!isIssuedStatus(record.status)) throw conflict('발급 상태 계약만 갱신협의중으로 변경할 수 있습니다.')
+  } else {
+    if (record.status === 'ended') throw conflict(ALREADY_ENDED)
+    record.endedOn = businessToday(now)
+  }
+  record.status = status
 }
 
 function createAttachmentsGateway(ctx: MockContext): LicenseContractsGateway['attachments'] {
@@ -168,9 +178,10 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = find(ctx, id)
-        const checked = checkedFields(fields)
+        const draft = { ...record, ...checkedFields(fields) }
+        if (fields.status !== undefined) changeStatus(draft, fields.status, ctx.clock.now())
         if (fields.dealPatch) updateDeal(ctx, record.dealCode, fields.dealPatch)
-        Object.assign(record, checked)
+        Object.assign(record, draft)
         touch(record, user.id)
         return contractView(ctx.store.data, record)
       }),
@@ -227,9 +238,8 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = find(ctx, id)
-        if (!isIssuedStatus(record.status)) throw conflict('발급 상태 계약만 갱신협의중으로 변경할 수 있습니다.')
         if (record.status !== 'renewal_negotiating') {
-          record.status = 'renewal_negotiating'
+          changeStatus(record, 'renewal_negotiating', ctx.clock.now())
           touch(record, user.id)
         }
         return contractView(ctx.store.data, record)
@@ -238,8 +248,7 @@ export function createLicenseContractsGateway(ctx: MockContext): LicenseContract
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = find(ctx, id)
-        if (record.status === 'ended') throw conflict(ALREADY_ENDED)
-        Object.assign(record, { status: 'ended', endedOn: businessToday(ctx.clock.now()) })
+        changeStatus(record, 'ended', ctx.clock.now())
         touch(record, user.id)
         return contractView(ctx.store.data, record)
       }),

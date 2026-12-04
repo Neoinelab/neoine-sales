@@ -5,6 +5,7 @@ import type {
   LicenseContractFields,
   LicenseContractQuery,
   LicenseContractSort,
+  LicenseContractUpdate,
   LicenseIssueInput,
 } from '../../../shared/model/types'
 import { toUserRef } from './user'
@@ -89,7 +90,7 @@ export function toContractListParams(query: LicenseContractQuery, offset: number
   }
 }
 
-export function toFieldsBody(fields: LicenseContractFields): Schemas['LicenseContractFieldsRequest'] {
+function toFieldsBody(fields: LicenseContractFields) {
   const dealPatch = fields.dealPatch
   return {
     tech_owner: fields.techOwner,
@@ -101,6 +102,10 @@ export function toFieldsBody(fields: LicenseContractFields): Schemas['LicenseCon
       ...(dealPatch.product === undefined ? {} : { product: dealPatch.product }),
     } }),
   }
+}
+
+export function toUpdateBody(fields: LicenseContractUpdate): Schemas['LicenseContractFieldsRequest'] {
+  return { ...toFieldsBody(fields), ...(fields.status === undefined ? {} : { status: fields.status }) }
 }
 
 export function toIssueBody(input: LicenseIssueInput): Schemas['LicenseIssueRequest'] {

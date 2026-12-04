@@ -164,7 +164,7 @@ def test_the_attachment_upload_also_documents_the_200_for_replaced_and_skipped(
     [
         ("get", BASE, {"422"}),
         ("get", ID_ROUTE, {"404"}),
-        ("put", ID_ROUTE, {"403", "404", "422"}),
+        ("put", ID_ROUTE, {"403", "404", "409", "422"}),
         ("delete", ID_ROUTE, {"403", "404"}),
         ("post", ISSUE, {"403", "404", "409", "422"}),
         ("post", RENEWAL, {"403", "404", "409", "422"}),
@@ -288,7 +288,8 @@ def test_the_fields_body_lists_contract_columns_and_forbids_extras(
     # when: PUT 요청 본문 스키마를 본다 (전제: 앱의 OpenAPI 스키마)
     body = _body(schema, "put", ID_ROUTE)
 
-    assert set(body["properties"]) == FIELDS_BODY
+    assert set(body["properties"]) == {*FIELDS_BODY, "status"}
+    assert _enum(schema, body["properties"]["status"]) == {"renewal_negotiating", "ended"}
     assert body["additionalProperties"] is False
     assert body["properties"]["tech_owner"]["maxLength"] == 100
     assert _enum(schema, body["properties"]["inspection_cycle"]) == {

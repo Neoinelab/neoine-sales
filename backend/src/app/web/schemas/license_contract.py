@@ -3,7 +3,11 @@ from typing import TYPE_CHECKING, Annotated, Self
 
 from pydantic import BaseModel, Field, StrictInt, model_validator
 
-from app.application.license_contract.inputs import ContractDealPatch, LicenseIssueInput
+from app.application.license_contract.inputs import (
+    ContractDealPatch,
+    ContractStatusChange,
+    LicenseIssueInput,
+)
 from app.application.ports.deal_repository import SortOrder
 from app.application.ports.license_contract_repository import (
     DEFAULT_CONTRACT_LIMIT,
@@ -51,7 +55,7 @@ class ContractDealPatchRequest(RequestModel):
         )
 
 
-class LicenseContractFieldsRequest(RequestModel):
+class _ContractFieldsRequest(RequestModel):
     tech_owner: Annotated[str, Field(max_length=TECH_OWNER_MAX)] = ""
     inspection_cycle: InspectionCycle = InspectionCycle.NONE
     note: Annotated[str, Field(description=f"{NOTE_MAX}자 이내")] = ""
@@ -70,7 +74,11 @@ class LicenseContractFieldsRequest(RequestModel):
         )
 
 
-class LicenseIssueRequest(LicenseContractFieldsRequest):
+class LicenseContractFieldsRequest(_ContractFieldsRequest):
+    status: ContractStatusChange | None = None
+
+
+class LicenseIssueRequest(_ContractFieldsRequest):
     start_date: date
     end_date: date | None = None
     term_amount: Annotated[StrictInt | None, Field(ge=TERM_MIN, le=TERM_MAX)] = None

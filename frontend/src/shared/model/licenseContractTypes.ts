@@ -86,6 +86,12 @@ export interface LicenseContractFields {
   dealPatch?: { vendorId?: number; product?: string }
 }
 
+export type ContractStatusChange = Extract<ContractStatus, 'renewal_negotiating' | 'ended'>
+
+export interface LicenseContractUpdate extends LicenseContractFields {
+  status?: ContractStatusChange
+}
+
 export type LicenseIssueInput = LicenseContractFields & {
   start: string
 } & ({ end: string; term?: never } | { term: LicenseTerm; end?: never })

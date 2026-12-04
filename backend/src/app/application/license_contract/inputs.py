@@ -1,13 +1,16 @@
 from dataclasses import dataclass
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
-from app.domain.license_contract.values import resolve_license_end
+from app.domain.license_contract.values import ContractStatus, resolve_license_end
 
 if TYPE_CHECKING:
     from datetime import date
 
     from app.domain.license_contract.values import ContractFields, LicenseTerm
     from app.domain.vendor.values import VendorId
+
+
+type ContractStatusChange = Literal[ContractStatus.RENEWAL_NEGOTIATING, ContractStatus.ENDED]
 
 
 @dataclass(frozen=True, slots=True)

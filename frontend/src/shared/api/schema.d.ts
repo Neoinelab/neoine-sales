@@ -1954,6 +1954,8 @@ export interface components {
          * @enum {string}
          */
         ContractStatus: "not_issued" | "issued_new" | "renewal_negotiating" | "issued_renewal" | "ended";
+        /** @enum {string} */
+        ContractStatusChange: "renewal_negotiating" | "ended";
         /** CountedPage[ContactRowResponse] */
         CountedPage_ContactRowResponse_: {
             /** Items */
@@ -2792,6 +2794,7 @@ export interface components {
              * @default
              */
             note: string;
+            status?: components["schemas"]["ContractStatusChange"] | null;
             /**
              * Tech Owner
              * @default
@@ -7800,6 +7803,15 @@ export interface operations {
             };
             /** @description problem+json */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

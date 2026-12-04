@@ -132,7 +132,7 @@ Deal 삭제·권한·사용자
 - **LC-R32** 만료 임박 색: 발급 상태 계약만, 종료일 < 오늘+1개월이면 위험(`만료 1개월 미만`, 지난 날 포함), 종료일 < 오늘+2개월이면 주의(`만료 2개월 미만`). 오늘+N개월은 같은 날이 없으면 그 달 말일. 오늘은 서버 시계 기준. 상태 칸은 발급 상태면 `status-issued`, 종료면 `status-ended`.
 - **LC-R33** 계약 수정 대화상자(제목 `계약 수정 - <Deal명>`): Deal 정보에는 연결된 Deal의 고객사명·Vendor·제품명·파트너사·담당영업을 표시한다. 금액·기술담당·점검주기·Note는 sales·admin만 편집한다. 라이선스 발급·갱신 버튼을 누르면 시작일·종료일 칸이 활성화되고 시작일로 포커스한다. 신규 기본값은 오늘부터 1년, 갱신 기본값은 기존 종료일 다음 날부터 기존 기간이다. 금액은 시작일·종료일 다음 줄에 표시된다. 최초 발급 시 Deal 매출금액을 채우고 갱신 시 빈 칸에서 시작한다. 발급·갱신 화면은 금액을 입력해야 저장할 수 있다. 두 날짜를 직접 변경할 수 있고 종료일 포함 유지 일수를 표시한다. 미발급의 두 날짜는 빈 비활성 칸이며 기존 계약은 저장된 두 날짜를 그대로 표시한다. `저장`은 버튼을 누르지 않았으면 계약 칸 수정, 눌렀으면 두 날짜로 발급·갱신한다. 빈 날짜, 잘못된 날짜, 종료일이 시작일보다 빠른 경우에는 저장하지 않고 오류를 표시한다. Deal이 Won이 아니면(`dealIsWon` false) 발급·갱신 버튼은 비활성이고 힌트 `Won인 Deal의 계약만 발급하거나 갱신할 수 있습니다.`를 보인다. 종료 계약에는 발급·갱신·계약 종료 버튼이 없다. 성공하면 대화상자를 닫고 목록 위 알림(`계약을 수정했습니다.`·`라이선스를 발급했습니다.`·`라이선스를 갱신했습니다.`·`계약을 종료했습니다.`·`계약을 삭제했습니다.`), 서버 거절(409·422 등)은 대화상자 안 `role="alert"`로 보이고 닫히지 않는다. `취소`는 입력을 버린다. user에게는 `저장` 버튼이 없고 칸이 비활성이다.
   - sales·admin은 상단 Deal 정보에서 Vendor와 제품명을 인라인으로 편집한다. 하단 `저장`을 누르면 계약과 함께 연결된 Deal에 반영된다. `취소`는 계약 입력과 Vendor·제품명 변경을 모두 버린다. Escape는 현재 인라인 입력을 취소한다.
-- **LC-R34** `계약 종료`(종료가 아닌 계약, sales·admin)는 확인 대화상자(제목 `계약 종료 확인`, `Deal <Deal명>의 계약을 종료합니다. 종료한 계약은 다시 발급·갱신할 수 없습니다.`, 버튼 `종료`) 뒤에 요청한다. `계약삭제`(admin에게만, 모든 상태)는 확인 대화상자(제목 `계약 삭제`, `Deal <Deal명>의 계약과 첨부 파일을 삭제합니다. 삭제한 계약은 복구할 수 없습니다.`, 버튼 `삭제`) 뒤에 요청한다. 확인 대화상자에서 취소하면 아무것도 바뀌지 않는다.
+- **LC-R34** `계약 종료`(종료가 아닌 계약, sales·admin)는 `계약 종료 확인` 대화상자에서 `종료`를 누르면 상태 초안이 된다. 계약 수정 화면의 `저장`에서 계약 필드와 함께 종료를 요청하고, `취소`하면 초안을 버린다. `계약삭제`(admin에게만, 모든 상태)는 삭제 확인 뒤 요청한다.
 - **LC-R35** 계약 첨부 영역(대화상자 안 `첨부 파일`): 목록(파일명·설명·크기·업로드한 사용자·업로드 시각), 파일명을 누르면 내려받기, 업로드 폼과 `관리` 열은 sales·admin에게만. 화면 규칙(파일 없음·차단 확장자·설명 100자)을 어기면 요청 없이 문구를 보인다. 409 `file-exists`면 `같은 이름의 파일` 확인(`덮어쓰기`/`취소`, 교체 권한이 없으면 `덮어쓰기` 비활성 + `본인이 올린 파일만 교체할 수 있습니다.`). 취소하거나 Esc를 누르면 추가 요청 없이 확인창을 닫는다. 성공 알림 `업로드되었습니다: <이름>`·`교체되었습니다: <이름>`·`삭제되었습니다: <이름>`. 삭제는 확인(`첨부 파일 삭제`, `"<이름>" 파일을 삭제합니다.`) 뒤, 권한이 없는 행의 `삭제`는 비활성(title `본인이 올린 파일만 삭제할 수 있습니다.`). 서버 오류(503 등)는 서버 문구를 `role="alert"`로 보인다. 비었으면 `첨부된 파일이 없습니다.`.
 - **LC-R36** Won 이탈 확인(Deal 수정 폼, 목록 인라인 편집, 상세 요약 바, Action 등록): 동기화 확인(Forecast/Status 선택) 뒤, 요청 전에 판정한다. Won 이탈이 아니면 묻지 않는다. Won 이탈이고 `hasIssuedLicenseContract`면 '확인' 버튼 하나뿐인 안내 대화상자(제목 `라이선스 계약 처리`, 본문 LC-R8 문구)를 띄우고 요청하지 않으며 값은 원래대로다. 발급 계약이 없고 `licenseContractCount` ≥ 1이면 `라이선스 계약 처리` 대화상자(`이 Deal의 라이선스 계약 N건도 삭제할까요?`, 버튼 `취소`·`유지`·`삭제`)를 띄운다: 삭제 → `deleteLicenseContracts: true`, 유지 → false로 요청, 취소 → 요청하지 않음. 계약이 0건이면 묻지 않고 요청한다. 화면 값이 오래되어 서버가 409를 주면 각 화면의 기존 오류 자리에 서버 문구를 보이고 편집 상태를 유지하며 Deal을 다시 읽어, 같은 변경을 다시 시도하면 안내 대화상자가 뜬다.
 - **LC-R37** Deal 삭제 확인 대화상자는 `라이선스 계약 N건`(0 포함)을 함께 지운다고 보여 준다.
@@ -150,7 +150,7 @@ Deal 삭제·권한·사용자
 - 생성은 Won 진입 자동 생성(`not_issued`)과 갱신(`issued_renewal`)뿐이다.
 - Won이 아닌 Deal에서는 발급·갱신이 409 DEAL_NOT_WON(전이 판정보다 먼저).
 - 발급 상태 계약이 있는 Deal은 Won을 벗어날 수 없다(LC-R8).
-- 계약 수정 팝업에서 `갱신협의중으로 변경`을 누르면 같은 계약의 상태가 즉시 바뀐다. 라이선스 시작일·종료일, 기간, 금액, 첨부와 계약 편집 초안은 그대로 유지된다.
+- 계약 수정 팝업에서 `갱신협의중으로 변경`을 누르면 팝업의 상태가 먼저 바뀐다. `저장`을 누르면 다른 계약 수정값과 함께 반영된다. 갱신협의중 전환만으로 라이선스 시작일·종료일과 기간은 바뀌지 않는다.
 
 ### 2.5 권한
 
@@ -169,7 +169,7 @@ Deal 삭제·권한·사용자
 | --- | --- | --- | --- |
 | GET `/license-contracts` | query: `customer`, `product`, `vendor_id`, `owner_user_id`, `status`, `start_from`, `start_to`, `end_from`, `end_to`, `sort`(13개 필드 키와 기본 `issuance_priority`), `order`, `offset`, `limit` | 200 `CountedPage[LicenseContractResponse]` | 422 |
 | GET `/license-contracts/{contract_id}` | — | 200 `LicenseContractResponse` | 404, 422(id 형식) |
-| PUT `/license-contracts/{contract_id}` | `LicenseContractFieldsRequest` | 200 | 403, 404, 422 |
+| PUT `/license-contracts/{contract_id}` | `LicenseContractFieldsRequest` | 200 | 403, 404, 409, 422 |
 | POST `/license-contracts/{contract_id}/issue` | `LicenseIssueRequest` | 200(`issued_new`) | 403, 404, 409, 422 |
 | POST `/license-contracts/{contract_id}/renewal-negotiation` | — | 200(`renewal_negotiating`) | 403, 404, 409 |
 | POST `/license-contracts/{contract_id}/renewal` | `LicenseIssueRequest` | 201 + `Location`, 새 계약 | 403, 404, 409, 422 |
@@ -183,6 +183,7 @@ Deal 삭제·권한·사용자
 - id 경로 파라미터는 1~2^53−1 정수(벗어나면 422 `request-validation`). 계약 생성(POST `/license-contracts`)은 없다.
 - `LicenseContractSort` enum은 12값(`deal_name`, `customer`, `vendor`, `product`, `partner`, `license_start`, `license_end`, `status`, `sales_owner`, `tech_owner`, `inspection`, `note`). `deal_code`는 2026-11-09 제거(**공개 API 호환 깨짐, 사용자 승인**, 클라이언트는 이 저장소 프런트뿐이며 프런트는 이미 이 값을 보내지 않음). 응답 필드 `deal_code`는 그대로 있다.
 - `LicenseContractFieldsRequest`(알 수 없는 필드 금지): `tech_owner`(str, 최대 100, 기본 ""), `inspection_cycle`(enum 5값, 기본 `none`), `note`(str, 기본 "", 도메인 2000자), `amount`(1~9,007,199,254,740,991원 정수, 생략 가능), `deal_patch`(생략 가능, `vendor_id`·`product` 중 변경할 값만 보냄). Deal 변경은 계약 저장·발급·갱신과 같은 트랜잭션에 반영된다.
+- 계약 수정 PUT은 `status`(`renewal_negotiating` 또는 `ended`, 생략 가능)를 받아 계약 필드와 같은 트랜잭션으로 저장한다.
 - `LicenseIssueRequest` = 계약 칸 + `start_date`·`end_date`(date). 종료일 대신 기존 `term_amount`·`term_unit` 쌍을 보내는 호환 요청도 허용한다. 둘 다 없거나 둘 다 지정하면 422다. 날짜 직접 지정 방식의 응답 `term`은 null이다.
 - `LicenseContractResponse`: `id`, `deal_code`, `deal_name`, `customer`, `vendor`(`{id,name}`|null), `product`, `partner`(str|null), `sales_owner`(UserRef), `status`, `license_start`·`license_end`(date|null), `amount`(계약 금액, int|null), `deal_revenue_amount`(Deal 매출금액, int|null), `term`(`{amount, unit}`|null), `tech_owner`, `inspection_cycle`, `note`, `renewed_from_id`(int|null), `ended_on`(date|null), `attachment_count`, `deal_is_won`, `created_by`·`updated_by`(UserRef), `created_at`·`updated_at`.
 - `ContractAttachmentResponse`: `id`, `contract_id`, `deal_code`, `file_name`, `description`, `size`, `mime`, `uploaded_by`(UserRef), `uploaded_at`. 업로드 응답 `{outcome: "uploaded"|"replaced"|"skipped", attachment: ...|null}`.
@@ -270,7 +271,7 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 
 ### LC-UC8 계약 종료
 - 행위자: sales·admin
-- 기본 흐름: `계약 종료` → 확인 → 종료(LC-R13)
+- 기본 흐름: `계약 종료` → 확인 → 계약 수정 화면에서 `저장` → 종료(LC-R13)
 - 예외: 이미 종료 409
 - 결과: 종료 계약(이후 발급·갱신 불가, 칸 수정·첨부 가능)
 
@@ -676,10 +677,10 @@ LC-R30~LC-R37. 화면은 게이트웨이(`gateway.licenseContracts`)로만 서�
 - When 시계가 2027-01-10일 때 계약을 조회한다
 - Then 상태는 `issued_new` 그대로다
 
-### LC-057 화면: 계약 종료는 확인한 뒤에만 요청한다
+### LC-057 화면: 계약 종료는 확인하고 저장을 눌러야 요청한다
 - Given sales로 연 미발급·발급(신규)·발급(갱신) 계약 대화상자(각각). 종료 계약 대화상자에는 `계약 종료` 버튼이 없다
 - When `계약 종료`를 누르고 확인 대화상자에서 `취소`를, 다시 `계약 종료` → `종료`를 누른다
-- Then 확인 대화상자(제목 `계약 종료 확인`, LC-R34 문구)가 떴고 취소에는 요청이 없다. `종료` 뒤 대화상자가 닫히고 `계약을 종료했습니다.`와 표의 `종료`가 보인다
+- Then 확인 후 팝업의 상태만 `종료`로 바뀐다. 계약 수정 화면에서 `저장`을 누르면 팝업이 닫히고 `계약을 종료했습니다.`가 보인다. 목록에서 종료 상태를 포함하면 계약의 `종료` 상태를 확인할 수 있다.
 
 ### LC-058 admin은 어떤 상태의 계약이든 삭제하고 그 계약 폴더가 지워진다
 - Given 저장 위치가 설정되어 있고, Deal에 계약 C1(미발급·발급(신규)·발급(갱신)·종료 각각, 첨부 파일 포함)과 첨부가 있는 계약 C2, Deal 첨부 파일
