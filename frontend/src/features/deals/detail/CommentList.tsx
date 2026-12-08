@@ -55,10 +55,10 @@ export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction,
               <div className="cm-head">
                 {c.readAt === null && canMarkRead && (
                   <button type="button" className="dd-small comment-unread-deal" disabled={markRead.isPending} onClick={() => markRead.mutate({ dealCode, commentId: c.id })}>
-                    ACK
+                    확인
                   </button>
                 )}
-                {c.readAt === null && <span className="comment-read-status">{canMarkRead ? '확인' : '안읽음'}</span>}
+                {c.readAt === null && !canMarkRead && <span className="comment-read-status">안읽음</span>}
                 <span>
                   <strong>{userLabel(c.author)}</strong> · {formatStamp(c.createdAt)}
                 </span>

@@ -66,15 +66,14 @@ describe('Owner의 읽음 처리', () => {
     const item = items.getByText('읽지 않은 3').closest('li')!
     expect(item).toHaveFocus()
     expect(markRead).not.toHaveBeenCalled()
-    expect(items.getAllByRole('button', { name: 'ACK' })).toHaveLength(3)
-    expect(items.getAllByText('확인', { exact: true })).toHaveLength(3)
-    expect(items.queryByRole('button', { name: '확인' })).not.toBeInTheDocument()
+    expect(items.getAllByRole('button', { name: '확인', exact: true })).toHaveLength(3)
+    expect(items.getAllByText('확인', { exact: true })).toEqual(items.getAllByRole('button', { name: '확인', exact: true }))
 
-    await view.user.click(within(item).getByRole('button', { name: 'ACK' }))
+    await view.user.click(within(item).getByRole('button', { name: '확인', exact: true }))
 
-    await waitFor(() => expect(within(item).queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument())
+    await waitFor(() => expect(within(item).queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument())
     expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[2]!.id])
-    expect(items.getAllByRole('button', { name: 'ACK' })).toHaveLength(2)
+    expect(items.getAllByRole('button', { name: '확인', exact: true })).toHaveLength(2)
     expect(within(item).queryByText('확인', { exact: true })).not.toBeInTheDocument()
     expect(within(tab()).getByText('2')).toBeVisible()
     expect(count.getByRole('link', { name: 'Comment 2' })).toHaveAttribute('href', `/deals/${view.code}?tab=comments&comment=${added[1]!.id}`)
@@ -93,7 +92,7 @@ describe('Owner의 읽음 처리', () => {
     await view.user.click(tab())
     const items = within(await screen.findByRole('list', { name: 'Comment 목록' }))
     expect(markRead).not.toHaveBeenCalled()
-    expect(items.queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument()
+    expect(items.queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument()
     expect(items.getAllByText('안읽음')).toHaveLength(2)
     expect(items.queryByRole('button', { name: '안읽음' })).not.toBeInTheDocument()
     expect(within(tab()).getByText('2')).toBeVisible()
@@ -106,7 +105,7 @@ describe('Owner의 읽음 처리', () => {
     const view = await openDealTab('info', { userId: USER_ID.kim })
     const [one] = await seedComments(view, unreadBy(view.code, 1))
     await view.user.click(tab())
-    const button = await screen.findByRole('button', { name: 'ACK' })
+    const button = await screen.findByRole('button', { name: '확인', exact: true })
     await view.user.click(button)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 시도하세요.')

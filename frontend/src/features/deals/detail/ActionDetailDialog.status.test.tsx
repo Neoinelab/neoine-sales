@@ -43,7 +43,7 @@ describe('팝업에서 Next Action 종료', () => {
     const comments = within(detail()).getByRole('list', { name: 'Comment 목록' })
     expect(within(comments).getAllByRole('listitem')[0]).toHaveTextContent('전달 완료')
     const added = within(comments).getAllByRole('listitem')[0]!
-    expect(within(added).queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument()
+    expect(within(added).queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument()
     expect(within(detail()).getByRole('heading', { name: 'Comment (1)' })).toBeVisible()
     // then: 표의 그 행 상태 칸도 "종료(수행)"이다
     expect(within(rowWith(view.table, '킥오프 미팅')).getAllByRole('cell')[5]).toHaveTextContent('종료(수행)')

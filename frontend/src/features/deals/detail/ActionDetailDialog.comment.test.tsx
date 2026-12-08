@@ -117,8 +117,8 @@ describe('Owner가 상세 팝업에서 읽음을 누를 때', () => {
     await within(dialog).findByRole('heading', { name: 'Comment (2)' })
     expect(markRead).not.toHaveBeenCalled()
     const item = within(dialog).getByText('A 1').closest('li')!
-    await view.user.click(within(item).getByRole('button', { name: 'ACK' }))
-    await waitFor(() => expect(within(item).queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument())
+    await view.user.click(within(item).getByRole('button', { name: '확인', exact: true }))
+    await waitFor(() => expect(within(item).queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument())
     expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[0]!.id])
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
     expect(tabBadge().getByText('2')).toBeVisible()
