@@ -38,6 +38,10 @@ async def test_mark_read_only_changes_the_signed_in_reader_and_their_header_coun
         counts = "/api/v1/comment-unread-counts"
         assert (await c["kim"].get(counts)).json()["meeting_comments"] == 0
         assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
+        assert (await c["viewer"].get(counts)).json()["meeting_target"] == {
+            "meeting_id": meeting["id"],
+            "comment_id": comment["id"],
+        }
         await c["viewer"].get(URL)
         assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
 
@@ -51,9 +55,9 @@ async def test_mark_read_only_changes_the_signed_in_reader_and_their_header_coun
         assert (await c["viewer"].post(read_url)).status_code == 204
         assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 0
         assert (await c["lee"].get(counts)).json()["meeting_comments"] == 1
-        activity = (await c["viewer"].get(URL)).json()["items"]
-        viewed = next(row for row in activity if row["id"] == meeting["id"])
-        assert viewed["comments"][0]["unread"] is False
+        activity = (await c["viewer"].get(URL, params={"meeting_id": meeting["id"]})).json()
+        assert [row["id"] for row in activity["items"]] == [meeting["id"]]
+        assert activity["items"][0]["comments"][0]["unread"] is False
 
 
 async def test_only_comment_author_or_admin_can_delete_and_the_route_is_activity_scoped() -> None:

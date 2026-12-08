@@ -4,6 +4,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
+    from app.application.partner_meeting.dto import UnreadMeetingCommentTarget
     from app.domain.partner_meeting.comments import (
         MeetingComment,
         MeetingCommentId,
@@ -38,4 +39,4 @@ class MeetingCommentRepository(Protocol):
         self, comment_id: MeetingCommentId, reader: UserId, at: datetime
     ) -> None: ...
 
-    async def count_unread(self, reader: UserId) -> int: ...
+    async def unread(self, reader: UserId) -> tuple[int, UnreadMeetingCommentTarget | None]: ...

@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
-from app.application.deal_comment.views import CommentCount, CommentCounts
+from app.application.deal_comment.views import CommentCount, CommentCounts, UnreadDealCommentTarget
 from app.domain.common.errors import AlreadyExistsError, InvalidReferenceError
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
@@ -34,6 +34,28 @@ async def _deal(deal_case: DealCase, code: str = CODE) -> Deal:
     deal = make_deal(code=code)
     await deal_case.add(deal)
     return deal
+
+
+async def test_owner_unread_target_advances_across_deals_after_acknowledgement(
+    deal_case: DealCase,
+) -> None:
+    first = await _deal(deal_case)
+    second = await _deal(deal_case, OTHER)
+    older = await deal_case.add_comment(first.id, "이전", later(1))
+    newer = await deal_case.add_comment(second.id, "최근", later(2))
+    await deal_case.add_comment(first.id, "이미 읽음", later(3), read=True)
+    owner_id = first.details.owner_user_id
+    assert await deal_case.comments.unread_for_owner(owner_id) == (
+        2,
+        UnreadDealCommentTarget(OTHER, newer.id),
+    )
+
+    await deal_case.comments.mark_read(second.id, [newer.id], later(4))
+
+    assert await deal_case.comments.unread_for_owner(owner_id) == (
+        1,
+        UnreadDealCommentTarget(CODE, older.id),
+    )
 
 
 async def test_add_and_get_round_trip_keeps_every_field(deal_case: DealCase) -> None:

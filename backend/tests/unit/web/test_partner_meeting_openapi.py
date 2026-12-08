@@ -154,6 +154,7 @@ def test_list_query_parameters(schema: dict[str, Any]) -> None:
         "date_from",
         "date_to",
         "author_user_id",
+        "meeting_id",
         "sort",
         "order",
         "offset",

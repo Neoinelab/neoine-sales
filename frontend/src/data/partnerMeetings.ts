@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { gateway } from '../gateway'
 import { ApiError } from '../shared/api/problem'
 import type { MeetingComment, Page, PartnerMeeting, PartnerMeetingInput, PartnerMeetingListItem, PartnerMeetingQuery } from '../shared/model/types'
@@ -6,6 +6,18 @@ import { keys } from './queryKeys'
 import { NO_RETRY, useInvalidate, type Mutation } from './result'
 
 export const MEETING_PAGE_SIZE = 10
+
+export function useLinkedPartnerMeeting(meetingId: number | undefined) {
+  return useQuery({
+    queryKey: [...keys.partnerMeetingLists, 'linked', meetingId],
+    queryFn: async () => {
+      const page = await gateway.partnerMeetings.list({ meetingId, sort: 'meetingDate', order: 'desc' }, 0, 1)
+      return page.items[0] ?? null
+    },
+    enabled: meetingId !== undefined,
+    ...NO_RETRY,
+  })
+}
 
 /** 서버가 위치와 함께 알려 준 입력 위반(`problem.itemErrors`). 다른 오류이면 빈 목록. */
 export function itemErrorsOf(error: unknown): readonly { location: readonly (string | number)[]; message: string }[] {

@@ -61,6 +61,14 @@ button.danger:hover:not(:disabled) { background: var(--danger-hover); border-col
 .comment-count-link { display: inline-flex; align-items: center; gap: 2px; min-height: 24px; font-variant-numeric: tabular-nums; white-space: nowrap; text-decoration: none; }
 .comment-count-link:hover { text-decoration: underline; }
 .comment-count-unread { display: inline-grid; place-items: center; min-inline-size: 1.65em; block-size: 1.65em; padding-inline: .25em; border-radius: 999px; background: var(--ui-orange-bg); color: var(--ui-orange-fg); font-weight: 700; }
+.comment-unread-deal { --comment-unread-bg: var(--ui-orange-bg); --comment-unread-fg: var(--ui-orange-fg); }
+.comment-unread-meeting { --comment-unread-bg: #854d0e; --comment-unread-fg: #fef9c3; }
+:is(.comment-unread-deal, .comment-unread-meeting),
+button:is(.comment-unread-deal, .comment-unread-meeting):hover:not(:disabled) {
+  background: var(--comment-unread-bg);
+  color: var(--comment-unread-fg);
+}
+.comment-link-target { scroll-margin-block-start: calc(var(--topbar-h) + 12px); }
 .comment-cell-controls { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .content .comment-cell-controls .comment-compose-icon { display: inline-grid; place-items: center; flex: none; margin-inline-start: auto; inline-size: 26px; block-size: 26px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); color: var(--accent-text); }
 .content .comment-cell-controls .comment-compose-icon:hover { background: var(--accent-soft); }

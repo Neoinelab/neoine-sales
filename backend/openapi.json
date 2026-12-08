@@ -6937,16 +6937,74 @@
             "title": "Deal Comments",
             "type": "integer"
           },
+          "deal_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnreadDealCommentTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "meeting_comments": {
             "title": "Meeting Comments",
             "type": "integer"
+          },
+          "meeting_target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnreadMeetingCommentTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "deal_comments",
-          "meeting_comments"
+          "meeting_comments",
+          "deal_target",
+          "meeting_target"
         ],
         "title": "UnreadCommentCounts",
+        "type": "object"
+      },
+      "UnreadDealCommentTarget": {
+        "properties": {
+          "comment_id": {
+            "title": "Comment Id",
+            "type": "integer"
+          },
+          "deal_code": {
+            "title": "Deal Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deal_code",
+          "comment_id"
+        ],
+        "title": "UnreadDealCommentTarget",
+        "type": "object"
+      },
+      "UnreadMeetingCommentTarget": {
+        "properties": {
+          "comment_id": {
+            "title": "Comment Id",
+            "type": "integer"
+          },
+          "meeting_id": {
+            "title": "Meeting Id",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "meeting_id",
+          "comment_id"
+        ],
+        "title": "UnreadMeetingCommentTarget",
         "type": "object"
       },
       "UpcomingPeriodPreset": {
@@ -14067,6 +14125,24 @@
                 }
               ],
               "title": "Author User Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "meeting_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 9007199254740991,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Meeting Id"
             }
           },
           {

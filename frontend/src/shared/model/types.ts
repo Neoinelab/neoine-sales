@@ -432,6 +432,7 @@ export interface PartnerMeetingListItem extends PartnerMeeting {
 }
 
 export interface PartnerMeetingQuery {
+  meetingId?: number
   partner?: string
   content?: string
   dateFrom?: string

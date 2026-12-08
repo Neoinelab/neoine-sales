@@ -97,6 +97,7 @@ class PartnerMeetingSearchParams(RequestModel):
     date_from: date | None = None
     date_to: date | None = None
     author_user_id: QueryId | None = None
+    meeting_id: QueryId | None = None
     sort: PartnerMeetingSort = PartnerMeetingSort.MEETING_DATE
     order: SortOrder = SortOrder.DESC
     offset: Annotated[int, Field(ge=0)] = 0

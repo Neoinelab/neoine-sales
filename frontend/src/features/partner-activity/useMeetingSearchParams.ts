@@ -78,5 +78,9 @@ export function useMeetingSearchParams() {
     [write, conditions, sort, order],
   )
 
-  return { conditions, query, sort, order, search, reset, toggleSort }
+  return {
+    conditions, query, sort, order, search, reset, toggleSort,
+    targetMeetingId: parseId(params.get('meeting')),
+    targetCommentId: parseId(params.get('comment')),
+  }
 }

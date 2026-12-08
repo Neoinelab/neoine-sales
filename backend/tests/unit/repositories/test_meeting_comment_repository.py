@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from app.application.partner_meeting.dto import UnreadMeetingCommentTarget
 from app.domain.partner_meeting.comments import NewMeetingComment
 from app.infra.db.meeting_comment_repository import SqlMeetingCommentRepository
 from app.infra.db.partner_meeting_repository import SqlPartnerMeetingRepository
@@ -54,16 +55,17 @@ async def test_postgres_read_receipts_are_idempotent_per_reader_and_cascade(
         comment = await comments.add(
             NewMeetingComment(meeting.id, meeting.author_user_id, "확인할 댓글", NOW)
         )
-        assert await comments.count_unread(meeting.author_user_id) == 0
-        assert await comments.count_unread(reader) == 1
+        target = UnreadMeetingCommentTarget(meeting.id, comment.id)
+        assert await comments.unread(meeting.author_user_id) == (0, None)
+        assert await comments.unread(reader) == (1, target)
         assert await comments.read_ids(reader, [comment.id]) == set()
 
         await comments.mark_read(comment.id, reader, NOW)
         await comments.mark_read(comment.id, reader, NOW)
         assert await comments.read_ids(reader, [comment.id]) == {comment.id}
-        assert await comments.count_unread(reader) == 0
-        assert await comments.count_unread(other) == 1
+        assert await comments.unread(reader) == (0, None)
+        assert await comments.unread(other) == (1, target)
 
         await meetings.delete(meeting.id)
         assert await comments.read_ids(reader, [comment.id]) == set()
-        assert await comments.count_unread(other) == 0
+        assert await comments.unread(other) == (0, None)

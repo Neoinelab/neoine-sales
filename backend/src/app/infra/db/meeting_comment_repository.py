@@ -3,6 +3,7 @@ from typing import TYPE_CHECKING
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 
+from app.application.partner_meeting.dto import UnreadMeetingCommentTarget
 from app.domain.common.errors import InvalidReferenceError
 from app.domain.partner_meeting.comments import (
     MeetingComment,
@@ -107,14 +108,20 @@ class SqlMeetingCommentRepository(SavepointWriter):
             .on_conflict_do_nothing()
         )
 
-    async def count_unread(self, reader: UserId) -> int:
+    async def unread(self, reader: UserId) -> tuple[int, UnreadMeetingCommentTarget | None]:
         read = exists().where(
             MeetingCommentReadRow.comment_id == MeetingCommentRow.id,
             MeetingCommentReadRow.user_id == reader,
         )
         statement = (
-            select(func.count())
+            select(func.count().over(), MeetingCommentRow.meeting_id, MeetingCommentRow.id)
             .select_from(MeetingCommentRow)
             .where(MeetingCommentRow.author_id != reader, ~read)
+            .order_by(MeetingCommentRow.created_at.desc(), MeetingCommentRow.id.desc())
+            .limit(1)
         )
-        return int(await self._session.scalar(statement) or 0)
+        row = (await self._session.execute(statement)).one_or_none()
+        if row is None:
+            return 0, None
+        total, meeting_id, comment_id = row
+        return int(total), UnreadMeetingCommentTarget(meeting_id, comment_id)

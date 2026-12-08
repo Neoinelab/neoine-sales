@@ -65,6 +65,7 @@ export function createPartnerMeetingsHttp(): PartnerMeetingsGateway {
         ...(query.dateFrom ? { date_from: query.dateFrom } : {}),
         ...(query.dateTo ? { date_to: query.dateTo } : {}),
         ...(query.authorId !== undefined ? { author_user_id: query.authorId } : {}),
+        ...(query.meetingId !== undefined ? { meeting_id: query.meetingId } : {}),
         sort: toWireSort(query.sort),
         order: query.order,
         offset,

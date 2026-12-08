@@ -12,25 +12,29 @@ const OTHER_MEETING = '수주 후 일정 점검'
 const FIRST = '견적을 확인했습니다.'
 const SECOND = '다음 미팅을 잡겠습니다.'
 
-it('marks only the selected partner comment and updates the header count', async () => {
-  const { user } = await renderAt(PAGE, { role: 'user', adjustSeed: (seed) => ({
+it('opens the linked comment in another author’s activity with the viewer selected as the author filter', async () => {
+  const { user } = await renderAt('/deals', { role: 'user', adjustSeed: (seed) => ({
     ...seed,
     partnerMeetings: seed.partnerMeetings?.map((meeting) => meeting.content === OTHER_MEETING ? {
       ...meeting,
+      authorId: USER_ID.park,
       comments: [FIRST, SECOND].map((content, index) => ({
         id: index + 1, content, authorId: USER_ID.park, createdAt: meeting.createdAt,
       })),
     } : meeting),
   }) })
   const count = within(await screen.findByRole('list', { name: '읽지 않은 Comment와 댓글' }))
-  expect(count.getByText('댓글 2')).toBeVisible()
+  await user.click(count.getByRole('link', { name: '댓글 2' }))
+  const author = await screen.findByRole('combobox', { name: '작성자' })
+  await waitFor(() => expect(author).toHaveValue(String(USER_ID.han)))
   const first = (await screen.findByText(FIRST)).closest('li')!
   const second = screen.getByText(SECOND).closest('li')!
-  await user.click(within(first).getByRole('button', { name: '읽음' }))
+  expect(second).toHaveFocus()
+  await user.click(within(second).getByRole('button', { name: '읽음' }))
 
-  await waitFor(() => expect(within(first).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
-  expect(within(second).getByRole('button', { name: '읽음' })).toBeVisible()
-  expect(count.getByText('댓글 1')).toBeVisible()
+  await waitFor(() => expect(within(second).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
+  expect(within(first).getByRole('button', { name: '읽음' })).toBeVisible()
+  expect(count.getByRole('link', { name: '댓글 1' })).toHaveAttribute('href', expect.stringContaining('&comment=1'))
 })
 
 it('lets a user save comments to the selected activity in creation order', async () => {

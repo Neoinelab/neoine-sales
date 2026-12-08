@@ -36,3 +36,9 @@ class CommentCount:
 @dataclass(frozen=True, slots=True)
 class CommentCounts(CommentCount):
     by_action: Mapping[DealActionId, CommentCount]
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadDealCommentTarget:
+    deal_code: str
+    comment_id: int

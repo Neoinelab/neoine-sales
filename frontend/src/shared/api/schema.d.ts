@@ -3919,8 +3919,24 @@ export interface components {
         UnreadCommentCounts: {
             /** Deal Comments */
             deal_comments: number;
+            deal_target: components["schemas"]["UnreadDealCommentTarget"] | null;
             /** Meeting Comments */
             meeting_comments: number;
+            meeting_target: components["schemas"]["UnreadMeetingCommentTarget"] | null;
+        };
+        /** UnreadDealCommentTarget */
+        UnreadDealCommentTarget: {
+            /** Comment Id */
+            comment_id: number;
+            /** Deal Code */
+            deal_code: string;
+        };
+        /** UnreadMeetingCommentTarget */
+        UnreadMeetingCommentTarget: {
+            /** Comment Id */
+            comment_id: number;
+            /** Meeting Id */
+            meeting_id: number;
         };
         /**
          * UpcomingPeriodPreset
@@ -8518,6 +8534,7 @@ export interface operations {
                 date_from?: string | null;
                 date_to?: string | null;
                 author_user_id?: number | null;
+                meeting_id?: number | null;
                 sort?: components["schemas"]["PartnerMeetingSort"];
                 order?: components["schemas"]["SortOrder"];
                 offset?: number;

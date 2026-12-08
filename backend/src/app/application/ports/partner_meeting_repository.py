@@ -46,6 +46,7 @@ class PartnerMeetingQuery:
     order: SortOrder = SortOrder.DESC
     offset: int = 0
     limit: int = DEFAULT_MEETING_LIMIT
+    meeting_id: PartnerMeetingId | None = None
 
     def __post_init__(self) -> None:
         check_page(self.offset, self.limit)

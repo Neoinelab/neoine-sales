@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from app.application.partner_meeting.dto import UnreadMeetingCommentTarget
 from app.domain.partner_meeting.comments import (
     MeetingComment,
     MeetingCommentId,
@@ -70,7 +71,11 @@ class FakeMeetingCommentRepository:
     async def mark_read(self, comment_id: MeetingCommentId, reader: UserId, at: datetime) -> None:
         self._items[comment_id][1].add(reader)
 
-    async def count_unread(self, reader: UserId) -> int:
-        return sum(
-            c.author_id != reader and reader not in reads for c, reads in self._items.values()
+    async def unread(self, reader: UserId) -> tuple[int, UnreadMeetingCommentTarget | None]:
+        unread = [
+            c for c, reads in self._items.values() if c.author_id != reader and reader not in reads
+        ]
+        first = max(unread, key=lambda c: (c.created_at, c.id), default=None)
+        return len(unread), (
+            None if first is None else UnreadMeetingCommentTarget(first.meeting_id, first.id)
         )

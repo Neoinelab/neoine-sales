@@ -7,6 +7,7 @@ import { userLabel } from '../../../shared/model/period'
 import type { DealComment } from '../../../shared/model/types'
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
+import { useRevealComment } from '../../../shared/ui/useRevealComment'
 import { messageOf } from './detailHelpers'
 import './comments.css'
 
@@ -16,15 +17,17 @@ interface CommentListProps {
   me: Viewer | null
   canMarkRead: boolean
   onViewAction?: (actionId: number) => void
+  targetCommentId?: number
 }
 
 /** Comment 목록(최근순)과 삭제. 읽는 중·빈 상태·읽기 오류를 보이고, 삭제 버튼은 본인 Comment의 sales와 admin에게만 있다. */
-export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction }: CommentListProps) {
+export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction, targetCommentId }: CommentListProps) {
   const remove = useRemoveComment()
   const markRead = useMarkCommentRead()
   const [target, setTarget] = useState<DealComment | null>(null)
   const [error, setError] = useState<unknown>(null)
   const items = comments.data ?? []
+  const linkedItem = useRevealComment(targetCommentId, items.some((comment) => comment.id === targetCommentId))
   const showLinked = onViewAction !== undefined
 
   async function confirmDelete() {
@@ -48,10 +51,10 @@ export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction 
       {items.length > 0 && (
         <ul className="cm-list" aria-label="Comment 목록">
           {items.map((c) => (
-            <li key={c.id} className="cm-item">
+            <li key={c.id} className={c.id === targetCommentId ? 'cm-item comment-link-target' : 'cm-item'} tabIndex={c.id === targetCommentId ? -1 : undefined} ref={c.id === targetCommentId ? linkedItem : undefined}>
               <div className="cm-head">
                 {c.readAt === null && canMarkRead && (
-                  <button type="button" className="dd-small" disabled={markRead.isPending} onClick={() => markRead.mutate({ dealCode, commentId: c.id })}>
+                  <button type="button" className="dd-small comment-unread-deal" disabled={markRead.isPending} onClick={() => markRead.mutate({ dealCode, commentId: c.id })}>
                     읽음
                   </button>
                 )}

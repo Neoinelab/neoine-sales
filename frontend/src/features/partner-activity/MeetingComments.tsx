@@ -5,17 +5,20 @@ import { userLabel } from '../../shared/model/period'
 import type { MeetingComment } from '../../shared/model/types'
 import { ConfirmDialog } from '../../shared/ui/ConfirmDialog'
 import { ErrorBanner } from '../../shared/ui/ErrorBanner'
+import { useRevealComment } from '../../shared/ui/useRevealComment'
 
 interface MeetingCommentsProps {
   readonly meetingId: number
   readonly comments: readonly MeetingComment[]
   readonly canDelete: (comment: MeetingComment) => boolean
+  readonly targetCommentId?: number
 }
 
-export function MeetingComments({ meetingId, comments, canDelete }: MeetingCommentsProps) {
+export function MeetingComments({ meetingId, comments, canDelete, targetCommentId }: MeetingCommentsProps) {
   const [deleting, setDeleting] = useState<MeetingComment | null>(null)
   const remove = useRemoveMeetingComment(meetingId)
   const markRead = useMarkMeetingCommentRead(meetingId)
+  const linkedItem = useRevealComment(targetCommentId, comments.some((comment) => comment.id === targetCommentId))
 
   function close() {
     remove.reset()
@@ -27,10 +30,10 @@ export function MeetingComments({ meetingId, comments, canDelete }: MeetingComme
       <ErrorBanner error={markRead.error} />
       <ul className="meeting-comments" aria-label="미팅 댓글">
         {comments.map((comment) => (
-          <li key={comment.id}>
+          <li key={comment.id} className={comment.id === targetCommentId ? 'comment-link-target' : undefined} tabIndex={comment.id === targetCommentId ? -1 : undefined} ref={comment.id === targetCommentId ? linkedItem : undefined}>
             <div className="meeting-comment-heading">
               {comment.unread && (
-                <button type="button" disabled={markRead.isPending} onClick={() => markRead.mutate(comment.id)}>읽음</button>
+                <button type="button" className="comment-unread-meeting" disabled={markRead.isPending} onClick={() => markRead.mutate(comment.id)}>읽음</button>
               )}
               <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatStamp(comment.createdAt, 'seconds')}</time>)</strong>
               {canDelete(comment) && <button type="button" aria-label="댓글 삭제" onClick={() => setDeleting(comment)}>삭제</button>}

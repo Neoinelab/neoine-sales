@@ -101,6 +101,8 @@ class SqlPartnerMeetingRepository(SqlRepository[PartnerMeetingRow]):
     @staticmethod
     def _conditions(query: PartnerMeetingQuery) -> list[ColumnElement[bool]]:
         conditions: list[ColumnElement[bool]] = []
+        if query.meeting_id is not None:
+            conditions.append(PartnerMeetingRow.id == query.meeting_id)
         if query.partner is not None:
             conditions.append(_contains(PartnerMeetingRow.partner_company, query.partner))
         if query.content is not None:

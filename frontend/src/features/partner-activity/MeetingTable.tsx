@@ -22,9 +22,11 @@ interface MeetingTableProps {
   onDelete: (meeting: PartnerMeeting) => void
   readonly canDeleteComment: (comment: MeetingComment) => boolean
   readonly onComment: (meeting: PartnerMeeting) => void
+  targetMeetingId?: number
+  targetCommentId?: number
 }
 
-export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdit, onDelete, canDeleteComment, onComment }: MeetingTableProps) {
+export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdit, onDelete, canDeleteComment, onComment, targetMeetingId, targetCommentId }: MeetingTableProps) {
   return (
     <div className="table-scroll meeting-table-scroll">
       <table className="meeting-table" aria-label="파트너 미팅 기록">
@@ -65,7 +67,7 @@ export function MeetingTable({ rows, sort, order, onSort, manage, canEdit, onEdi
               <tr className="meeting-comments-row">
                 <td colSpan={2} />
                 <td colSpan={manage ? 3 : 2}>
-                  <MeetingComments meetingId={meeting.id} comments={meeting.comments} canDelete={canDeleteComment} />
+                  <MeetingComments meetingId={meeting.id} comments={meeting.comments} canDelete={canDeleteComment} targetCommentId={meeting.id === targetMeetingId ? targetCommentId : undefined} />
                 </td>
               </tr>
             )}

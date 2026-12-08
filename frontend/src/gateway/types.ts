@@ -259,7 +259,12 @@ export interface CommentsGateway {
   markRead(dealCode: string, commentIds: readonly number[]): Promise<void>
   /** Deal의 읽지 않은 수와 Action별 읽지 않은 수. */
   counts(dealCode: string): Promise<CommentCounts>
-  unreadCounts(): Promise<{ dealComments: number; meetingComments: number }>
+  unreadCounts(): Promise<{
+    dealComments: number
+    meetingComments: number
+    dealTarget: { dealCode: string; commentId: number } | null
+    meetingTarget: { meetingId: number; commentId: number } | null
+  }>
 }
 
 export interface ActionTypesGateway {

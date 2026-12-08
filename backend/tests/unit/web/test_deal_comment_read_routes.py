@@ -87,12 +87,19 @@ async def test_header_counts_only_unread_comments_for_the_signed_in_owner() -> N
         item = await post_comment(c["park"], "읽을 Comment")
         await post_comment(c["kim"], "담당자가 쓴 Comment")
         counts = "/api/v1/comment-unread-counts"
-        assert (await c["kim"].get(counts)).json() == {"deal_comments": 1, "meeting_comments": 0}
+        assert (await c["kim"].get(counts)).json() == {
+            "deal_comments": 1,
+            "meeting_comments": 0,
+            "deal_target": {"deal_code": CODE, "comment_id": item["id"]},
+            "meeting_target": None,
+        }
         assert (await c["park"].get(counts)).json()["deal_comments"] == 0
         await c["kim"].get(DEAL_COMMENTS)
         assert (await c["kim"].get(counts)).json()["deal_comments"] == 1
         assert (await c["kim"].post(READS, json={"comment_ids": [item["id"]]})).status_code == 204
-        assert (await c["kim"].get(counts)).json()["deal_comments"] == 0
+        after = (await c["kim"].get(counts)).json()
+        assert after["deal_comments"] == 0
+        assert after["deal_target"] is None
 
 
 async def test_a_non_owner_is_403_a_user_is_read_only_403_and_anonymous_is_401() -> None:

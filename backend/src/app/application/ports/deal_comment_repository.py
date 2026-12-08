@@ -4,7 +4,7 @@ if TYPE_CHECKING:
     from collections.abc import Sequence
     from datetime import datetime
 
-    from app.application.deal_comment.views import CommentCounts
+    from app.application.deal_comment.views import CommentCounts, UnreadDealCommentTarget
     from app.domain.deal.code import DealCode
     from app.domain.deal_action.value_objects import DealActionId
     from app.domain.deal_comment.entities import DealComment
@@ -44,7 +44,9 @@ class DealCommentRepository(Protocol):
 
     async def counts(self, deal_code: DealCode) -> CommentCounts: ...
 
-    async def count_unread_for_owner(self, owner_id: UserId) -> int: ...
+    async def unread_for_owner(
+        self, owner_id: UserId
+    ) -> tuple[int, UnreadDealCommentTarget | None]: ...
 
     async def delete(self, comment_id: DealCommentId) -> None:
         """물리 삭제한다. 없으면 DealCommentNotFoundError."""

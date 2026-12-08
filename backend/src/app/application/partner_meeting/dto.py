@@ -16,3 +16,9 @@ class PartnerMeetingPage:
     limit: int
     comments: Sequence[MeetingComment] = ()
     unread_comment_ids: frozenset[MeetingCommentId] = frozenset()
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadMeetingCommentTarget:
+    meeting_id: int
+    comment_id: int

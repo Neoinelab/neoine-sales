@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 from sqlalchemy import exists, func, select, update
 
-from app.application.deal_comment.views import CommentCount, CommentCounts
+from app.application.deal_comment.views import CommentCount, CommentCounts, UnreadDealCommentTarget
 from app.domain.common.errors import AlreadyExistsError, InvalidReferenceError
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
@@ -153,14 +153,22 @@ class SqlDealCommentRepository(SqlRepository[DealCommentRow]):
             },
         )
 
-    async def count_unread_for_owner(self, owner_id: UserId) -> int:
+    async def unread_for_owner(
+        self, owner_id: UserId
+    ) -> tuple[int, UnreadDealCommentTarget | None]:
         statement = (
-            select(func.count())
+            select(func.count().over(), DealRow.deal_code, DealCommentRow.id)
             .select_from(DealCommentRow)
             .join(DealRow, DealRow.id == DealCommentRow.deal_id)
             .where(DealRow.owner_user_id == owner_id, DealCommentRow.read_at.is_(None))
+            .order_by(DealCommentRow.created_at.desc(), DealCommentRow.id.desc())
+            .limit(1)
         )
-        return int(await self._session.scalar(statement) or 0)
+        row = (await self._session.execute(statement)).one_or_none()
+        if row is None:
+            return 0, None
+        total, code, comment_id = row
+        return int(total), UnreadDealCommentTarget(code, comment_id)
 
     async def delete(self, comment_id: DealCommentId) -> None:
         row = await self._find(comment_id)

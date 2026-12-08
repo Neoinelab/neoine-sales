@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { NavLink, Outlet, useNavigate } from 'react-router'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router'
 import { useLogout, usePermissions } from '../../data/auth'
 import { useUnreadCommentCounts } from '../../data/comments'
 import { visibleMenu } from '../model/permissions'
@@ -57,8 +57,20 @@ export function Layout() {
           <div className="topbar-user">
             {counts && (
               <ul className="topbar-unread" aria-label="읽지 않은 Comment와 댓글" aria-live="polite">
-                <li className="topbar-unread-deal">Comment {counts.dealComments}</li>
-                <li className="topbar-unread-meeting">댓글 {counts.meetingComments}</li>
+                <li>
+                  {counts.dealComments > 0 && counts.dealTarget ? (
+                    <Link className="comment-unread-deal" to={`/deals/${encodeURIComponent(counts.dealTarget.dealCode)}?tab=comments&comment=${counts.dealTarget.commentId}`} onClick={() => setOpen(false)}>
+                      Comment {counts.dealComments}
+                    </Link>
+                  ) : <span className="comment-unread-deal">Comment {counts.dealComments}</span>}
+                </li>
+                <li>
+                  {counts.meetingComments > 0 && counts.meetingTarget ? (
+                    <Link className="comment-unread-meeting" to={`/partner-activities?author=${me.id}&meeting=${counts.meetingTarget.meetingId}&comment=${counts.meetingTarget.commentId}`} onClick={() => setOpen(false)}>
+                      댓글 {counts.meetingComments}
+                    </Link>
+                  ) : <span className="comment-unread-meeting">댓글 {counts.meetingComments}</span>}
+                </li>
               </ul>
             )}
             <UserMenu

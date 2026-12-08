@@ -83,9 +83,17 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
         const user = requireUser(ctx)
         const { data } = ctx.store
         const owned = new Set(data.deals.filter((deal) => deal.ownerId === user.id).map((deal) => deal.code))
+        const deal = user.role === 'user' ? [] : data.comments.filter((comment) => comment.readAt === null && owned.has(comment.dealCode)).sort(recentFirst)
+        const meeting = (data.partnerMeetings ?? []).flatMap((row) =>
+          (row.comments ?? []).filter((comment) => isMeetingCommentUnread(comment, user.id)).map((comment) => ({ ...comment, meetingId: row.id })),
+        ).sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt) || b.id - a.id)
+        const [latestDeal] = deal
+        const [latestMeeting] = meeting
         return {
-          dealComments: user.role === 'user' ? 0 : data.comments.filter((comment) => comment.readAt === null && owned.has(comment.dealCode)).length,
-          meetingComments: (data.partnerMeetings ?? []).flatMap((meeting) => meeting.comments ?? []).filter((comment) => isMeetingCommentUnread(comment, user.id)).length,
+          dealComments: deal.length,
+          meetingComments: meeting.length,
+          dealTarget: latestDeal ? { dealCode: latestDeal.dealCode, commentId: latestDeal.id } : null,
+          meetingTarget: latestMeeting ? { meetingId: latestMeeting.meetingId, commentId: latestMeeting.id } : null,
         }
       }),
     counts: (dealCode) =>

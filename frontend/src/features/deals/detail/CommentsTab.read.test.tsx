@@ -61,20 +61,21 @@ describe('Owner의 읽음 처리', () => {
     const view = await openDealTab('info', { userId: USER_ID.kim })
     const added = await seedComments(view, unreadBy(view.code, 3))
     const count = within(screen.getByRole('list', { name: '읽지 않은 Comment와 댓글' }))
-    expect(count.getByText('Comment 3')).toBeVisible()
-    await view.user.click(tab())
+    await view.user.click(count.getByRole('link', { name: 'Comment 3' }))
     const items = within(await screen.findByRole('list', { name: 'Comment 목록' }))
-    const item = items.getByText('읽지 않은 2').closest('li')!
+    const item = items.getByText('읽지 않은 3').closest('li')!
+    expect(item).toHaveFocus()
     expect(markRead).not.toHaveBeenCalled()
     expect(items.getAllByRole('button', { name: '읽음' })).toHaveLength(3)
 
     await view.user.click(within(item).getByRole('button', { name: '읽음' }))
 
     await waitFor(() => expect(within(item).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
-    expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[1]!.id])
+    expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[2]!.id])
     expect(items.getAllByRole('button', { name: '읽음' })).toHaveLength(2)
     expect(within(tab()).getByText('2')).toBeVisible()
-    expect(count.getByText('Comment 2')).toBeVisible()
+    expect(count.getByRole('link', { name: 'Comment 2' })).toHaveAttribute('href', `/deals/${view.code}?tab=comments&comment=${added[1]!.id}`)
+    expect(count.queryByRole('link', { name: '댓글 0' })).not.toBeInTheDocument()
   })
 
   it.each([

@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from app.application.deal_comment.views import UnreadDealCommentTarget  # noqa: TC001
+from app.application.partner_meeting.dto import UnreadMeetingCommentTarget  # noqa: TC001
 from app.domain.auth.principal import Permission
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
@@ -15,6 +17,8 @@ if TYPE_CHECKING:
 class UnreadCommentCounts:
     deal_comments: int
     meeting_comments: int
+    deal_target: UnreadDealCommentTarget | None
+    meeting_target: UnreadMeetingCommentTarget | None
 
 
 class CountUnreadDealComments:
@@ -31,12 +35,15 @@ class CountUnreadDealComments:
 
     async def for_viewer(self, actor: Actor) -> UnreadCommentCounts:
         async with self._uow_factory() as uow:
-            deal_comments = (
-                await uow.deal_comments.count_unread_for_owner(actor.user_id)
+            deal_comments, deal_target = (
+                await uow.deal_comments.unread_for_owner(actor.user_id)
                 if actor.role.allows(Permission.WRITE)
-                else 0
+                else (0, None)
             )
+            meeting_comments, meeting_target = await uow.meeting_comments.unread(actor.user_id)
             return UnreadCommentCounts(
                 deal_comments=deal_comments,
-                meeting_comments=await uow.meeting_comments.count_unread(actor.user_id),
+                meeting_comments=meeting_comments,
+                deal_target=deal_target,
+                meeting_target=meeting_target,
             )

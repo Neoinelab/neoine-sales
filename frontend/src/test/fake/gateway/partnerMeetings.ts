@@ -130,6 +130,7 @@ function canEdit(role: Role, userId: number, authorId: number): boolean {
 function matches(record: PartnerMeetingRecord, query: PartnerMeetingQuery): boolean {
   const has = (hay: string, needle: string | undefined): boolean => !needle?.trim() || lower(hay).includes(lower(needle.trim()))
   return (
+    (query.meetingId === undefined || record.id === query.meetingId) &&
     has(record.partnerCompany, query.partner) &&
     has(record.content, query.content) &&
     (!query.dateFrom || record.meetingDate >= query.dateFrom) &&

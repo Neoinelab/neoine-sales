@@ -29,7 +29,12 @@ export function createCommentsHttp(): CommentsGateway {
     counts: async (dealCode) => toCommentCounts(await unwrap(api.GET('/api/v1/deals/{code}/comment-counts', byDeal(dealCode)))),
     unreadCounts: async () => {
       const counts = await unwrap(api.GET('/api/v1/comment-unread-counts'))
-      return { dealComments: counts.deal_comments, meetingComments: counts.meeting_comments }
+      return {
+        dealComments: counts.deal_comments,
+        meetingComments: counts.meeting_comments,
+        dealTarget: counts.deal_target && { dealCode: counts.deal_target.deal_code, commentId: counts.deal_target.comment_id },
+        meetingTarget: counts.meeting_target && { meetingId: counts.meeting_target.meeting_id, commentId: counts.meeting_target.comment_id },
+      }
     },
   }
 }

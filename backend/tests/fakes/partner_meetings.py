@@ -92,6 +92,8 @@ class FakePartnerMeetingRepository(InMemoryStore["PartnerMeeting"]):
         return copy.deepcopy(self._fetch(meeting_id))
 
     def _matches(self, meeting: PartnerMeeting, query: PartnerMeetingQuery) -> bool:
+        if query.meeting_id is not None and meeting.id != query.meeting_id:
+            return False
         if query.partner and query.partner.lower() not in meeting.partner_company.lower():
             return False
         if query.content and query.content.lower() not in meeting.content.value.lower():

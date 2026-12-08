@@ -6,6 +6,7 @@ import { useCommentCounts } from '../../../data/comments'
 import { useDeal } from '../../../data/deals'
 import { useLabels } from '../../../data/labels'
 import { badgeText } from '../../../shared/model/commentBadge'
+import { parseId } from '../../../shared/model/ids'
 import { dealDeleteDenial, canWrite as canWriteRole } from '../../../shared/model/permissions'
 import '../../../shared/ui/kvGrid.css'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
@@ -72,6 +73,7 @@ export function DealDetailPage() {
     const next = new URLSearchParams(params)
     next.delete('action')
     next.delete('compose')
+    next.delete('comment')
     if (id === 'actions' || id === 'history' || id === 'comments') next.set('tab', id)
     else next.delete('tab')
     setParams(next)
@@ -81,6 +83,7 @@ export function DealDetailPage() {
   function viewAction(actionId: number) {
     const next = new URLSearchParams(params)
     next.delete('compose')
+    next.delete('comment')
     next.set('tab', 'actions')
     next.set('action', String(actionId))
     setParams(next)
@@ -126,7 +129,7 @@ export function DealDetailPage() {
         )}
         {tab === 'history' && <HistoryTab dealCode={data.code} />}
         {tab === 'comments' && (
-          <CommentsTab deal={data} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} focusComment={params.get('compose') === '1'} />
+          <CommentsTab deal={data} me={me === null ? null : { id: me.id, role: me.role }} onViewAction={viewAction} focusComment={params.get('compose') === '1'} targetCommentId={parseId(params.get('comment'))} />
         )}
         {tab === 'actions' && (
           <ActionsTab

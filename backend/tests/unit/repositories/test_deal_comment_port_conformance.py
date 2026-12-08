@@ -24,7 +24,7 @@ PORT_METHODS = (
     "list_for_deal",
     "mark_read",
     "counts",
-    "count_unread_for_owner",
+    "unread_for_owner",
     "delete",
     "count_for_action",
 )
