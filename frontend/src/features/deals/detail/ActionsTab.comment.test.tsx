@@ -41,11 +41,11 @@ describe('Action 추가 팝업의 Comment 칸', () => {
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
     expect(create.mock.calls[0]?.[1]).toMatchObject({ comment: '담당자 교체 예정' })
     expect(create.mock.calls[0]?.[1]).not.toHaveProperty('memo')
-    // then: 새 Action 팝업에 그 Comment가 "읽지 않음"으로 보인다(Owner가 아닌 사람이 썼다)
+    // then: 새 Action 팝업에 그 Comment가 "안읽음"으로 보인다(Owner가 아닌 사람이 썼다)
     const dialog = await openDetail(view, '현장 방문')
     await within(dialog).findByRole('heading', { name: 'Comment (1)' })
     expect(commentItems(dialog)[0]).toHaveTextContent('담당자 교체 예정')
-    expect(commentItems(dialog)[0]).toHaveTextContent('읽지 않음')
+    expect(commentItems(dialog)[0]).toHaveTextContent('안읽음')
     // then: Comments 탭에도 그 Comment가 보인다
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
     await view.user.click(screen.getByRole('tab', { name: /^Comments/ }))

@@ -69,6 +69,7 @@ button:is(.comment-unread-deal, .comment-unread-meeting):hover:not(:disabled) {
   color: var(--comment-unread-fg);
 }
 .comment-link-target { scroll-margin-block-start: calc(var(--topbar-h) + 12px); }
+.comment-read-status { flex: none; padding: 0 8px; border-radius: 999px; background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
 .comment-cell-controls { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .content .comment-cell-controls .comment-compose-icon { display: inline-grid; place-items: center; flex: none; margin-inline-start: auto; inline-size: 26px; block-size: 26px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel); color: var(--accent-text); }
 .content .comment-cell-controls .comment-compose-icon:hover { background: var(--accent-soft); }

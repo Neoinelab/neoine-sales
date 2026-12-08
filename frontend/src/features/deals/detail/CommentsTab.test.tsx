@@ -167,10 +167,10 @@ describe('Comments 탭의 입력 칸', () => {
 
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
     expect(create.mock.calls[0]?.[1]).toEqual({ body: '1줄\n2줄\n3줄' })
-    // then: 목록 맨 위에 박영업 이름과 "읽지 않음"으로 보이고 칸이 비며 포커스가 칸에 있다
+    // then: 목록 맨 위에 박영업 이름과 "안읽음"으로 보이고 칸이 비며 포커스가 칸에 있다
     await waitFor(() => expect(commentItems()).toHaveLength(3))
     expect(commentItems()[0]).toHaveTextContent('박영업')
-    expect(commentItems()[0]).toHaveTextContent('읽지 않음')
+    expect(commentItems()[0]).toHaveTextContent('안읽음')
     expect(commentItems()[0]?.textContent).toContain('1줄\n2줄\n3줄')
     expect(screen.getByLabelText('Comment 입력')).toHaveValue('')
     await waitFor(() => expect(screen.getByLabelText('Comment 입력')).toHaveFocus())

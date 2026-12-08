@@ -33,8 +33,9 @@ export function MeetingComments({ meetingId, comments, canDelete, targetCommentI
           <li key={comment.id} className={comment.id === targetCommentId ? 'comment-link-target' : undefined} tabIndex={comment.id === targetCommentId ? -1 : undefined} ref={comment.id === targetCommentId ? linkedItem : undefined}>
             <div className="meeting-comment-heading">
               {comment.unread && (
-                <button type="button" className="comment-unread-meeting" disabled={markRead.isPending} onClick={() => markRead.mutate(comment.id)}>읽음</button>
+                <button type="button" className="comment-unread-meeting" disabled={markRead.isPending} onClick={() => markRead.mutate(comment.id)}>ACK</button>
               )}
+              {comment.unread && <span className="comment-read-status">확인</span>}
               <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatStamp(comment.createdAt, 'seconds')}</time>)</strong>
               {canDelete(comment) && <button type="button" aria-label="댓글 삭제" onClick={() => setDeleting(comment)}>삭제</button>}
             </div>

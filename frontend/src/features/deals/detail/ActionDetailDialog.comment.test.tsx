@@ -79,12 +79,12 @@ describe('상세 팝업의 Comment 영역', () => {
     await view.user.type(within(dialog).getByLabelText('Comment 입력'), '견적서 초안 공유함')
     await view.user.click(within(dialog).getByRole('button', { name: '저장' }))
 
-    // then: 요청 본문은 {body, actionId}이고 팝업 목록 맨 위에 "읽지 않음"과 함께 보이며 "Comment (2)"가 된다
+    // then: 요청 본문은 {body, actionId}이고 팝업 목록 맨 위에 "안읽음"과 함께 보이며 "Comment (2)"가 된다
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1))
     expect(create.mock.calls[0]?.[1]).toEqual({ body: '견적서 초안 공유함', actionId: a.id })
     await within(dialog).findByRole('heading', { name: 'Comment (2)' })
     expect(commentItems(dialog)[0]).toHaveTextContent('견적서 초안 공유함')
-    expect(commentItems(dialog)[0]).toHaveTextContent('읽지 않음')
+    expect(commentItems(dialog)[0]).toHaveTextContent('안읽음')
 
     // when: 팝업을 닫고 Comments 탭을 연다
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
@@ -117,8 +117,8 @@ describe('Owner가 상세 팝업에서 읽음을 누를 때', () => {
     await within(dialog).findByRole('heading', { name: 'Comment (2)' })
     expect(markRead).not.toHaveBeenCalled()
     const item = within(dialog).getByText('A 1').closest('li')!
-    await view.user.click(within(item).getByRole('button', { name: '읽음' }))
-    await waitFor(() => expect(within(item).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
+    await view.user.click(within(item).getByRole('button', { name: 'ACK' }))
+    await waitFor(() => expect(within(item).queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument())
     expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[0]!.id])
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
     expect(tabBadge().getByText('2')).toBeVisible()
@@ -126,7 +126,7 @@ describe('Owner가 상세 팝업에서 읽음을 누를 때', () => {
     expect(within(rowWith(view.table, '현장 점검')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('1/1')
   })
 
-  // Owner가 아닌 사람이 팝업을 열면 읽음 처리 요청이 없고 "읽지 않음"이 그대로다.
+  // Owner가 아닌 사람이 팝업을 열면 읽음 처리 요청이 없고 "안읽음"이 그대로다.
   // 테스트 코드: CM-071
   it.each([
     ['다른 sales', { userId: USER_ID.park }],
@@ -145,9 +145,9 @@ describe('Owner가 상세 팝업에서 읽음을 누를 때', () => {
     const dialog = await openDetail(view, '킥오프 미팅')
     await within(dialog).findByRole('heading', { name: 'Comment (2)' })
 
-    // then: 요청이 없고 두 항목이 "읽지 않음"이다
+    // then: 요청이 없고 두 항목이 "안읽음"이다
     expect(markRead).not.toHaveBeenCalled()
-    expect(commentItems(dialog).filter((li) => within(li).queryByText('읽지 않음') !== null)).toHaveLength(2)
+    expect(commentItems(dialog).filter((li) => within(li).queryByText('안읽음') !== null)).toHaveLength(2)
     expect(detail()).toBeVisible()
   })
 })

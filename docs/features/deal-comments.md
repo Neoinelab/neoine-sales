@@ -44,7 +44,7 @@
 | 종료 Comment | Next Action을 종료로 바꾸며 함께 보낸 글. 그 Action의 Action Comment가 된다(CM-R15) |
 | 예전 Memo | 2026-11-17 리비전 전 Action의 `memo` 칸. 리비전이 Action Comment로 옮긴 뒤 컬럼을 없앤다(CM-R21~R23) |
 | 읽음 / 읽지 않음 | Comment의 속성. Deal Owner가 읽었으면 읽음(`read_at` 값 있음), 아니면 읽지 않음(`read_at` null). 보는 사람과 무관하게 모두에게 같다(CM-R26) |
-| 읽음 처리 | Deal Owner가 Comments 탭이나 Action 상세 팝업에서 항목의 "읽음"을 눌러 `read_at`을 채우는 것(CM-R28, CM-R38) |
+| 읽음 처리 | Deal Owner가 Comments 탭이나 Action 상세 팝업에서 항목의 "ACK"을 눌러 `read_at`을 채우는 것(CM-R28, CM-R38) |
 | 연결 Action 요약 | Action Comment 응답에 붙는 그 Action의 id·수행일·진행사항·Next Action(CM-R9) |
 | 읽지 않은 수 | Deal 단위(그 Deal의 읽지 않은 Comment 수)와 Action 단위(그 Action의 읽지 않은 Comment 수)가 있다(CM-R29) |
 
@@ -228,8 +228,8 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 - **CM-R32** Comments 탭: 상세 탭 목록의 **맨 오른쪽(네 번째)** 탭 "Comments"이고 주소는 `?tab=comments`다(DD-R27). 모든 역할이 연다. 탭 이름 옆에 Deal 단위 읽지 않은 수 배지가 붙는다(CM-R39). 탭 패널은 위에서부터 Comment 목록(CM-R33), 입력 칸(CM-R35) 순이다.
 - **CM-R33** Comment 목록(탭·팝업 공통, 목록 이름 "Comment 목록"): 서버 순서(최근 것이 위, CM-R7)를 그대로 보인다.
   - 항목 첫 줄: 작성자(사용자 표기, 퇴사자 "<이름>(퇴사)")와 작성 시각 `YYYY-MM-DD HH:mm`(TM 표기).
-  - 읽지 않은(`read_at` null) 항목에는 모든 사람에게 배지 "읽지 않음"이 붙는다.
-  - 쓰기 권한이 있는 Owner에게는 읽지 않은 항목 제목줄 왼쪽에 "읽음" 버튼이 보인다. 읽음 처리에 성공하면 버튼과 "읽지 않음" 배지가 사라진다.
+  - 읽지 않은(`read_at` null) 항목에는 쓰기 권한이 있는 Owner에게 "확인", 그 외 사용자에게 "안읽음"을 상태 텍스트로 표시한다.
+  - 쓰기 권한이 있는 Owner에게는 읽지 않은 항목 제목줄 왼쪽에 "ACK" 버튼이 보인다. 읽음 처리에 성공하면 버튼과 "확인" 상태가 사라진다.
   - 그 아래 본문을 보인다(줄바꿈 그대로, 자르지 않음).
   - 처음 읽는 동안은 "불러오는 중…", 0건이면 "등록된 Comment가 없습니다.", 읽기 오류는 오류 배너(PL-R37, 서버 문구)다.
   - "수정" 버튼은 없다(CM-R10).
@@ -256,7 +256,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - 팝업을 열면 주소에서 `action`을 지운다(replace). 그래서 뒤로 가기·새로 고침으로 다시 열리지 않는다.
   - 목록에 그 id가 없으면 `action`을 지우고 탭 위에 오류 배너 "Action을 찾을 수 없습니다."를 보인다.
   - 다른 탭에서 주소로 바로 들어와도 같게 동작한다.
-- **CM-R38** 읽음 처리(화면): 쓰기 권한이 있는 Deal Owner가 항목의 "읽음"을 누르면 해당 ID 하나를 `POST /deals/{code}/comment-reads`로 보낸다. Comments 탭과 Action 상세 팝업을 열어 보는 동안에는 읽음 상태가 유지된다.
+- **CM-R38** 읽음 처리(화면): 쓰기 권한이 있는 Deal Owner가 항목의 "ACK"을 누르면 해당 ID 하나를 `POST /deals/{code}/comment-reads`로 보낸다. Comments 탭과 Action 상세 팝업을 열어 보는 동안에는 읽음 상태가 유지된다.
   - 성공하면 Comment 목록과 읽지 않은 수(CM-R29), 상단 집계를 갱신한다. 실패하면 오류를 표시하고 같은 버튼으로 다시 시도할 수 있다.
 - **CM-R39** 읽지 않은 수 배지(모든 사람에게 같다):
   - Comments 탭 배지는 `GET /deals/{code}/comment-counts`의 `unread`다. Actions 표의 집계 링크는 CM-R40을 따른다.
@@ -376,9 +376,9 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 - 기본 흐름:
   1. Deal 상세를 연다. Comments 탭 배지와 Actions 표 행 배지에 읽지 않은 수가 보인다.
   2. Comments 탭이나 Action 상세 팝업을 연다.
-  3. 확인한 Comment의 "읽음"을 누르면 해당 항목이 읽음 처리된다(204). 버튼이 사라지고 배지 수가 줄어든다(CM-R26~R29, R33, R38, R39).
-- 대안: Owner가 아닌 사람이 열면 읽음 처리하지 않는다. 배지와 "읽지 않음" 표시는 모두에게 그대로 보인다.
-- 예외: 읽음 처리가 실패하면 오류와 "읽음" 버튼을 표시해 다시 시도할 수 있다.
+  3. 확인한 Comment의 "ACK"을 누르면 해당 항목이 읽음 처리된다(204). 버튼이 사라지고 배지 수가 줄어든다(CM-R26~R29, R33, R38, R39).
+- 대안: Owner가 아닌 사람이 열면 읽음 처리하지 않는다. 배지는 유지되고 "안읽음" 상태가 보인다.
+- 예외: 읽음 처리가 실패하면 오류와 "ACK" 버튼을 표시해 다시 시도할 수 있다.
 
 ### CM-UC11 Comments 탭에서 보기·쓰기·지우기
 - 행위자: 보기는 모든 역할, 쓰기는 sales·admin, 삭제는 작성자 sales·admin
@@ -392,7 +392,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 ### CM-UC13 Deals 목록에서 읽지 않은 Comment 확인
 - 행위자: 로그인한 모든 역할(주로 Deal Owner sales)
 - 사전 조건: 다른 사람이 Deal에 Comment를 남겼다
-- 기본 흐름: Deals 목록의 Comments 열에서 읽지 않은 수를 확인한다. Comments 탭에서 Owner가 항목의 "읽음"을 누르면 해당 건수가 줄어든다(CM-R38·R44·R48).
+- 기본 흐름: Deals 목록의 Comments 열에서 읽지 않은 수를 확인한다. Comments 탭에서 Owner가 항목의 "ACK"을 누르면 해당 건수가 줄어든다(CM-R38·R44·R48).
 - 대안: Owner가 아닌 사람이 상세를 열면 읽음 처리하지 않으므로 목록 배지가 그대로다.
 - 예외: 목록을 읽지 못하면 DL-R18의 오류 배너다(배지만 따로 실패하지 않는다).
 - 결과: 목록에서 어느 Deal에 읽지 않은 Comment가 몇 건인지 안다.
@@ -470,14 +470,14 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 | CM-067 | 화면: 삭제 버튼은 본인 Comment의 sales와 admin에게만 있고 확인 뒤에만 지운다 | CM-R36, CM-UC11 | frontend | `features/deals/detail/CommentsTab.test.tsx` |
 | CM-068 | 화면: Comment 작성·삭제가 Deal History 탭의 구분 Comment로 보인다 | CM-R44, CM-R13 | frontend | `features/deals/detail/CommentsTab.test.tsx`, `features/deals/detail/HistoryTab.test.tsx` |
 | CM-069 | 화면: Comments 탭 배지는 Deal의 읽지 않은 수이고 누구에게나 같으며 100건 이상은 99+다 | CM-R39, CM-R26 | frontend | `features/deals/detail/CommentsTab.read.test.tsx` |
-| CM-070 | 화면: Owner가 "읽음"을 누른 Comment의 버튼이 사라지고 읽지 않은 수가 줄어든다 | CM-R38, CM-R33, CM-UC10 | frontend | `features/deals/detail/CommentsTab.read.test.tsx` |
-| CM-071 | 화면: Owner가 아닌 sales·admin·user가 열면 읽음 처리 요청이 없고 "읽지 않음" 표시와 배지가 그대로다 | CM-R38, CM-R33 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx`, `features/deals/detail/CommentsTab.read.test.tsx` |
-| CM-072 | 화면: 읽음 처리가 실패하면 오류와 "읽음" 버튼이 남아 다시 시도할 수 있다 | CM-R38 | frontend | `features/deals/detail/CommentsTab.read.test.tsx` |
+| CM-070 | 화면: Owner가 "ACK"을 누른 Comment의 버튼이 사라지고 읽지 않은 수가 줄어든다 | CM-R38, CM-R33, CM-UC10 | frontend | `features/deals/detail/CommentsTab.read.test.tsx` |
+| CM-071 | 화면: Owner가 아닌 sales·admin·user가 열면 읽음 처리 요청이 없고 "안읽음" 표시와 배지가 그대로다 | CM-R38, CM-R33 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx`, `features/deals/detail/CommentsTab.read.test.tsx` |
+| CM-072 | 화면: 읽음 처리가 실패하면 오류와 "ACK" 버튼이 남아 다시 시도할 수 있다 | CM-R38 | frontend | `features/deals/detail/CommentsTab.read.test.tsx` |
 | CM-073 | 화면: Actions 표 맨 오른쪽 Comment 열에 아이콘과 그 Action의 읽지 않은 수가 보인다 | CM-R40, CM-R39, CM-UC12 | frontend | `features/deals/detail/ActionTable.comment.test.tsx` |
 | CM-074 | 화면: Comment 아이콘을 누르면 상세 팝업이 열리고 쓰기 권한자는 입력 칸에, user는 Comment 영역에 닿는다 | CM-R40, CM-UC12 | frontend | `features/deals/detail/ActionTable.comment.test.tsx` |
 | CM-075 | 화면: Action 상세 팝업 맨 아래에 그 Action의 Comment만 최근순으로 보이고 그 아래 입력 칸이 있으며 Memo 줄이 없다 | CM-R41, CM-UC12 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx` |
 | CM-076 | 화면: 다른 sales가 팝업에서 남의 Action에 Comment를 남기면 읽지 않음으로 생겨 배지가 늘고 Comments 탭에 연결 Action과 함께 보인다 | CM-R41, CM-R35, CM-R26, CM-UC12 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx` |
-| CM-077 | 화면: Owner가 Action 팝업에서 "읽음"을 누른 한 건만 집계에서 빠진다 | CM-R38, CM-R39, CM-UC10 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx` |
+| CM-077 | 화면: Owner가 Action 팝업에서 "ACK"을 누른 한 건만 집계에서 빠진다 | CM-R38, CM-R39, CM-UC10 | frontend | `features/deals/detail/ActionDetailDialog.comment.test.tsx` |
 | CM-078 | 화면: Action 추가 팝업의 Comment 칸에 쓰면 새 Action의 Comment가 생기고 비우면 생기지 않는다 | CM-R42, CM-R14 | frontend | `features/deals/detail/ActionsTab.comment.test.tsx` |
 | CM-079 | 화면: 종료 대화상자의 Comment는 그 Action의 새 Comment로 팝업에 보인다 | CM-R43, CM-R15 | frontend | `features/deals/detail/ActionDetailDialog.status.test.tsx` |
 | CM-080 | 화면: Comment가 있는 Action을 지우면 확인 문구에 건수가 있고 삭제 뒤 Comments 탭과 배지에서 사라진다 | CM-R16, CM-R44, AC-R31 | frontend | `features/deals/detail/ActionsTab.comment.test.tsx` |
@@ -771,7 +771,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 
 ### CM-064 화면: Enter와 Shift+Enter로 줄을 바꾸고 버튼으로 저장한다
 - When PARK이 "Comment 입력"에 "1줄", Enter, "2줄", Shift+Enter, "3줄"을 치고 오른쪽 "저장"을 누른다
-- Then 줄바꿈 중에는 요청이 없고, 버튼을 누르면 `{"body": "1줄\n2줄\n3줄"}`(action_id 없음)을 한 번 보낸다. 목록 맨 위에 세 줄 Comment가 PARK 이름과 "읽지 않음"으로 보인다. 칸은 비고 포커스가 칸에 있다
+- Then 줄바꿈 중에는 요청이 없고, 버튼을 누르면 `{"body": "1줄\n2줄\n3줄"}`(action_id 없음)을 한 번 보낸다. 목록 맨 위에 세 줄 Comment가 PARK 이름과 "안읽음"으로 보인다. 칸은 비고 포커스가 칸에 있다
 
 ### CM-065 화면: 빈 입력은 저장 버튼을 비활성화하고 서버 거절은 서버 문구와 입력을 남긴다
 - When PARK이 공백만 입력한 뒤, "가\u0000나"로 바꾸고 저장 버튼을 누른다(Fake 422)
@@ -797,17 +797,17 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 
 ### CM-070 화면: Owner가 선택한 한 건을 읽음 처리한다
 - Given 읽지 않은 Comment 3건
-- When KIM(Owner)이 Comments 탭에서 한 항목의 "읽음"을 누른다
+- When KIM(Owner)이 Comments 탭에서 한 항목의 "ACK"을 누른다
 - Then 해당 ID 하나로 요청한다. 선택한 항목의 버튼이 사라지고 탭 배지와 상단 합계가 "3"에서 "2"로 줄어든다.
 
-### CM-071 화면: Owner가 아닌 sales·admin·user가 열면 읽음 처리 요청이 없고 "읽지 않음" 표시와 배지가 그대로다
+### CM-071 화면: Owner가 아닌 sales·admin·user가 열면 읽음 처리 요청이 없고 "안읽음" 표시와 배지가 그대로다
 - Given 읽지 않은 Comment 2건
 - When PARK, ROOT, LEE가 각각 Comments 탭과 A 상세 팝업을 연다
-- Then 읽음 처리 요청이 없다. 두 항목에 "읽지 않음"이 보이고 탭 배지 "2"가 그대로다
+- Then 읽음 처리 요청이 없다. 두 항목에 "안읽음"이 보이고 탭 배지 "2"가 그대로다
 
 ### CM-072 화면: 읽음 처리 실패 뒤 다시 시도한다
 - Given 읽지 않은 Comment 1건이 있고, Fake 읽음 처리가 한 번 실패하도록 해 두었다
-- When KIM이 Comments 탭에서 그 항목의 "읽음"을 누른다
+- When KIM이 Comments 탭에서 그 항목의 "ACK"을 누른다
 - Then 오류와 배지 "1"이 표시되며 같은 버튼으로 다시 시도할 수 있다. 성공하면 해당 버튼과 탭 배지가 사라진다.
 
 ### CM-073 화면: Actions 표 맨 오른쪽 Comment 열에 아이콘과 그 Action의 읽지 않은 수가 보인다
@@ -826,20 +826,20 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 
 ### CM-076 화면: 다른 sales가 팝업에서 남의 Action에 Comment를 남기면 읽지 않음으로 생겨 배지가 늘고 Comments 탭에 연결 Action과 함께 보인다
 - When PARK이 KIM의 A 팝업 입력 칸에 "견적서 초안 공유함"을 쓰고 "저장"을 누른 뒤, 팝업을 닫고 Comments 탭을 연다
-- Then 요청 본문은 `{"body": "견적서 초안 공유함", "action_id": <A id>}`다. 팝업 목록 맨 위에 "읽지 않음"과 함께 보이고 "Comment (n+1)"이 된다. A 행 배지와 탭 배지가 1씩 늘어 있다. Comments 탭에서는 멘트 아래에 "Action 보기"만 있고 A의 수행일·진행사항·Next Action은 숨긴다
+- Then 요청 본문은 `{"body": "견적서 초안 공유함", "action_id": <A id>}`다. 팝업 목록 맨 위에 "안읽음"과 함께 보이고 "Comment (n+1)"이 된다. A 행 배지와 탭 배지가 1씩 늘어 있다. Comments 탭에서는 멘트 아래에 "Action 보기"만 있고 A의 수행일·진행사항·Next Action은 숨긴다
 
 ### CM-077 화면: Owner가 Action 팝업에서 선택한 Comment 한 건을 읽음 처리한다
 - Given A에 읽지 않은 Comment 2건, P에 읽지 않은 Comment 1건이 있다
-- When KIM이 A 상세 팝업에서 한 항목의 "읽음"을 누른다
+- When KIM이 A 상세 팝업에서 한 항목의 "ACK"을 누른다
 - Then 요청에 선택한 Comment ID만 들어간다. A 행은 "1/2", Comments 탭은 "2", P 행은 "1/1"을 표시한다.
 
 ### CM-078 화면: Action 추가 팝업의 Comment 칸에 쓰면 새 Action의 Comment가 생기고 비우면 생기지 않는다
 - When PARK이 "Action 추가"에서 진행사항 "현장 방문"과 Comment "담당자 교체 예정"으로 등록하고, 또 Comment를 비운 채 등록한다
-- Then 추가 팝업에는 "Memo" 칸이 없고 "Comment" 칸이 있다. 첫 요청 본문의 `comment`는 "담당자 교체 예정"이고 memo 키는 없다. 새 Action 팝업과 Comments 탭에 그 Comment가 "읽지 않음"으로 보인다. 둘째 요청은 `comment` ""이고 Comment가 생기지 않는다
+- Then 추가 팝업에는 "Memo" 칸이 없고 "Comment" 칸이 있다. 첫 요청 본문의 `comment`는 "담당자 교체 예정"이고 memo 키는 없다. 새 Action 팝업과 Comments 탭에 그 Comment가 "안읽음"으로 보인다. 둘째 요청은 `comment` ""이고 Comment가 생기지 않는다
 
 ### CM-079 화면: 종료 대화상자의 Comment는 그 Action의 새 Comment로 팝업에 보인다
 - When KIM이 A 팝업에서 "종료(수행)"을 누르고 "Comment에 남길 내용(선택)"에 "문서 전달 완료"를 쓴 뒤 "종료"를 누른다
-- Then 요청 본문은 `{"status": "done", "comment": "문서 전달 완료"}`다. 팝업 상태가 "종료(수행)"이 되고, Comment 영역 맨 위에 "문서 전달 완료"(KIM, Owner이므로 "읽지 않음" 없음)가 보인다
+- Then 요청 본문은 `{"status": "done", "comment": "문서 전달 완료"}`다. 팝업 상태가 "종료(수행)"이 되고, Comment 영역 맨 위에 "문서 전달 완료"(KIM, Owner이므로 "안읽음" 없음)가 보인다
 
 ### CM-080 화면: Comment가 있는 Action을 지우면 확인 문구에 건수가 있고 삭제 뒤 Comments 탭과 배지에서 사라진다
 - Given KIM의 A에 Comment 2건(1건 읽지 않음)과 Deal Comment 1건이 있다

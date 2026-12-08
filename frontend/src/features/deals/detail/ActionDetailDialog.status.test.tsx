@@ -37,12 +37,13 @@ describe('팝업에서 Next Action 종료', () => {
     await view.user.type(within(close).getByLabelText('Comment에 남길 내용(선택)'), '전달 완료')
     await view.user.click(within(close).getByRole('button', { name: '종료' }))
 
-    // then: 종료 대화상자만 닫히고 상세 팝업은 열린 채 새 상태를 보이고 Comment 영역 맨 위에 "전달 완료"(KIM, Owner이므로 "읽지 않음" 없음)가 보인다
+    // then: 종료 대화상자만 닫히고 상세 팝업은 열린 채 새 상태를 보이고 Comment 영역 맨 위에 "전달 완료"(KIM, Owner이므로 "안읽음" 없음)가 보인다
     await waitFor(() => expect(screen.queryByRole('dialog', { name: CLOSE })).not.toBeInTheDocument())
     await waitFor(() => expect(fieldValue(detail(), 'Next Action 상태')).toHaveTextContent('종료(수행) · 종료일 2026-11-13'))
     const comments = within(detail()).getByRole('list', { name: 'Comment 목록' })
     expect(within(comments).getAllByRole('listitem')[0]).toHaveTextContent('전달 완료')
-    expect(within(comments).getAllByRole('listitem')[0]).not.toHaveTextContent('읽지 않음')
+    const added = within(comments).getAllByRole('listitem')[0]!
+    expect(within(added).queryByRole('button', { name: 'ACK' })).not.toBeInTheDocument()
     expect(within(detail()).getByRole('heading', { name: 'Comment (1)' })).toBeVisible()
     // then: 표의 그 행 상태 칸도 "종료(수행)"이다
     expect(within(rowWith(view.table, '킥오프 미팅')).getAllByRole('cell')[5]).toHaveTextContent('종료(수행)')
