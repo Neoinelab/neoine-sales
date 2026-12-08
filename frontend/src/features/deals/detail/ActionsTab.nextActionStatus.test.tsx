@@ -17,6 +17,13 @@ async function openActions(role: 'sales' | 'admin' | 'user' = 'sales', userId?: 
 
 const bodyRows = (table: HTMLElement) => within(table).getAllByRole('row').slice(1)
 const firstStatus = (table: HTMLElement) => within(bodyRows(table)[0]!).getAllByRole('cell')[5]!
+const DIRECT_CLOSE_COMMENT = 'Comment에 남길 내용(필수)'
+
+async function confirmDirectClose(user: View['user']) {
+  const dialog = within(await screen.findByRole('dialog', { name: 'Next Action 종료(수행)' }))
+  await user.type(dialog.getByLabelText(DIRECT_CLOSE_COMMENT), '수행 완료')
+  await user.click(dialog.getByRole('button', { name: '종료' }))
+}
 
 async function openActionDetail(user: View['user'], row: HTMLElement) {
   await user.click(within(row).getByRole('link', { name: /^\d{4}-\d{2}-\d{2}$/ }))
@@ -202,8 +209,19 @@ describe('Next Action 종료 팝업', () => {
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Next Action 종료(수행)' })
-    await user.type(within(dialog).getByLabelText('Comment에 남길 내용(선택)'), '문서 전달 완료')
-    await user.click(within(dialog).getByRole('button', { name: '종료' }))
+    const body = within(dialog)
+    const comment = body.getByLabelText(DIRECT_CLOSE_COMMENT)
+    const close = body.getByRole('button', { name: '종료' })
+    expect(body.getByText('해당 Next Action에 대해서 더 이상의 추가 Action이 필요없는 경우에만 종료하시기 바랍니다. 추가 Action이 존재하면 Action 추가를 선택하시기 바랍니다.')).toBeVisible()
+    expect(comment).toBeRequired()
+    expect(close).toBeDisabled()
+    await user.type(comment, '   ')
+    await user.click(close)
+    expect(close).toBeDisabled()
+    expect(firstStatus(table)).toHaveTextContent('Open')
+    await user.clear(comment)
+    await user.type(comment, '문서 전달 완료')
+    await user.click(close)
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await waitFor(() => expect(firstStatus(table)).toHaveTextContent(/^종료\(수행\)$/))
@@ -234,7 +252,7 @@ describe('Next Action 종료 팝업', () => {
     const { user, table } = await openActions()
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
     const dialog = await screen.findByRole('dialog', { name: 'Next Action 종료(수행)' })
-    await user.type(within(dialog).getByLabelText('Comment에 남길 내용(선택)'), '버릴 Comment')
+    await user.type(within(dialog).getByLabelText(DIRECT_CLOSE_COMMENT), '버릴 Comment')
 
     // when: "취소"를 누른다.
     await user.click(within(dialog).getByRole('button', { name: '취소' }))
@@ -266,7 +284,7 @@ describe('Next Action 종료 팝업', () => {
     // given: 종료(수행)된 작성자의 Action 행이 있다.
     const { user, table } = await openActions()
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '종료' }))
+    await confirmDirectClose(user)
     await waitFor(() => expect(bodyRows(table)[0]).toHaveTextContent('종료(수행)'))
 
     const detail = await openActionDetail(user, bodyRows(table)[0]!)
@@ -348,7 +366,7 @@ describe('Deal 상세 요약의 Next Action 상태', () => {
 
     // when: 그 행을 종료(수행)한다.
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '종료' }))
+    await confirmDirectClose(user)
 
     // then: 표와 요약 바 모두 "종료(수행)"을 보인다.
     await waitFor(() => expect(count()).toBeGreaterThanOrEqual(2))
@@ -363,7 +381,7 @@ describe('Next Action 종료 실패', () => {
     const { user, table } = await openActions()
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
     const dialog = await screen.findByRole('dialog', { name: 'Next Action 종료(수행)' })
-    await user.type(within(dialog).getByLabelText('Comment에 남길 내용(선택)'), '잃으면 안 되는 Comment')
+    await user.type(within(dialog).getByLabelText(DIRECT_CLOSE_COMMENT), '잃으면 안 되는 Comment')
     // 팝업이 열려 있는 동안 다른 경로에서 이미 같은 상태로 종료됐다(서버는 409 "이미 종료(수행) 상태입니다.").
     const [first] = await defaultMock.gateway.actions.list(await dealCodeOf(1), {})
     await defaultMock.gateway.actions.changeNextActionStatus(first!.id, { status: 'done', comment: '' })
@@ -374,7 +392,7 @@ describe('Next Action 종료 실패', () => {
     // then: 팝업 안에 "이미 종료(수행) 상태입니다."가 보이고 팝업과 Comment가 그대로다.
     expect(await screen.findByText(/이미 종료\(수행\) 상태입니다\./)).toBeVisible()
     expect(screen.getByRole('dialog', { name: 'Next Action 종료(수행)' })).toBeVisible()
-    expect(within(screen.getByRole('dialog')).getByLabelText('Comment에 남길 내용(선택)')).toHaveValue('잃으면 안 되는 Comment')
+    expect(within(screen.getByRole('dialog')).getByLabelText(DIRECT_CLOSE_COMMENT)).toHaveValue('잃으면 안 되는 Comment')
   })
 
   // 테스트 코드: NA-050
@@ -383,7 +401,7 @@ describe('Next Action 종료 실패', () => {
     const code = await dealCodeOf(1)
     const { user, table } = await openActions()
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '종료' }))
+    await confirmDirectClose(user)
     await waitFor(() => expect(bodyRows(table)[0]).toHaveTextContent('종료(수행)'))
     const detail = await openActionDetail(user, bodyRows(table)[0]!)
     const reopen = await within(detail).findByRole('button', { name: 'Open으로' })
@@ -402,7 +420,7 @@ describe('Next Action 종료 실패', () => {
     const { user, table } = await openActions()
     // when: "종료(수행)"을 누르고 팝업에서 "종료"를 누른다.
     await user.click(within(bodyRows(table)[0]!).getByRole('button', { name: '종료(수행)' }))
-    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: '종료' }))
+    await confirmDirectClose(user)
 
     // then: 성공했으므로 팝업이 닫힌다.
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
@@ -419,7 +437,8 @@ describe('종료 상태 간 직접 전환', () => {
   async function closeFirst(user: View['user'], table: HTMLElement, label: '종료(수행)' | '종료(미수행)') {
     const detail = label === '종료(미수행)' ? await openActionDetail(user, bodyRows(table)[0]!) : null
     await user.click(within(detail ?? firstStatus(table)).getByRole('button', { name: label }))
-    await confirmClose(user, label)
+    if (detail) await confirmClose(user, label)
+    else await confirmDirectClose(user)
     if (detail) await user.click(within(detail).getByRole('button', { name: '닫기' }))
     await waitFor(() => expect(firstStatus(table).textContent).toBe(label))
   }

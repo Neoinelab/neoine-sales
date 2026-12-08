@@ -278,7 +278,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - 예전 Memo 줄은 없다.
   - 요청 중(저장·삭제)에는 팝업의 "닫기"·"삭제"가 꺼지고 Esc를 무시한다(AC-R50과 같음).
 - **CM-R42** Action 추가 팝업(AC-R23)에는 Comment 칸(라벨 "Comment", 여러 줄, 선택)이 있다. 등록 요청의 `comment`로 보낸다(AC-R32). Owner가 등록하면 읽음으로, 다른 사람이 등록하면 읽지 않음으로 생긴다.
-- **CM-R43** 상태 변경 대화상자(NA-R22·R23)의 글 칸은 "Comment에 남길 내용(선택)"이고, 요청의 `comment`로 보낸다(NA-R30). 성공 뒤 상세 팝업이 열려 있으면 Comment 영역 맨 위에 새 Comment가 보인다.
+- **CM-R43** 목록에서 바로 종료하는 대화상자의 글 칸은 "Comment에 남길 내용(필수)"이다. Action 상세 팝업에서 상태를 변경할 때는 "Comment에 남길 내용(선택)"이다(NA-R22·R23). 요청의 `comment`로 보낸다(NA-R30). 성공 뒤 상세 팝업이 열려 있으면 Comment 영역 맨 위에 새 Comment가 보인다.
 - **CM-R44** 캐시:
   - Comment 작성·삭제가 성공하면 그 Deal의 Comment 목록, 읽지 않은 수, Deal History와 Deal 목록(모든 조건, 키 `['deals','list']`)을 다시 읽는다(목록 배지 CM-R48, 2026-11-18). Deal 상세 응답은 화면이 이 값을 쓰지 않으므로 다시 읽지 않는다. Action 목록도 다시 읽지 않는다.
   - Action 등록·삭제·상태 변경이 성공하면 기존 무효화(AC·NA)에 Comment 목록과 읽지 않은 수를 더한다.

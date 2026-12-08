@@ -34,7 +34,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
   // 상세 팝업: 연 Action(목록에서 사라져도 마지막 값으로 남는다)과 지금 값(수정·종료가 반영된 목록).
   const [opened, setOpened] = useState<{ action: DealAction; focusComment: boolean } | null>(null)
   const [target, setTarget] = useState<DealAction | null>(null)
-  const [statusTarget, setStatusTarget] = useState<{ action: DealAction; status: NextActionStatus } | null>(null)
+  const [statusTarget, setStatusTarget] = useState<{ action: DealAction; status: NextActionStatus; directClose: boolean } | null>(null)
   const [statusError, setStatusError] = useState<unknown>(null)
   const [error, setError] = useState<unknown>(null)
   const list = useActions(deal.code, { ...query, ...sort })
@@ -91,9 +91,9 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
     setStatusError(null)
   }
 
-  function requestStatus(action: DealAction, status: NextActionStatus) {
+  function requestStatus(action: DealAction, status: NextActionStatus, directClose = false) {
     setStatusError(null)
-    setStatusTarget({ action, status })
+    setStatusTarget({ action, status, directClose })
   }
 
   function done(message: string) {
@@ -133,7 +133,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
           onOpen={openAction}
           commentCounts={commentCounts.data?.byAction}
           onComposeComment={me ? (action) => openAction(action, true) : undefined}
-          onChangeStatus={requestStatus}
+          onChangeStatus={(action, status) => requestStatus(action, status, status !== 'open')}
           statusBusy={changeStatus.isPending || update.isPending}
           onSave={save}
           saving={update.isPending}
@@ -159,6 +159,7 @@ export function ActionsTab({ deal, canWrite, me, onNotice }: ActionsTabProps) {
         <NextActionStatusDialog
           status={statusTarget.status}
           nextAction={statusTarget.action.nextAction ?? ''}
+          directClose={statusTarget.directClose}
           busy={changeStatus.isPending}
           error={statusError}
           onConfirm={(comment) => void confirmStatus(comment)}

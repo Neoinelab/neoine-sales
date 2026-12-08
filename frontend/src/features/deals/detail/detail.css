@@ -68,6 +68,10 @@ button.dd-small { padding: 2px 8px; }
 .content .dd-action-table :is(th, td):last-child { width: 7.75rem; padding-inline: 4px; }
 .content .dd-action-scroll .dd-action-table .dd-next-action-status { flex-wrap: nowrap; white-space: nowrap; }
 .content .dd-action-scroll .dd-next-action-status > button { flex: none; white-space: nowrap; }
+.dd-direct-close-warning { margin: 8px 0 0; color: #9a3412; font-weight: 700; }
+@media (prefers-color-scheme: dark) {
+  .dd-direct-close-warning { color: #fdba74; }
+}
 .dd-action-table td.dd-col-long { min-width: 40em; overflow-wrap: anywhere; white-space: pre-wrap; }
 .dd-action-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .dd-action-table tr.dd-action-row:hover { background: var(--accent-soft); }
@@ -96,6 +100,8 @@ button.dd-small { padding: 2px 8px; }
 .dd-muted { color: var(--muted); }
 
 @media (max-width: 720px) {
+  .deal-detail, .deal-detail .tabpanel, .deal-detail .tabpanel > .dd-page { grid-template-columns: minmax(0, 1fr); }
+  .deal-detail .tabs-list { overflow-x: auto; }
   .dd-sync-row { grid-template-columns: 1fr; }
   .dd-dl { grid-template-columns: 1fr; gap: 0; }
   .dd-dl dd { margin-bottom: 6px; }
