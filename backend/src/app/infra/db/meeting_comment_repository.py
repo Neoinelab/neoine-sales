@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, exists, func, select
+from sqlalchemy.dialects.postgresql import insert
 
 from app.domain.common.errors import InvalidReferenceError
 from app.domain.partner_meeting.comments import (
@@ -11,10 +12,11 @@ from app.domain.partner_meeting.comments import (
 from app.domain.partner_meeting.values import PartnerMeetingId
 from app.domain.user.value_objects import UserId
 from app.infra.db.base_repository import SavepointWriter
-from app.infra.db.models_meeting import MeetingCommentRow
+from app.infra.db.models_meeting import MeetingCommentReadRow, MeetingCommentRow
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from app.domain.partner_meeting.comments import NewMeetingComment
 
@@ -62,11 +64,17 @@ class SqlMeetingCommentRepository(SavepointWriter):
         return [_to_comment(row) for row in await self._session.scalars(statement)]
 
     async def get(
-        self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId
+        self,
+        meeting_id: PartnerMeetingId,
+        comment_id: MeetingCommentId,
+        *,
+        for_update: bool = False,
     ) -> MeetingComment:
         statement = select(MeetingCommentRow).where(
             MeetingCommentRow.meeting_id == meeting_id, MeetingCommentRow.id == comment_id
         )
+        if for_update:
+            statement = statement.with_for_update()
         row = await self._session.scalar(statement)
         if row is None:
             raise MeetingCommentNotFoundError(comment_id)
@@ -80,3 +88,33 @@ class SqlMeetingCommentRepository(SavepointWriter):
         )
         if await self._session.scalar(statement) is None:
             raise MeetingCommentNotFoundError(comment_id)
+
+    async def read_ids(
+        self, reader: UserId, comment_ids: Sequence[MeetingCommentId]
+    ) -> set[MeetingCommentId]:
+        if not comment_ids:
+            return set()
+        statement = select(MeetingCommentReadRow.comment_id).where(
+            MeetingCommentReadRow.user_id == reader,
+            MeetingCommentReadRow.comment_id.in_(comment_ids),
+        )
+        return {MeetingCommentId(value) for value in await self._session.scalars(statement)}
+
+    async def mark_read(self, comment_id: MeetingCommentId, reader: UserId, at: datetime) -> None:
+        await self._session.execute(
+            insert(MeetingCommentReadRow)
+            .values(comment_id=comment_id, user_id=reader, read_at=at)
+            .on_conflict_do_nothing()
+        )
+
+    async def count_unread(self, reader: UserId) -> int:
+        read = exists().where(
+            MeetingCommentReadRow.comment_id == MeetingCommentRow.id,
+            MeetingCommentReadRow.user_id == reader,
+        )
+        statement = (
+            select(func.count())
+            .select_from(MeetingCommentRow)
+            .where(MeetingCommentRow.author_id != reader, ~read)
+        )
+        return int(await self._session.scalar(statement) or 0)

@@ -33,6 +33,7 @@ if TYPE_CHECKING:
     from app.domain.deal_action.value_objects import DealActionId
     from app.domain.deal_comment.entities import DealComment
     from app.domain.deal_comment.values import DealCommentId
+    from app.domain.user.value_objects import UserId
 
 
 def _not_found(comment_id: Any) -> Any:  # noqa: ANN401 - NotFoundError 하위 인스턴스
@@ -117,6 +118,12 @@ class FakeDealCommentRepository(InMemoryStore["DealComment"]):
         ]
         found.sort(key=lambda c: (c.created_at, c.id), reverse=True)
         return [copy.deepcopy(c) for c in found]
+
+    async def count_unread_for_owner(self, owner_id: UserId) -> int:
+        return sum(
+            c.read_at is None and self._deals._items[c.deal_code].details.owner_user_id == owner_id
+            for c in self._items.values()
+        )
 
     async def counts(self, deal_code: DealCode) -> CommentCounts:
         from app.application.deal_comment.views import CommentCount, CommentCounts  # noqa: PLC0415

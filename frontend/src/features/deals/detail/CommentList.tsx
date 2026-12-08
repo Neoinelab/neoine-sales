@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useRemoveComment } from '../../../data/comments'
+import { useMarkCommentRead, useRemoveComment } from '../../../data/comments'
 import type { Query } from '../../../data/result'
 import { formatStamp } from '../../../shared/format'
 import { canDeleteComment, type Viewer } from '../../../shared/model/permissions'
@@ -14,14 +14,14 @@ interface CommentListProps {
   dealCode: string
   comments: Query<DealComment[]>
   me: Viewer | null
-  /** 이번 열람에서 읽음 처리된 Comment(Owner에게 "NEW"로 보인다). */
-  fresh: ReadonlySet<number>
+  canMarkRead: boolean
   onViewAction?: (actionId: number) => void
 }
 
 /** Comment 목록(최근순)과 삭제. 읽는 중·빈 상태·읽기 오류를 보이고, 삭제 버튼은 본인 Comment의 sales와 admin에게만 있다. */
-export function CommentList({ dealCode, comments, me, fresh, onViewAction }: CommentListProps) {
+export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction }: CommentListProps) {
   const remove = useRemoveComment()
+  const markRead = useMarkCommentRead()
   const [target, setTarget] = useState<DealComment | null>(null)
   const [error, setError] = useState<unknown>(null)
   const items = comments.data ?? []
@@ -41,6 +41,7 @@ export function CommentList({ dealCode, comments, me, fresh, onViewAction }: Com
   return (
     <div className="cm-wrap">
       <ErrorBanner error={error} format={messageOf} />
+      <ErrorBanner error={markRead.error} format={messageOf} />
       <ErrorBanner error={comments.error} format={messageOf} />
       {comments.isPending && comments.data === undefined && !comments.isError && <p role="status">불러오는 중…</p>}
       {comments.isSuccess && items.length === 0 && !comments.isError && <p className="hint">등록된 Comment가 없습니다.</p>}
@@ -49,10 +50,15 @@ export function CommentList({ dealCode, comments, me, fresh, onViewAction }: Com
           {items.map((c) => (
             <li key={c.id} className="cm-item">
               <div className="cm-head">
+                {c.readAt === null && canMarkRead && (
+                  <button type="button" className="dd-small" disabled={markRead.isPending} onClick={() => markRead.mutate({ dealCode, commentId: c.id })}>
+                    읽음
+                  </button>
+                )}
                 <span>
                   <strong>{userLabel(c.author)}</strong> · {formatStamp(c.createdAt)}
                 </span>
-                {fresh.has(c.id) ? <span className="cm-mark cm-mark--new">NEW</span> : c.readAt === null && <span className="cm-mark">읽지 않음</span>}
+                {c.readAt === null && <span className="cm-mark">읽지 않음</span>}
                 {me !== null && canDeleteComment(me, c.author.id) && (
                   <button type="button" className="danger dd-small" aria-label="Comment 삭제" onClick={() => setTarget(c)}>
                     삭제

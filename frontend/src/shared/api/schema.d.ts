@@ -369,6 +369,23 @@ export interface paths {
         patch: operations["rename_code_api_v1_codes__code_id__patch"];
         trace?: never;
     };
+    "/api/v1/comment-unread-counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Comment Unread Counts */
+        get: operations["comment_unread_counts_api_v1_comment_unread_counts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contacts": {
         parameters: {
             query?: never;
@@ -1044,6 +1061,23 @@ export interface paths {
         post?: never;
         /** Delete Meeting Comment */
         delete: operations["delete_meeting_comment_api_v1_partner_meetings__meeting_id__comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Meeting Comment Read */
+        post: operations["mark_meeting_comment_read_api_v1_partner_meetings__meeting_id__comments__comment_id__read_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2943,6 +2977,8 @@ export interface components {
             created_at: string;
             /** Id */
             id: number;
+            /** Unread */
+            unread: boolean;
         };
         /** MeetingItemRequest */
         MeetingItemRequest: {
@@ -3879,6 +3915,13 @@ export interface components {
          * @enum {string}
          */
         TileArrange: "side_by_side" | "stacked";
+        /** UnreadCommentCounts */
+        UnreadCommentCounts: {
+            /** Deal Comments */
+            deal_comments: number;
+            /** Meeting Comments */
+            meeting_comments: number;
+        };
         /**
          * UpcomingPeriodPreset
          * @description 향후 기한 프리셋. 값은 API 키이고 정의 순서가 응답 순서다.
@@ -5563,6 +5606,35 @@ export interface operations {
             };
             /** @description problem+json */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    comment_unread_counts_api_v1_comment_unread_counts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnreadCommentCounts"];
+                };
+            };
+            /** @description problem+json */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8747,6 +8819,54 @@ export interface operations {
             };
             /** @description problem+json */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description problem+json */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mark_meeting_comment_read_api_v1_partner_meetings__meeting_id__comments__comment_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: number;
+                comment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description problem+json */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -5,8 +5,15 @@ import type { CommentCounts, DealComment } from '../shared/model/types'
 import { keys } from './queryKeys'
 import { NO_RETRY, useInvalidate, type Mutation, type Query } from './result'
 
-/** 한 번에 읽음 처리할 수 있는 id 수(서버 한도). */
-export const MARK_READ_CHUNK = 500
+export function useUnreadCommentCounts(userId: number | undefined) {
+  return useQuery({
+    queryKey: [...keys.unreadCommentCounts, userId],
+    queryFn: () => gateway.comments.unreadCounts(),
+    enabled: userId !== undefined,
+    refetchInterval: 30_000,
+    ...NO_RETRY,
+  })
+}
 
 /** gateway.comments.list(dealCode, {actionId}). 최근순. actionId를 주면 그 Action의 Comment만. dealCode가 undefined면 비활성. */
 export function useComments(dealCode: string | undefined, actionId: number | null = null): Query<DealComment[]> {
@@ -31,7 +38,7 @@ export function useCommentCounts(dealCode: string | undefined): Query<CommentCou
 /** 작성·삭제·읽음 처리 성공 뒤 Comment 목록·집계와 Deal History를 다시 읽는다. */
 function useInvalidateComments(): (dealCode: string) => Promise<void> {
   const invalidate = useInvalidate()
-  return (dealCode) => invalidate(keys.comments(dealCode), keys.history(dealCode), keys.dealLists)
+  return (dealCode) => invalidate(keys.comments(dealCode), keys.history(dealCode), keys.dealLists, keys.unreadCommentCounts)
 }
 
 const WRITE_KEY = ['comment-write'] as const
@@ -61,15 +68,10 @@ export function useRemoveComment(): Mutation<{ dealCode: string; commentId: numb
   })
 }
 
-/** gateway.comments.markRead(dealCode, ids). Owner만. id가 500개를 넘으면 나눠 보낸다. 읽음 처리는 History를 남기지 않으므로 Comment 키만 무효화한다. */
-export function useMarkCommentsRead(): Mutation<{ dealCode: string; commentIds: readonly number[] }> {
+export function useMarkCommentRead(): Mutation<{ dealCode: string; commentId: number }> {
   const invalidate = useInvalidate()
-  return useMutation<void, ApiError, { dealCode: string; commentIds: readonly number[] }>({
-    mutationFn: async ({ dealCode, commentIds }) => {
-      for (let at = 0; at < commentIds.length; at += MARK_READ_CHUNK) {
-        await gateway.comments.markRead(dealCode, commentIds.slice(at, at + MARK_READ_CHUNK))
-      }
-    },
-    onSettled: (_result, _error, { dealCode }) => invalidate(keys.comments(dealCode), keys.dealLists),
+  return useMutation({
+    mutationFn: ({ dealCode, commentId }) => gateway.comments.markRead(dealCode, [commentId]),
+    onSuccess: (_result, { dealCode }) => invalidate(keys.comments(dealCode), keys.dealLists, keys.unreadCommentCounts),
   })
 }

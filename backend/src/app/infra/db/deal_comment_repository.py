@@ -153,6 +153,15 @@ class SqlDealCommentRepository(SqlRepository[DealCommentRow]):
             },
         )
 
+    async def count_unread_for_owner(self, owner_id: UserId) -> int:
+        statement = (
+            select(func.count())
+            .select_from(DealCommentRow)
+            .join(DealRow, DealRow.id == DealCommentRow.deal_id)
+            .where(DealRow.owner_user_id == owner_id, DealCommentRow.read_at.is_(None))
+        )
+        return int(await self._session.scalar(statement) or 0)
+
     async def delete(self, comment_id: DealCommentId) -> None:
         row = await self._find(comment_id)
         if row is None:

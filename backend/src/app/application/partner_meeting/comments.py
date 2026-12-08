@@ -33,3 +33,12 @@ class MeetingComments:
             comment.ensure_deletable_by(actor.user_id, actor.role)
             await uow.meeting_comments.delete(meeting_id, comment_id)
             await uow.commit()
+
+    async def mark_read(
+        self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId, actor: Actor
+    ) -> None:
+        async with self._uow_factory() as uow:
+            comment = await uow.meeting_comments.get(meeting_id, comment_id, for_update=True)
+            if comment.author_id != actor.user_id:
+                await uow.meeting_comments.mark_read(comment_id, actor.user_id, self._clock.now())
+            await uow.commit()

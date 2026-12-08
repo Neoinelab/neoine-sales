@@ -101,7 +101,7 @@ export function useUpdateDeal(): Mutation<{ code: string; patch: DealPatch }, De
   const invalidate = useInvalidate()
   return useMutation<DealDetail, ApiError, { code: string; patch: DealPatch }>({
     mutationFn: ({ code, patch }) => gateway.deals.update(code, patch),
-    onSuccess: (_deal, { code }) => invalidate(keys.deals, keys.contacts, keys.labels, keys.history(code), keys.forecast, keys.licenseContracts),
+    onSuccess: (_deal, { code }) => invalidate(keys.deals, keys.contacts, keys.labels, keys.history(code), keys.forecast, keys.licenseContracts, keys.unreadCommentCounts),
     // 발급 계약이 생긴 Deal의 Won 이탈 등 서버 409 뒤에는 Deal을 다시 받아 최신 상태(계약 유무)를 보이게 한다.
     onError: (error) => {
       if (error.status === 409) void invalidate(keys.deals)
@@ -137,7 +137,7 @@ export function useRemoveDeal(): Mutation<{ code: string; confirmCode: string }>
       for (const queryKey of [keys.deal(code), keys.dealImpact(code), keys.actions(code), keys.history(code), keys.attachments(code)]) {
         queryClient.removeQueries({ queryKey })
       }
-      return invalidate(keys.deals, keys.forecast, keys.licenseContracts)
+      return invalidate(keys.deals, keys.forecast, keys.licenseContracts, keys.unreadCommentCounts)
     },
   })
 }

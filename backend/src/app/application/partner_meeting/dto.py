@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from app.domain.partner_meeting.comments import MeetingComment
+    from app.domain.partner_meeting.comments import MeetingComment, MeetingCommentId
     from app.domain.partner_meeting.entities import PartnerMeeting
 
 
@@ -15,3 +15,4 @@ class PartnerMeetingPage:
     offset: int
     limit: int
     comments: Sequence[MeetingComment] = ()
+    unread_comment_ids: frozenset[MeetingCommentId] = frozenset()

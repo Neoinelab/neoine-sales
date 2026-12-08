@@ -81,6 +81,20 @@ async def test_the_owner_marks_read_with_204_and_everyone_sees_the_read_time() -
     assert len(stamps) == 1
 
 
+async def test_header_counts_only_unread_comments_for_the_signed_in_owner() -> None:
+    use_cases = await seed(KIM_ID)
+    async with clients(use_cases, USERS) as c:
+        item = await post_comment(c["park"], "읽을 Comment")
+        await post_comment(c["kim"], "담당자가 쓴 Comment")
+        counts = "/api/v1/comment-unread-counts"
+        assert (await c["kim"].get(counts)).json() == {"deal_comments": 1, "meeting_comments": 0}
+        assert (await c["park"].get(counts)).json()["deal_comments"] == 0
+        await c["kim"].get(DEAL_COMMENTS)
+        assert (await c["kim"].get(counts)).json()["deal_comments"] == 1
+        assert (await c["kim"].post(READS, json={"comment_ids": [item["id"]]})).status_code == 204
+        assert (await c["kim"].get(counts)).json()["deal_comments"] == 0
+
+
 async def test_a_non_owner_is_403_a_user_is_read_only_403_and_anonymous_is_401() -> None:
     """Owner 아닌 sales·admin은 403, user는 읽기 전용 403, 미인증은 401이고 아무것도 바뀌지 않는다.
 

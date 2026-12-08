@@ -2,6 +2,7 @@ from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from app.domain.partner_meeting.comments import (
         MeetingComment,
@@ -9,6 +10,7 @@ if TYPE_CHECKING:
         NewMeetingComment,
     )
     from app.domain.partner_meeting.values import PartnerMeetingId
+    from app.domain.user.value_objects import UserId
 
 
 class MeetingCommentRepository(Protocol):
@@ -19,7 +21,21 @@ class MeetingCommentRepository(Protocol):
     ) -> Sequence[MeetingComment]: ...
 
     async def get(
-        self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId
+        self,
+        meeting_id: PartnerMeetingId,
+        comment_id: MeetingCommentId,
+        *,
+        for_update: bool = False,
     ) -> MeetingComment: ...
 
     async def delete(self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId) -> None: ...
+
+    async def read_ids(
+        self, reader: UserId, comment_ids: Sequence[MeetingCommentId]
+    ) -> set[MeetingCommentId]: ...
+
+    async def mark_read(
+        self, comment_id: MeetingCommentId, reader: UserId, at: datetime
+    ) -> None: ...
+
+    async def count_unread(self, reader: UserId) -> int: ...

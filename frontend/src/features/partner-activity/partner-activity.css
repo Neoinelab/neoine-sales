@@ -50,7 +50,7 @@
 .meeting-comments { display: grid; gap: 12px; list-style: none; margin: 0; padding: 0; }
 .meeting-comments > li { border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
 .meeting-comment-heading { display: flex; align-items: center; gap: 8px; justify-content: space-between; padding: 4px 8px; background: var(--line); }
-.meeting-comment-heading strong { min-width: 0; }
+.meeting-comment-heading strong { min-width: 0; flex: 1; }
 .meeting-comment-heading time { white-space: nowrap; }
 .content .meeting-comment-heading > button { flex: none; min-height: 24px; padding: 2px 8px; white-space: nowrap; }
 .meeting-comment-body { margin: 0; padding: 6px 8px; word-break: keep-all; }

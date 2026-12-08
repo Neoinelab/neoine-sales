@@ -99,10 +99,9 @@ describe('상세 팝업의 Comment 영역', () => {
   })
 })
 
-describe('Owner가 상세 팝업을 열 때', () => {
-  // Owner가 팝업을 열면 그 Action의 Comment만 읽음 처리되어 그 행 배지와 탭 배지가 줄고 다른 Action 배지는 그대로다.
+describe('Owner가 상세 팝업에서 읽음을 누를 때', () => {
   // 테스트 코드: CM-077
-  it('marks only the comments of that action read, lowering its row badge and the tab badge while the other action keeps its badge', async () => {
+  it('updates the action and tab counts only for the selected comment', async () => {
     // given: A에 읽지 않은 Comment 2건, P에 1건이 있고 Owner(김영업)가 Actions 탭을 연다
     const markRead = vi.spyOn(gateway.comments, 'markRead')
     const { view, a, p } = await openWithAP({ userId: USER_ID.kim })
@@ -114,16 +113,16 @@ describe('Owner가 상세 팝업을 열 때', () => {
     const tabBadge = () => within(screen.getByRole('tab', { name: /^Comments/ }))
     await waitFor(() => expect(tabBadge().getByText('3')).toBeVisible())
 
-    // when: A 상세 팝업을 열었다가 닫는다
     const dialog = await openDetail(view, '킥오프 미팅')
     await within(dialog).findByRole('heading', { name: 'Comment (2)' })
+    expect(markRead).not.toHaveBeenCalled()
+    const item = within(dialog).getByText('A 1').closest('li')!
+    await view.user.click(within(item).getByRole('button', { name: '읽음' }))
+    await waitFor(() => expect(within(item).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
+    expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[0]!.id])
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
-
-    // then: 읽음 처리 요청의 comment_ids는 A Comment 2건이다
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1))
-    expect([...(markRead.mock.calls[0]?.[1] ?? [])].sort()).toEqual([added[0]!.id, added[1]!.id].sort())
-    await waitFor(() => expect(tabBadge().getByText('1')).toBeVisible())
-    expect(within(rowWith(view.table, '킥오프 미팅')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('0/2')
+    expect(tabBadge().getByText('2')).toBeVisible()
+    expect(within(rowWith(view.table, '킥오프 미팅')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('1/2')
     expect(within(rowWith(view.table, '현장 점검')).getByRole('link', { name: /^Comments 보기/ })).toHaveTextContent('1/1')
   })
 

@@ -75,7 +75,7 @@ export function canDeleteComment(viewer: Viewer, authorId: number): boolean {
 
 /** Comment 읽음 처리: 그 Deal의 Owner 본인만(admin도 Owner가 아니면 불가). */
 export function canMarkCommentsRead(viewer: Viewer, ownerId: number): boolean {
-  return viewer.id === ownerId
+  return viewer.id === ownerId && canWrite(viewer.role)
 }
 
 /** 새 BANT Label 생성(Deal 화면): sales/admin. */

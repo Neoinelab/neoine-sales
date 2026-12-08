@@ -27,5 +27,9 @@ export function createCommentsHttp(): CommentsGateway {
     markRead: (dealCode, commentIds) =>
       unwrapVoid(api.POST('/api/v1/deals/{code}/comment-reads', { ...byDeal(dealCode), body: { comment_ids: [...commentIds] } })),
     counts: async (dealCode) => toCommentCounts(await unwrap(api.GET('/api/v1/deals/{code}/comment-counts', byDeal(dealCode)))),
+    unreadCounts: async () => {
+      const counts = await unwrap(api.GET('/api/v1/comment-unread-counts'))
+      return { dealComments: counts.deal_comments, meetingComments: counts.meeting_comments }
+    },
   }
 }

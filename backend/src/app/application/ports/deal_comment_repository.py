@@ -9,6 +9,7 @@ if TYPE_CHECKING:
     from app.domain.deal_action.value_objects import DealActionId
     from app.domain.deal_comment.entities import DealComment
     from app.domain.deal_comment.values import DealCommentId
+    from app.domain.user.value_objects import UserId
 
 
 class DealCommentRepository(Protocol):
@@ -42,6 +43,8 @@ class DealCommentRepository(Protocol):
         ...
 
     async def counts(self, deal_code: DealCode) -> CommentCounts: ...
+
+    async def count_unread_for_owner(self, owner_id: UserId) -> int: ...
 
     async def delete(self, comment_id: DealCommentId) -> None:
         """물리 삭제한다. 없으면 DealCommentNotFoundError."""

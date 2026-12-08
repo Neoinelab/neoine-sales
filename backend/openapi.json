@@ -4362,13 +4362,18 @@
           "id": {
             "title": "Id",
             "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "author",
           "content",
-          "created_at"
+          "created_at",
+          "unread"
         ],
         "title": "MeetingCommentResponse",
         "type": "object"
@@ -6926,6 +6931,24 @@
         "title": "TileArrange",
         "type": "string"
       },
+      "UnreadCommentCounts": {
+        "properties": {
+          "deal_comments": {
+            "title": "Deal Comments",
+            "type": "integer"
+          },
+          "meeting_comments": {
+            "title": "Meeting Comments",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deal_comments",
+          "meeting_comments"
+        ],
+        "title": "UnreadCommentCounts",
+        "type": "object"
+      },
       "UpcomingPeriodPreset": {
         "description": "향후 기한 프리셋. 값은 API 키이고 정의 순서가 응답 순서다.",
         "enum": [
@@ -9212,6 +9235,37 @@
         "summary": "Rename Code",
         "tags": [
           "codes"
+        ]
+      }
+    },
+    "/api/v1/comment-unread-counts": {
+      "get": {
+        "operationId": "comment_unread_counts_api_v1_comment_unread_counts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnreadCommentCounts"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          }
+        },
+        "summary": "Comment Unread Counts",
+        "tags": [
+          "deal-comments"
         ]
       }
     },
@@ -14460,6 +14514,74 @@
           }
         },
         "summary": "Delete Meeting Comment",
+        "tags": [
+          "partner-meetings"
+        ]
+      }
+    },
+    "/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}/read": {
+      "post": {
+        "operationId": "mark_meeting_comment_read_api_v1_partner_meetings__meeting_id__comments__comment_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "meeting_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Meeting Id",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "comment_id",
+            "required": true,
+            "schema": {
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "title": "Comment Id",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "problem+json"
+          }
+        },
+        "summary": "Mark Meeting Comment Read",
         "tags": [
           "partner-meetings"
         ]

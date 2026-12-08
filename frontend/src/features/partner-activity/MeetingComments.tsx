@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useRemoveMeetingComment } from '../../data/partnerMeetings'
+import { useMarkMeetingCommentRead, useRemoveMeetingComment } from '../../data/partnerMeetings'
 import { formatStamp } from '../../shared/format'
 import { userLabel } from '../../shared/model/period'
 import type { MeetingComment } from '../../shared/model/types'
@@ -15,6 +15,7 @@ interface MeetingCommentsProps {
 export function MeetingComments({ meetingId, comments, canDelete }: MeetingCommentsProps) {
   const [deleting, setDeleting] = useState<MeetingComment | null>(null)
   const remove = useRemoveMeetingComment(meetingId)
+  const markRead = useMarkMeetingCommentRead(meetingId)
 
   function close() {
     remove.reset()
@@ -23,10 +24,14 @@ export function MeetingComments({ meetingId, comments, canDelete }: MeetingComme
 
   return (
     <>
+      <ErrorBanner error={markRead.error} />
       <ul className="meeting-comments" aria-label="미팅 댓글">
         {comments.map((comment) => (
           <li key={comment.id}>
             <div className="meeting-comment-heading">
+              {comment.unread && (
+                <button type="button" disabled={markRead.isPending} onClick={() => markRead.mutate(comment.id)}>읽음</button>
+              )}
               <strong>{userLabel(comment.author)} (<time dateTime={comment.createdAt}>{formatStamp(comment.createdAt, 'seconds')}</time>)</strong>
               {canDelete(comment) && <button type="button" aria-label="댓글 삭제" onClick={() => setDeleting(comment)}>삭제</button>}
             </div>

@@ -1,11 +1,20 @@
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
+from app.domain.auth.principal import Permission
 from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
 
 if TYPE_CHECKING:
+    from app.application.deal.inputs import Actor
     from app.application.deal_comment.views import CommentCounts
     from app.application.ports.unit_of_work import UnitOfWorkFactory
+
+
+@dataclass(frozen=True, slots=True)
+class UnreadCommentCounts:
+    deal_comments: int
+    meeting_comments: int
 
 
 class CountUnreadDealComments:
@@ -19,3 +28,15 @@ class CountUnreadDealComments:
         async with self._uow_factory() as uow:
             await uow.deals.get(deal_code)
             return await uow.deal_comments.counts(deal_code)
+
+    async def for_viewer(self, actor: Actor) -> UnreadCommentCounts:
+        async with self._uow_factory() as uow:
+            deal_comments = (
+                await uow.deal_comments.count_unread_for_owner(actor.user_id)
+                if actor.role.allows(Permission.WRITE)
+                else 0
+            )
+            return UnreadCommentCounts(
+                deal_comments=deal_comments,
+                meeting_comments=await uow.meeting_comments.count_unread(actor.user_id),
+            )

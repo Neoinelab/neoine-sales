@@ -9,6 +9,7 @@ from app.infra.db.user_repository import SqlUserRepository
 from tests.factories import NOW
 from tests.factories_partner_meeting import make_meeting
 from tests.support.database import rolled_back_session
+from tests.support.user_ids import uid
 from tests.support.user_seed import ensure_users
 
 if TYPE_CHECKING:
@@ -37,3 +38,32 @@ async def test_postgres_preserves_comment_order_and_cascades_only_the_deleted_ac
         await meetings.delete(first.id)
 
         assert list(await comments.list_in_creation_order([first.id, second.id])) == [kept]
+
+
+@pytest.mark.integration
+async def test_postgres_read_receipts_are_idempotent_per_reader_and_cascade(
+    test_database_url: URL,
+) -> None:
+    async with rolled_back_session(test_database_url) as session:
+        meetings = SqlPartnerMeetingRepository(session)
+        comments = SqlMeetingCommentRepository(session)
+        meeting = make_meeting()
+        reader, other = uid("reader"), uid("other")
+        await ensure_users(SqlUserRepository(session), meeting.author_user_id, reader, other)
+        await meetings.add(meeting)
+        comment = await comments.add(
+            NewMeetingComment(meeting.id, meeting.author_user_id, "확인할 댓글", NOW)
+        )
+        assert await comments.count_unread(meeting.author_user_id) == 0
+        assert await comments.count_unread(reader) == 1
+        assert await comments.read_ids(reader, [comment.id]) == set()
+
+        await comments.mark_read(comment.id, reader, NOW)
+        await comments.mark_read(comment.id, reader, NOW)
+        assert await comments.read_ids(reader, [comment.id]) == {comment.id}
+        assert await comments.count_unread(reader) == 0
+        assert await comments.count_unread(other) == 1
+
+        await meetings.delete(meeting.id)
+        assert await comments.read_ids(reader, [comment.id]) == set()
+        assert await comments.count_unread(other) == 0

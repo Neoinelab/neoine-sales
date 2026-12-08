@@ -408,6 +408,7 @@ export interface AlertSettings {
 export type PartnerMeetingSort = 'meetingDate' | 'partner' | 'content' | 'author'
 
 export interface MeetingComment {
+  unread: boolean
   readonly id: number
   readonly author: UserRef
   readonly content: string

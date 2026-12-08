@@ -98,8 +98,12 @@ function checkRow(data: SeedData, input: PartnerMeetingInput, at: (field: Field)
   return { checked: { company: company ?? input.partnerCompany, meetingDate: input.meetingDate, content }, issues }
 }
 
-function commentView(data: SeedData, comment: PartnerMeetingCommentRecord): MeetingComment {
-  return { id: comment.id, content: comment.content, author: userRef(data, comment.authorId), createdAt: comment.createdAt }
+export function isMeetingCommentUnread(comment: PartnerMeetingCommentRecord, userId: number): boolean {
+  return comment.authorId !== userId && !comment.readBy?.includes(userId)
+}
+
+function commentView(data: SeedData, comment: PartnerMeetingCommentRecord, userId: number): MeetingComment {
+  return { id: comment.id, content: comment.content, author: userRef(data, comment.authorId), createdAt: comment.createdAt, unread: isMeetingCommentUnread(comment, userId) }
 }
 
 function view(data: SeedData, record: PartnerMeetingRecord): PartnerMeeting {
@@ -176,13 +180,13 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
   return {
     list: (query, offset, limit) =>
       read(ctx, () => {
-        requireUser(ctx)
+        const user = requireUser(ctx)
         const data = ctx.store.data
         checkListQuery(query)
         const found = sorted(data, records(data).filter((r) => matches(r, query)), query)
         const items = found.slice(offset, offset + limit).map((record) => ({
           ...view(data, record),
-          comments: (record.comments ?? []).map((comment) => commentView(data, comment)),
+          comments: (record.comments ?? []).map((comment) => commentView(data, comment, user.id)),
         }))
         return { items, total: found.length, offset, limit }
       }),
@@ -257,7 +261,7 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         if (!meeting) throw notFound(MEETING_NOT_FOUND)
         const comment = { id: takeId(data.counters, 'pmc'), authorId: user.id, content, createdAt: ctx.clock.now() }
         meeting.comments = [...(meeting.comments ?? []), comment]
-        return commentView(data, comment)
+        return commentView(data, comment, user.id)
       }),
     removeComment: (id, commentId) =>
       write(ctx, () => {
@@ -267,6 +271,14 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         if (!meeting || !comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
         if (user.role !== 'admin' && user.id !== comment.authorId) throw forbidden('댓글 작성자 또는 admin만 댓글을 삭제할 수 있습니다.')
         meeting.comments = meeting.comments?.filter((entry) => entry.id !== commentId)
+      }),
+    markCommentRead: (id, commentId) =>
+      write(ctx, () => {
+        const user = requireUser(ctx)
+        const meeting = records(ctx.store.data).find((record) => record.id === id)
+        const comment = meeting?.comments?.find((entry) => entry.id === commentId)
+        if (!comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
+        if (isMeetingCommentUnread(comment, user.id)) comment.readBy = [...(comment.readBy ?? []), user.id]
       }),
   }
 }

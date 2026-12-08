@@ -255,7 +255,7 @@ def test_list_response_is_a_counted_page_of_meetings(schema: dict[str, Any]) -> 
     assert set(page["properties"]) == {"items", "total", "offset", "limit"}
     assert set(item["properties"]) == RESPONSE_FIELDS | {"comments"}
     comment = _resolve(schema, item["properties"]["comments"]["items"])
-    assert set(comment["properties"]) == {"id", "author", "content", "created_at"}
+    assert set(comment["properties"]) == {"id", "author", "content", "created_at", "unread"}
 
 
 def test_create_response_wraps_the_created_items(schema: dict[str, Any]) -> None:

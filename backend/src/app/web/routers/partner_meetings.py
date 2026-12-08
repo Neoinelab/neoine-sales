@@ -42,15 +42,19 @@ def _actor(user: CurrentUser) -> Actor:
 
 @router.get("", response_model=PartnerMeetingPage, responses=LIST_ERRORS)
 async def list_partner_meetings(
-    params: Annotated[PartnerMeetingSearchParams, Query()], provider: Provider
+    params: Annotated[PartnerMeetingSearchParams, Query()], provider: Provider, user: CurrentUser
 ) -> PartnerMeetingPage:
-    page = await provider.list_partner_meetings().execute(params.to_query())
+    page = await provider.list_partner_meetings().execute(params.to_query(), user.user_id)
     refs = await resolve_refs(
         provider, [m.author_user_id for m in page.items] + [c.author_id for c in page.comments]
     )
     comments: dict[PartnerMeetingId, list[MeetingCommentResponse]] = defaultdict(list)
     for comment in page.comments:
-        comments[comment.meeting_id].append(MeetingCommentResponse.from_record(comment, refs))
+        comments[comment.meeting_id].append(
+            MeetingCommentResponse.from_record(
+                comment, refs, unread=comment.id in page.unread_comment_ids
+            )
+        )
     return PartnerMeetingPage(
         items=[
             PartnerMeetingListItem(
@@ -133,5 +137,19 @@ async def delete_meeting_comment(
     meeting_id: PathId, comment_id: PathId, user: CurrentUser, provider: Provider
 ) -> None:
     await provider.meeting_comments().delete(
+        PartnerMeetingId(meeting_id), MeetingCommentId(comment_id), _actor(user)
+    )
+
+
+@router.post(
+    "/{meeting_id}/comments/{comment_id}/read",
+    status_code=NO_CONTENT,
+    response_class=Response,
+    responses=READ_ERRORS,
+)
+async def mark_meeting_comment_read(
+    meeting_id: PathId, comment_id: PathId, user: CurrentUser, provider: Provider
+) -> None:
+    await provider.meeting_comments().mark_read(
         PartnerMeetingId(meeting_id), MeetingCommentId(comment_id), _actor(user)
     )

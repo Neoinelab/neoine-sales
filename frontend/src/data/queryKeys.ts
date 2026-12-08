@@ -46,6 +46,7 @@ export const keys = {
   comments: (dealCode: string) => ['comments', dealCode] as const,
   commentList: (dealCode: string, actionId: number | null) => ['comments', dealCode, 'list', actionId] as const,
   commentCounts: (dealCode: string) => ['comments', dealCode, 'counts'] as const,
+  unreadCommentCounts: ['unread-comment-counts'] as const,
   attachments: (dealCode: string) => ['attachments', dealCode] as const,
   codes: ['codes'] as const,
   codeSet: ['codes', 'all'] as const,

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../../gateway'
 import { ApiError } from '../../../shared/api/problem'
-import { COMMENT_NOW, commentItems, openDealTab, seedComments } from '../../../test/commentScreen'
+import { COMMENT_NOW, openDealTab, seedComments } from '../../../test/commentScreen'
 import { resetMock } from '../../../test/fake/default'
 import { USER_ID } from '../../../test/fake/seed/ids'
 import type { CommentSeed } from '../../../test/fake/types'
@@ -56,133 +56,61 @@ describe('Comments 탭 배지', () => {
 })
 
 describe('Owner의 읽음 처리', () => {
-  // Owner가 Comments 탭을 열면 읽지 않은 Comment만 한 번 읽음 처리되고 NEW 표시가 남은 채 배지가 사라진다.
-  // 테스트 코드: CM-070
-  it('marks only the unread comments read once for the owner, keeps a NEW mark and clears the badge', async () => {
-    // given: 읽지 않은 Comment 3건과 읽은 Comment 2건이 있는 Deal을 Owner(김영업)가 Deal 상세 탭에서 연다
+  it('keeps comments unread on open and updates only the clicked comment and badges', async () => {
     const markRead = vi.spyOn(gateway.comments, 'markRead')
     const view = await openDealTab('info', { userId: USER_ID.kim })
-    const read = { readAt: '2026-11-11T12:00:00+09:00' }
-    const added = await seedComments(view, [
-      { dealCode: view.code, authorId: USER_ID.kim, body: '읽은 1', createdAt: '2026-11-11T09:00:00+09:00', ...read },
-      { dealCode: view.code, authorId: USER_ID.kim, body: '읽은 2', createdAt: '2026-11-11T09:10:00+09:00', ...read },
-      ...unreadBy(view.code, 3),
-    ])
-    await waitFor(() => expect(within(tab()).getByText('3')).toBeVisible())
+    const added = await seedComments(view, unreadBy(view.code, 3))
+    const count = within(screen.getByRole('list', { name: '읽지 않은 Comment와 댓글' }))
+    expect(count.getByText('Comment 3')).toBeVisible()
+    await view.user.click(tab())
+    const items = within(await screen.findByRole('list', { name: 'Comment 목록' }))
+    const item = items.getByText('읽지 않은 2').closest('li')!
     expect(markRead).not.toHaveBeenCalled()
+    expect(items.getAllByRole('button', { name: '읽음' })).toHaveLength(3)
 
-    // when: Comments 탭을 연다
-    await view.user.click(tab())
+    await view.user.click(within(item).getByRole('button', { name: '읽음' }))
 
-    // then: 읽음 처리 요청은 한 번이고 comment_ids는 읽지 않던 3건뿐이다
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1))
-    expect(markRead.mock.calls[0]?.[0]).toBe(view.code)
-    expect([...(markRead.mock.calls[0]?.[1] ?? [])].sort()).toEqual(added.slice(2).map((c) => c.id).sort())
-    // then: 세 항목에 "NEW"가 보이고 탭 배지가 사라진다
-    await waitFor(() => expect(within(tab()).queryByText('3')).not.toBeInTheDocument())
-    expect(commentItems().filter((li) => within(li).queryByText('NEW') !== null)).toHaveLength(3)
-
-    // when: 다른 탭에 갔다가 다시 Comments 탭을 연다
-    await view.user.click(screen.getByRole('tab', { name: 'Deal 상세' }))
-    await view.user.click(tab())
-    // then: "NEW"가 없고 요청도 더 없다
-    await screen.findByRole('list', { name: 'Comment 목록' })
-    expect(screen.queryByText('NEW')).not.toBeInTheDocument()
-    expect(markRead).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(within(item).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
+    expect(markRead).toHaveBeenCalledExactlyOnceWith(view.code, [added[1]!.id])
+    expect(items.getAllByRole('button', { name: '읽음' })).toHaveLength(2)
+    expect(within(tab()).getByText('2')).toBeVisible()
+    expect(count.getByText('Comment 2')).toBeVisible()
   })
 
-  // Owner가 아닌 sales·admin·user가 열면 읽음 처리 요청이 없고 "읽지 않음" 표시와 배지가 그대로다.
-  // 테스트 코드: CM-071
   it.each([
     ['다른 sales', { userId: USER_ID.park }],
     ['admin', { role: 'admin' as const }],
     ['user', { role: 'user' as const }],
-  ])('sends no mark-read request when %s opens the tab and keeps the unread mark and badge', async (_who, options) => {
-    // given: 읽지 않은 Comment 2건
+  ])('keeps unread comments visible without a read button for %s', async (_who, options) => {
     const markRead = vi.spyOn(gateway.comments, 'markRead')
     const view = await openDealTab('info', options)
     await seedComments(view, unreadBy(view.code, 2, USER_ID.root))
 
-    // when: Comments 탭을 연다
     await view.user.click(tab())
-    await screen.findByRole('list', { name: 'Comment 목록' })
-
-    // then: 요청이 없고 두 항목이 "읽지 않음"이며 탭 배지 "2"가 그대로다
+    const items = within(await screen.findByRole('list', { name: 'Comment 목록' }))
     expect(markRead).not.toHaveBeenCalled()
-    expect(commentItems().filter((li) => within(li).queryByText('읽지 않음') !== null)).toHaveLength(2)
+    expect(items.queryByRole('button', { name: '읽음' })).not.toBeInTheDocument()
+    expect(items.getAllByText('읽지 않음')).toHaveLength(2)
     expect(within(tab()).getByText('2')).toBeVisible()
   })
 
-  // 읽음 처리가 실패하면 오류 없이 배지가 그대로이고 다음 열람에서 같은 id로 다시 보낸다.
-  // 테스트 코드: CM-072
-  it('shows no error when the mark-read fails and sends the same ids again on the next opening', async () => {
-    // given: 읽지 않은 Comment 1건과 한 번만 실패하는 읽음 처리
-    const real = gateway.comments.markRead.bind(gateway.comments)
+  it('keeps the unread button and count when saving fails and lets the owner retry', async () => {
     const markRead = vi
       .spyOn(gateway.comments, 'markRead')
       .mockRejectedValueOnce(new ApiError(503, { type: 'https://sales.neoine.test/problems/storage-unavailable', title: 'x', status: 503, detail: '잠시 후 다시 시도하세요.' }))
-      .mockImplementation(real)
     const view = await openDealTab('info', { userId: USER_ID.kim })
     const [one] = await seedComments(view, unreadBy(view.code, 1))
-
-    // when: Comments 탭을 연다
     await view.user.click(tab())
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(1))
-    await screen.findByRole('list', { name: 'Comment 목록' })
+    const button = await screen.findByRole('button', { name: '읽음' })
+    await view.user.click(button)
 
-    // then: 오류 배너가 없고 배지 "1"이 남는다
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('잠시 후 다시 시도하세요.')
     expect(within(tab()).getByText('1')).toBeVisible()
+    expect(button).toBeEnabled()
 
-    // when: Deal 상세 탭으로 갔다가 다시 Comments 탭을 연다
-    await view.user.click(screen.getByRole('tab', { name: 'Deal 상세' }))
-    await view.user.click(tab())
-
-    // then: 같은 id로 다시 요청하고 배지가 사라진다
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(2))
-    expect(markRead.mock.calls[1]?.[1]).toEqual([one!.id])
-    await waitFor(() => expect(within(tab()).queryByText('1')).not.toBeInTheDocument())
-  })
-})
-
-describe('읽음 처리 묶음', () => {
-  // 읽지 않은 Comment가 501건이면 500건씩 두 번 나눠 보낸다.
-  // 테스트 코드: CM-070
-  it('sends 501 unread comments in two requests of 500 and 1', async () => {
-    // given: 읽지 않은 Comment 501건을 Owner가 Comments 탭에서 연다
-    const markRead = vi.spyOn(gateway.comments, 'markRead')
-    const view = await openDealTab('info', { userId: USER_ID.kim })
-    await seedComments(view, unreadBy(view.code, 501))
-
-    // when: Comments 탭을 연다
-    await view.user.click(tab())
-
-    // then: 요청은 두 번이고 묶음 크기는 500, 1이며 id는 겹치지 않는다
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(2))
-    const [first, second] = markRead.mock.calls.map((call) => call[1] ?? [])
-    expect([first?.length, second?.length]).toEqual([500, 1])
-    expect(new Set([...(first ?? []), ...(second ?? [])]).size).toBe(501)
-  })
-
-  // 둘째 묶음이 실패해도 목록과 배지를 다시 읽어 첫 묶음의 읽음이 반영된다.
-  // 테스트 코드: CM-072
-  it('refetches the list and badge even when the second chunk fails', async () => {
-    // given: 둘째 묶음에서 실패하는 읽음 처리와 읽지 않은 501건
-    const real = gateway.comments.markRead.bind(gateway.comments)
-    const markRead = vi
-      .spyOn(gateway.comments, 'markRead')
-      .mockImplementationOnce(real)
-      .mockRejectedValueOnce(new ApiError(503, { type: 'https://sales.neoine.test/problems/storage-unavailable', title: 'x', status: 503, detail: '잠시 후 다시 시도하세요.' }))
-    const view = await openDealTab('info', { userId: USER_ID.kim })
-    await seedComments(view, unreadBy(view.code, 501))
-    await waitFor(() => expect(tab()).toHaveAccessibleName('Comments 읽지 않은 Comment 501건'))
-
-    // when: Comments 탭을 연다
-    await view.user.click(tab())
-    await waitFor(() => expect(markRead).toHaveBeenCalledTimes(2))
-
-    // then: 오류 배너 없이 배지가 첫 묶음만큼 줄어 1건이 남는다
-    await waitFor(() => expect(tab()).toHaveAccessibleName('Comments 읽지 않은 Comment 1건'))
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await view.user.click(button)
+    await waitFor(() => expect(button).not.toBeInTheDocument())
+    expect(markRead.mock.calls).toEqual([[view.code, [one!.id]], [view.code, [one!.id]]])
+    expect(within(tab()).queryByText('1')).not.toBeInTheDocument()
   })
 })

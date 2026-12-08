@@ -45,3 +45,17 @@ class MeetingCommentRow(Base):
         Index("ix_partner_meeting_comments_meeting_order", "meeting_id", "created_at", "id"),
         Index("ix_partner_meeting_comments_author_id", "author_id"),
     )
+
+
+class MeetingCommentReadRow(Base):
+    __tablename__ = "partner_meeting_comment_reads"
+
+    user_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    comment_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("partner_meeting_comments.id", ondelete="CASCADE"), primary_key=True
+    )
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (Index("ix_partner_meeting_comment_reads_comment_id", "comment_id"),)

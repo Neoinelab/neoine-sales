@@ -18,7 +18,7 @@ export function useActions(dealCode: string | undefined, query: ActionQuery = {}
 /** Action 변경 공통 무효화: Action 목록, History, Deal(Next Action·최종 업데이트·Status), Forecast, Comment(등록·종료 Comment, Action 삭제 시 함께 삭제), 유형(새 유형·사용 수). */
 function useInvalidateAction(): (dealCode: string) => Promise<void> {
   const invalidate = useInvalidate()
-  return (dealCode) => invalidate(keys.actions(dealCode), keys.history(dealCode), keys.comments(dealCode), keys.deals, keys.forecast, keys.actionTypes, keys.licenseContracts)
+  return (dealCode) => invalidate(keys.actions(dealCode), keys.history(dealCode), keys.comments(dealCode), keys.deals, keys.forecast, keys.actionTypes, keys.licenseContracts, keys.unreadCommentCounts)
 }
 
 /** gateway.actions.create(dealCode, input). input.statusChange가 있으면 Deal도 함께 바뀐다. */

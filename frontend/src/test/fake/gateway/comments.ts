@@ -12,6 +12,7 @@ import {
 } from './commentRules'
 import { read, requireUser, requireWrite, write, type MockContext } from './context'
 import { logHistory } from './historyLog'
+import { isMeetingCommentUnread } from './partnerMeetings'
 import { commentView, findDeal } from './views'
 
 const DEAL_CODE_FORMAT = /^[0-9]{8}-[A-Z0-9]{4}$/
@@ -76,6 +77,16 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
         const ids = new Set(commentIds)
         const at = ctx.clock.now()
         for (const c of data.comments) if (c.dealCode === dealCode && c.readAt === null && ids.has(c.id)) c.readAt = at
+      }),
+    unreadCounts: () =>
+      read(ctx, () => {
+        const user = requireUser(ctx)
+        const { data } = ctx.store
+        const owned = new Set(data.deals.filter((deal) => deal.ownerId === user.id).map((deal) => deal.code))
+        return {
+          dealComments: user.role === 'user' ? 0 : data.comments.filter((comment) => comment.readAt === null && owned.has(comment.dealCode)).length,
+          meetingComments: (data.partnerMeetings ?? []).flatMap((meeting) => meeting.comments ?? []).filter((comment) => isMeetingCommentUnread(comment, user.id)).length,
+        }
       }),
     counts: (dealCode) =>
       read(ctx, () => {

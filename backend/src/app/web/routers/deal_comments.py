@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, Response, status
 
 from app.application.deal.inputs import Actor
+from app.application.deal_comment.count_unread_deal_comments import UnreadCommentCounts
 from app.domain.deal_action.value_objects import DealActionId
 from app.domain.deal_comment.values import DealCommentId
 from app.web.dependencies import Provider
@@ -79,6 +80,11 @@ async def mark_deal_comments_read(
 async def count_unread_deal_comments(code: str, provider: Provider) -> DealCommentCounts:
     counts = await provider.count_unread_deal_comments().execute(code)
     return DealCommentCounts.from_counts(counts)
+
+
+@router.get("/comment-unread-counts", response_model=UnreadCommentCounts)
+async def comment_unread_counts(user: CurrentUser, provider: Provider) -> UnreadCommentCounts:
+    return await provider.count_unread_deal_comments().for_viewer(_actor(user))
 
 
 @router.delete(

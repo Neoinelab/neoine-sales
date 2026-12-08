@@ -3,7 +3,7 @@ import type { MeetingComment, PartnerMeeting, PartnerMeetingInput, PartnerMeetin
 import { toUserRef } from './user'
 
 export function toMeetingComment(comment: Schemas['MeetingCommentResponse']): MeetingComment {
-  return { id: comment.id, author: toUserRef(comment.author), content: comment.content, createdAt: comment.created_at }
+  return { id: comment.id, author: toUserRef(comment.author), content: comment.content, createdAt: comment.created_at, unread: comment.unread }
 }
 
 export function toPartnerMeeting(row: Schemas['PartnerMeetingResponse']): PartnerMeeting {

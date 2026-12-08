@@ -129,6 +129,7 @@ export interface PartnerMeetingRecord {
 }
 
 export interface PartnerMeetingCommentRecord {
+  readBy?: number[]
   readonly id: number
   readonly authorId: number
   readonly content: string

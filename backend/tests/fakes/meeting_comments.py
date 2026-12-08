@@ -8,14 +8,16 @@ from app.domain.partner_meeting.comments import (
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
+    from datetime import datetime
 
     from app.domain.partner_meeting.comments import NewMeetingComment
     from app.domain.partner_meeting.values import PartnerMeetingId
+    from app.domain.user.value_objects import UserId
 
 
 class FakeMeetingCommentRepository:
     def __init__(self) -> None:
-        self._items: dict[MeetingCommentId, MeetingComment] = {}
+        self._items: dict[MeetingCommentId, tuple[MeetingComment, set[UserId]]] = {}
         self._sequence = 0
 
     async def add(self, comment: NewMeetingComment) -> MeetingComment:
@@ -27,7 +29,7 @@ class FakeMeetingCommentRepository:
             comment.created_at,
             MeetingCommentId(self._sequence),
         )
-        self._items[saved.id] = saved
+        self._items[saved.id] = (saved, set())
         return saved
 
     async def list_in_creation_order(
@@ -35,17 +37,21 @@ class FakeMeetingCommentRepository:
     ) -> Sequence[MeetingComment]:
         ids = set(meeting_ids)
         return sorted(
-            (comment for comment in self._items.values() if comment.meeting_id in ids),
+            (comment for comment, _ in self._items.values() if comment.meeting_id in ids),
             key=lambda comment: (comment.meeting_id, comment.created_at, comment.id),
         )
 
     async def get(
-        self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId
+        self,
+        meeting_id: PartnerMeetingId,
+        comment_id: MeetingCommentId,
+        *,
+        for_update: bool = False,
     ) -> MeetingComment:
-        comment = self._items.get(comment_id)
-        if comment is None or comment.meeting_id != meeting_id:
+        found = self._items.get(comment_id)
+        if found is None or found[0].meeting_id != meeting_id:
             raise MeetingCommentNotFoundError(comment_id)
-        return comment
+        return found[0]
 
     async def delete(self, meeting_id: PartnerMeetingId, comment_id: MeetingCommentId) -> None:
         await self.get(meeting_id, comment_id)
@@ -53,5 +59,18 @@ class FakeMeetingCommentRepository:
 
     def delete_for_meeting(self, meeting_id: PartnerMeetingId) -> None:
         self._items = {
-            key: comment for key, comment in self._items.items() if comment.meeting_id != meeting_id
+            key: entry for key, entry in self._items.items() if entry[0].meeting_id != meeting_id
         }
+
+    async def read_ids(
+        self, reader: UserId, comment_ids: Sequence[MeetingCommentId]
+    ) -> set[MeetingCommentId]:
+        return {key for key in comment_ids if key in self._items and reader in self._items[key][1]}
+
+    async def mark_read(self, comment_id: MeetingCommentId, reader: UserId, at: datetime) -> None:
+        self._items[comment_id][1].add(reader)
+
+    async def count_unread(self, reader: UserId) -> int:
+        return sum(
+            c.author_id != reader and reader not in reads for c, reads in self._items.values()
+        )

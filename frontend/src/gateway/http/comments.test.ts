@@ -182,6 +182,6 @@ describe('http gateway wiring', () => {
     const gateway = createHttpGateway()
 
     // then: 다섯 메서드뿐이다
-    expect(Object.keys(gateway.comments).sort()).toEqual(['counts', 'create', 'list', 'markRead', 'remove'])
+    expect(Object.keys(gateway.comments).sort()).toEqual(['counts', 'create', 'list', 'markRead', 'remove', 'unreadCounts'])
   })
 })

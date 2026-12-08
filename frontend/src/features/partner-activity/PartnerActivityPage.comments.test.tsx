@@ -12,6 +12,27 @@ const OTHER_MEETING = '수주 후 일정 점검'
 const FIRST = '견적을 확인했습니다.'
 const SECOND = '다음 미팅을 잡겠습니다.'
 
+it('marks only the selected partner comment and updates the header count', async () => {
+  const { user } = await renderAt(PAGE, { role: 'user', adjustSeed: (seed) => ({
+    ...seed,
+    partnerMeetings: seed.partnerMeetings?.map((meeting) => meeting.content === OTHER_MEETING ? {
+      ...meeting,
+      comments: [FIRST, SECOND].map((content, index) => ({
+        id: index + 1, content, authorId: USER_ID.park, createdAt: meeting.createdAt,
+      })),
+    } : meeting),
+  }) })
+  const count = within(await screen.findByRole('list', { name: '읽지 않은 Comment와 댓글' }))
+  expect(count.getByText('댓글 2')).toBeVisible()
+  const first = (await screen.findByText(FIRST)).closest('li')!
+  const second = screen.getByText(SECOND).closest('li')!
+  await user.click(within(first).getByRole('button', { name: '읽음' }))
+
+  await waitFor(() => expect(within(first).queryByRole('button', { name: '읽음' })).not.toBeInTheDocument())
+  expect(within(second).getByRole('button', { name: '읽음' })).toBeVisible()
+  expect(count.getByText('댓글 1')).toBeVisible()
+})
+
 it('lets a user save comments to the selected activity in creation order', async () => {
   const { user } = await renderAt(PAGE, { role: 'user' })
   await waitForRows(10)

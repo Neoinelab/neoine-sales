@@ -18,10 +18,42 @@ async def test_comments_are_scoped_to_the_activity_and_ordered_for_readers() -> 
         assert response.status_code == 200
         activity = {row["id"]: row for row in response.json()["items"]}
         assert activity[other["id"]]["comments"] == []
-        assert activity[meeting["id"]]["comments"] == [first.json(), second.json()]
+        assert activity[meeting["id"]]["comments"] == [
+            {**first.json(), "unread": True},
+            {**second.json(), "unread": True},
+        ]
         assert first.json()["content"] == "먼저 작성\n둘째 줄"
         assert first.json()["author"]["id"] != meeting["author"]["id"]
         assert first.json()["created_at"]
+
+
+async def test_mark_read_only_changes_the_signed_in_reader_and_their_header_count() -> None:
+    use_cases = FakeUseCases()
+    await seed_partners(use_cases)
+    async with clients(use_cases, {"kim": Role.SALES, "lee": Role.SALES, "viewer": Role.USER}) as c:
+        meeting = await post_one(c["kim"])
+        other = await post_one(c["kim"], content="다른 활동")
+        url = f"{URL}/{meeting['id']}/comments"
+        comment = (await c["kim"].post(url, json={"content": "확인할 댓글"})).json()
+        counts = "/api/v1/comment-unread-counts"
+        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 0
+        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
+        await c["viewer"].get(URL)
+        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
+
+        read_url = f"{url}/{comment['id']}/read"
+        problem(
+            await c["viewer"].post(f"{URL}/{other['id']}/comments/{comment['id']}/read"),
+            404,
+            "not-found",
+        )
+        assert (await c["viewer"].post(read_url)).status_code == 204
+        assert (await c["viewer"].post(read_url)).status_code == 204
+        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 0
+        assert (await c["lee"].get(counts)).json()["meeting_comments"] == 1
+        activity = (await c["viewer"].get(URL)).json()["items"]
+        viewed = next(row for row in activity if row["id"] == meeting["id"])
+        assert viewed["comments"][0]["unread"] is False
 
 
 async def test_only_comment_author_or_admin_can_delete_and_the_route_is_activity_scoped() -> None:

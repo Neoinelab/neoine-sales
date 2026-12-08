@@ -19,14 +19,16 @@ class MeetingCommentResponse(BaseModel):
     author: UserRef
     content: str
     created_at: ServerDateTime
+    unread: bool
 
     @classmethod
     def from_record(
-        cls, comment: MeetingComment, refs: Mapping[UserId, DomainUserRef]
+        cls, comment: MeetingComment, refs: Mapping[UserId, DomainUserRef], *, unread: bool = False
     ) -> MeetingCommentResponse:
         return cls(
             id=comment.id,
             author=ref_of(refs, comment.author_id),
             content=comment.content,
             created_at=comment.created_at,
+            unread=unread,
         )

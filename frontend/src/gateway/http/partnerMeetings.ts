@@ -93,5 +93,10 @@ export function createPartnerMeetingsHttp(): PartnerMeetingsGateway {
         params: { path: { meeting_id: meetingId, comment_id: commentId } },
       }))
     },
+    markCommentRead: async (meetingId, commentId) => {
+      await send(api.POST('/api/v1/partner-meetings/{meeting_id}/comments/{comment_id}/read', {
+        params: { path: { meeting_id: meetingId, comment_id: commentId } },
+      }))
+    },
   }
 }

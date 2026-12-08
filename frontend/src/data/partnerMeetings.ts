@@ -3,7 +3,7 @@ import { gateway } from '../gateway'
 import { ApiError } from '../shared/api/problem'
 import type { MeetingComment, Page, PartnerMeeting, PartnerMeetingInput, PartnerMeetingListItem, PartnerMeetingQuery } from '../shared/model/types'
 import { keys } from './queryKeys'
-import { NO_RETRY, type Mutation } from './result'
+import { NO_RETRY, useInvalidate, type Mutation } from './result'
 
 export const MEETING_PAGE_SIZE = 10
 
@@ -71,24 +71,33 @@ export function useUpdateMeeting(): Mutation<{ id: number; input: PartnerMeeting
 
 export function useRemoveMeeting(): Mutation<number> {
   const refresh = useRefreshMeetings()
+  const invalidate = useInvalidate()
   return useMutation<void, ApiError, number>({
     mutationFn: (id) => gateway.partnerMeetings.remove(id),
-    onSuccess: () => refresh(),
+    onSuccess: async () => { await Promise.all([refresh(), invalidate(keys.unreadCommentCounts)]) },
   })
 }
 
 export function useAddMeetingComment(meetingId: number): Mutation<string, MeetingComment> {
-  const client = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
     mutationFn: (content) => gateway.partnerMeetings.addComment(meetingId, content),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.partnerMeetingLists }),
+    onSuccess: () => invalidate(keys.partnerMeetingLists, keys.unreadCommentCounts),
   })
 }
 
 export function useRemoveMeetingComment(meetingId: number): Mutation<number> {
-  const client = useQueryClient()
+  const invalidate = useInvalidate()
   return useMutation({
     mutationFn: (commentId) => gateway.partnerMeetings.removeComment(meetingId, commentId),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.partnerMeetingLists }),
+    onSuccess: () => invalidate(keys.partnerMeetingLists, keys.unreadCommentCounts),
+  })
+}
+
+export function useMarkMeetingCommentRead(meetingId: number): Mutation<number> {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: (commentId) => gateway.partnerMeetings.markCommentRead(meetingId, commentId),
+    onSuccess: () => invalidate(keys.partnerMeetingLists, keys.unreadCommentCounts),
   })
 }
