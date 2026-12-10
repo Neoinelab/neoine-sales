@@ -1,10 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router'
+import { keys } from '../../data/queryKeys'
 import { isDateValue } from '../../shared/model/dateText'
 import { parseId } from '../../shared/model/ids'
 import type { PartnerMeetingQuery, PartnerMeetingSort, SortOrder } from '../../shared/model/types'
 
 const SORTS: readonly PartnerMeetingSort[] = ['meetingDate', 'partner', 'content', 'author']
+const DEFAULT_SORT = 'meetingDate'
+const DEFAULT_ORDER = 'desc'
 
 /** 화면에 쓰는 검색 조건(날짜는 올바른 값만 담는다). */
 export interface MeetingConditions {
@@ -16,11 +20,12 @@ export interface MeetingConditions {
 }
 
 function sortOf(value: string | null): PartnerMeetingSort {
-  return SORTS.find((s) => s === value) ?? 'meetingDate'
+  return SORTS.find((s) => s === value) ?? DEFAULT_SORT
 }
 
 /** 조건·정렬은 URL이 진실이다. 기본값(미팅 날짜 내림차순)과 빈 조건은 쓰지 않는다. */
 export function useMeetingSearchParams() {
+  const queryClient = useQueryClient()
   const [params, setParams] = useSearchParams()
   const conditions = useMemo<MeetingConditions>(() => {
     const from = params.get('from') ?? ''
@@ -36,7 +41,7 @@ export function useMeetingSearchParams() {
   const sort = sortOf(params.get('sort'))
   // 알 수 없는 정렬(예전 `sort=deal`)은 방향도 함께 버리고 기본 정렬(미팅 날짜 내림차순)로 연다.
   const knownSort = SORTS.some((s) => s === params.get('sort'))
-  const order: SortOrder = (knownSort || params.get('sort') === null) && params.get('order') === 'asc' ? 'asc' : 'desc'
+  const order: SortOrder = (knownSort || params.get('sort') === null) && params.get('order') === 'asc' ? 'asc' : DEFAULT_ORDER
 
   const query = useMemo<PartnerMeetingQuery>(() => {
     const authorId = parseId(conditions.author)
@@ -60,8 +65,8 @@ export function useMeetingSearchParams() {
       if (next.to) out.set('to', next.to)
       if (next.content) out.set('content', next.content)
       if (next.author) out.set('author', next.author)
-      if (nextSort !== 'meetingDate') out.set('sort', nextSort)
-      if (nextOrder === 'asc') out.set('order', 'asc')
+      if (nextSort !== DEFAULT_SORT) out.set('sort', nextSort)
+      if (nextOrder !== DEFAULT_ORDER) out.set('order', nextOrder)
       setParams(out, { replace })
     },
     [setParams],
@@ -71,7 +76,13 @@ export function useMeetingSearchParams() {
     (patch: Partial<MeetingConditions>, replace?: boolean) => write({ ...conditions, ...patch }, sort, order, replace),
     [write, conditions, sort, order],
   )
-  const reset = useCallback(() => setParams(new URLSearchParams()), [setParams])
+  const reset = useCallback(() => {
+    void queryClient.resetQueries({
+      queryKey: keys.partnerMeetingList({ sort: DEFAULT_SORT, order: DEFAULT_ORDER }),
+      exact: true,
+    })
+    setParams(new URLSearchParams())
+  }, [queryClient, setParams])
   /** 같은 열이면 방향을 바꾸고, 새 열은 오름차순부터. */
   const toggleSort = useCallback(
     (column: PartnerMeetingSort) => write(conditions, column, column === sort ? (order === 'asc' ? 'desc' : 'asc') : 'asc'),

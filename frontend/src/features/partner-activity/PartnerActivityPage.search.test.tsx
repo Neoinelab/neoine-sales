@@ -182,17 +182,34 @@ describe('항목별 검색', () => {
 
   // 초기화는 모든 조건과 주소를 지운다.
   // 테스트 코드: PA-063
-  it('clears every condition and the URL on reset', async () => {
-    // given: 조건과 정렬이 걸린 주소로 연 화면
-    const { user, location } = await renderAt(`${PAGE}?partner=${encodeURIComponent('코어')}&sort=partner&order=asc`)
+  it('clears the conditions and reloads only the first page of the cached default search', async () => {
+    const { user, location, goTo } = await renderAt(PAGE)
+    await waitForRows(10)
+    await user.click(screen.getByRole('button', { name: '더 보기' }))
+    await waitForRows(12)
+    goTo(`${PAGE}?partner=${encodeURIComponent('코어')}&sort=partner&order=asc`)
     await waitFor(() => expect(meetingRows()).toHaveLength(3))
+    const list = vi.spyOn(gateway.partnerMeetings, 'list')
     // when: 초기화를 누른다
     await user.click(bar().getByRole('button', { name: '초기화' }))
+    await waitFor(() => expect(list).toHaveBeenCalledExactlyOnceWith({ sort: 'meetingDate', order: 'desc' }, 0, 10))
     // then: 주소가 경로뿐이고 칸이 비며 기본 첫 10건이 보인다
     await waitForRows(10)
     expect(location()).toBe(PAGE)
     expect(bar().getByRole('textbox', { name: '파트너' })).toHaveValue('')
     expect(shownContents()).toEqual(SEED_CONTENTS.slice(0, 10))
+    list.mockRestore()
+  })
+
+  it('runs the default search again when reset is clicked with empty conditions', async () => {
+    const { user } = await renderAt(PAGE)
+    await waitForRows(10)
+    const list = vi.spyOn(gateway.partnerMeetings, 'list')
+
+    await user.click(bar().getByRole('button', { name: '초기화' }))
+
+    await waitFor(() => expect(list).toHaveBeenCalledExactlyOnceWith({ sort: 'meetingDate', order: 'desc' }, 0, 10))
+    list.mockRestore()
   })
 })
 

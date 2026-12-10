@@ -27,6 +27,33 @@ async function overwrite(user: Awaited<ReturnType<typeof openEditor>>['user']): 
 }
 
 describe('편집 화면에서 떠날 때 확인', () => {
+  it('변경이 없을 때 취소를 누르면 확인 없이 Reports 목록으로 이동한다', async () => {
+    const { user } = await openEditor(MINE_PUBLIC.id)
+
+    await user.click(screen.getByRole('link', { name: '취소' }))
+
+    expect(await screen.findByRole('table', { name: '리포트 목록' })).toBeVisible()
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('변경 후 취소하면 머무르거나 저장하지 않고 Reports 목록으로 이동할 수 있다', async () => {
+    const { user } = await openEditor(MINE_PUBLIC.id)
+    await addCountedColumn(user, 'Deal code')
+
+    await user.click(screen.getByRole('link', { name: '취소' }))
+    const dialog = await screen.findByRole('dialog', { name: LEAVE_TITLE })
+    await user.click(within(dialog).getByRole('button', { name: '머물기' }))
+    expect(screen.getByRole('button', { name: 'Deal code 빼기' })).toBeVisible()
+
+    await user.click(screen.getByRole('link', { name: '취소' }))
+    await user.click(within(await screen.findByRole('dialog', { name: LEAVE_TITLE })).getByRole('button', { name: '떠나기' }))
+    const list = await screen.findByRole('table', { name: '리포트 목록' })
+    await user.click(within(list).getByRole('link', { name: MINE_PUBLIC.name }))
+    await user.click(await screen.findByRole('link', { name: '편집' }))
+    await screen.findByRole('button', { name: 'Deal code 컬럼에 추가' })
+    expect(screen.queryByRole('button', { name: 'Deal code 빼기' })).not.toBeInTheDocument()
+  })
+
   // 테스트 코드: RS-081
   it('편집 화면에서 저장 안 됨이면 떠날 때 확인하고 머물기를 누르면 남는다', async () => {
     // given: 컬럼을 넣어 저장 안 됨인 편집 화면
