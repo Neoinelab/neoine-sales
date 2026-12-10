@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { gateway } from '../../gateway'
 import { ApiError } from '../../shared/api/problem'
@@ -71,7 +71,7 @@ describe('선택지', () => {
 describe('프리셋 선택', () => {
   // 프리셋을 골라 검색하면 서버가 준 날짜를 URL과 요청에 쓴다.
   // 테스트 코드: PA-069
-  it('sends the server preset range to the URL from/to and to the request after searching', async () => {
+  it('sends the server preset range to the URL and request on selection', async () => {
     // given: 서버의 2주 프리셋이 03-10~03-15이다
     narrowTwoWeeks()
     const list = vi.spyOn(gateway.partnerMeetings, 'list')
@@ -79,9 +79,8 @@ describe('프리셋 선택', () => {
     await waitForRows(10)
     await waitFor(() => expect(within(select()).getByRole('option', { name: '최근 2주' })).toBeEnabled())
 
-    // when: 최근 2주를 골라 검색한다
+    // when: 최근 2주를 고른다
     await user.selectOptions(select(), '최근 2주')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 그 범위의 기록이 보이고 URL과 요청이 서버 날짜를 쓴다
     await waitFor(() => expect(shownContents()).toEqual(SINCE_MAR_10))
@@ -98,9 +97,8 @@ describe('프리셋 선택', () => {
     await waitForRows(10)
     await waitFor(() => expect(within(select()).getByRole('option', { name: '최근 2주' })).toBeEnabled())
 
-    // when: 최근 2주를 골라 검색한다
+    // when: 최근 2주를 고른다
     await user.selectOptions(select(), '최근 2주')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: URL은 날짜이고 선택 상자는 최근 2주, 날짜 칸은 없다
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
@@ -108,6 +106,24 @@ describe('프리셋 선택', () => {
     expect(paramsOf(location()).has('period')).toBe(false)
     expect(select()).toHaveDisplayValue('최근 2주')
     expect(bar().queryByRole('textbox', { name: '미팅 날짜 시작' })).not.toBeInTheDocument()
+  })
+
+  it('keeps a text filter changed while the selected date preset is loading', async () => {
+    const { user, location } = await renderAt(PAGE)
+    await waitForRows(10)
+    await waitFor(() => expect(within(select()).getByRole('option', { name: '최근 2주' })).toBeEnabled())
+    const periods = await gateway.deals.updatedPeriods()
+    let resolvePeriods: ((value: typeof periods) => void) | undefined
+    const pending = new Promise<typeof periods>((resolve) => { resolvePeriods = resolve })
+    vi.spyOn(gateway.deals, 'updatedPeriods').mockReturnValueOnce(pending)
+
+    await user.selectOptions(select(), '최근 2주')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어')
+    await act(async () => { resolvePeriods?.(periods) })
+
+    await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
+    expect(paramsOf(location()).get('partner')).toBe('코어')
+    expect(bar().getByRole('textbox', { name: '파트너' })).toHaveValue('코어')
   })
 
   // 프리셋을 고르면 서버에 다시 물어 새 날짜를 쓴다.
@@ -127,9 +143,8 @@ describe('프리셋 선택', () => {
     await waitFor(() => expect(within(select()).getByRole('option', { name: '최근 2주' })).toBeEnabled())
     const before = spy.mock.calls.length
 
-    // when: 최근 2주를 골라 검색한다
+    // when: 최근 2주를 고른다
     await user.selectOptions(select(), '최근 2주')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 새로 받은 날짜가 URL에 쓰이고 서버에 다시 물었다
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(nextDay.from))
@@ -156,9 +171,8 @@ describe('프리셋 선택', () => {
     await waitForRows(10)
     await waitFor(() => expect(within(select()).getByRole('option', { name: '최근 2주' })).toBeEnabled())
 
-    // when: 최근 2주를 골라 검색한다
+    // when: 최근 2주를 고른다
     await user.selectOptions(select(), '최근 2주')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 오류 문구가 보이고 URL에 날짜가 쓰이지 않는다
     expect(await screen.findByText('기간 정보를 다시 불러오지 못했습니다.')).toBeVisible()
@@ -215,7 +229,6 @@ describe('직접 지정', () => {
 
     // when: 시작 날짜만 치고 검색한다
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270310')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 03-10 이후 기록이 보이고 URL·요청에 끝 날짜가 없다
     await waitFor(() => expect(shownContents()).toEqual(SINCE_MAR_10))
@@ -236,7 +249,6 @@ describe('직접 지정', () => {
 
     // when: 끝 날짜만 치고 검색한다
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270304')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 03-04 이전 기록이 보이고 URL·요청에 시작 날짜가 없다
     await waitFor(() => expect(shownContents()).toEqual(['견적서 전달', '킥오프 일정 협의'])) // 03-04(11일 전)·03-03(12일 전)
@@ -257,7 +269,6 @@ describe('직접 지정', () => {
     // when: 시작이 끝보다 늦은 범위로 검색한다
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270310')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270301')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 서버 문구가 보인다
     expect(await screen.findByText('미팅 날짜 범위의 시작은 끝보다 늦을 수 없습니다.')).toBeVisible()
@@ -289,9 +300,8 @@ describe('전체', () => {
     const { user, location } = await renderAt(`${PAGE}?from=2027-03-10&to=2027-03-15&sort=partner&order=asc`)
     await waitFor(() => expect(bar().getByRole('combobox', { name: '미팅 날짜' })).toHaveDisplayValue('직접 지정'))
 
-    // when: 전체를 골라 검색한다
+    // when: 전체를 고른다
     await user.selectOptions(select(), '전체')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 날짜가 URL·요청에서 빠지고 정렬은 남으며 날짜 칸이 사라진다
     await waitFor(() => expect(paramsOf(location()).has('from')).toBe(false))
@@ -310,9 +320,8 @@ describe('전체', () => {
     const { user, location } = await renderAt(`${PAGE}?from=${TWO_WEEKS.from}&to=${TWO_WEEKS.to}`)
     await waitFor(() => expect(select()).toHaveDisplayValue('최근 2주'))
 
-    // when: 전체를 골라 검색한다
+    // when: 전체를 고른다
     await user.selectOptions(select(), '전체')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 주소가 경로뿐이고 기본 10건이 보인다
     await waitFor(() => expect(location()).toBe(PAGE))
@@ -425,7 +434,6 @@ describe('직접 지정 유지와 프리셋 키 없음', () => {
 
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270301')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270315')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 선택 상자는 직접 지정이고 날짜 칸이 남는다
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
@@ -452,12 +460,10 @@ describe('직접 지정 유지와 프리셋 키 없음', () => {
     await user.selectOptions(select(), '직접 지정')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270301')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270315')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
 
     // when: 파트너 조건만 더해 다시 검색한다
     await user.type(bar().getByRole('textbox', { name: '파트너' }), '네')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 날짜는 쳤던 그대로 URL·요청에 남고 직접 지정이 유지된다
     await waitFor(() => expect(paramsOf(location()).get('partner')).toBe('네'))
@@ -496,7 +502,6 @@ describe('직접 지정 유지와 프리셋 키 없음', () => {
     // when: 최근 6개월을 고르고 파트너 조건을 더해 검색한다
     await user.selectOptions(select(), '최근 6개월')
     await user.type(bar().getByRole('textbox', { name: '파트너' }), '네')
-    await user.click(bar().getByRole('button', { name: '검색' }))
 
     // then: 파트너 조건만 쓰이고 URL·요청에 날짜가 없다
     await waitFor(() => expect(paramsOf(location()).get('partner')).toBe('네'))

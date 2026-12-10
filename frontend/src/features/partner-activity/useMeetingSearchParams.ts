@@ -15,8 +15,6 @@ export interface MeetingConditions {
   author: string
 }
 
-export const NO_CONDITIONS: MeetingConditions = { partner: '', content: '', from: '', to: '', author: '' }
-
 function sortOf(value: string | null): PartnerMeetingSort {
   return SORTS.find((s) => s === value) ?? 'meetingDate'
 }
@@ -55,22 +53,24 @@ export function useMeetingSearchParams() {
 
   /** 주소를 새로 쓴다(조건 + 정렬). 기본값·빈 값은 생략한다. */
   const write = useCallback(
-    (next: MeetingConditions, nextSort: PartnerMeetingSort, nextOrder: SortOrder) => {
+    (next: MeetingConditions, nextSort: PartnerMeetingSort, nextOrder: SortOrder, replace = false) => {
       const out = new URLSearchParams()
-      const text = { partner: next.partner.trim(), content: next.content.trim() }
-      if (text.partner) out.set('partner', text.partner)
+      if (next.partner) out.set('partner', next.partner)
       if (next.from) out.set('from', next.from)
       if (next.to) out.set('to', next.to)
-      if (text.content) out.set('content', text.content)
+      if (next.content) out.set('content', next.content)
       if (next.author) out.set('author', next.author)
       if (nextSort !== 'meetingDate') out.set('sort', nextSort)
       if (nextOrder === 'asc') out.set('order', 'asc')
-      setParams(out)
+      setParams(out, { replace })
     },
     [setParams],
   )
 
-  const search = useCallback((next: MeetingConditions) => write(next, sort, order), [write, sort, order])
+  const search = useCallback(
+    (patch: Partial<MeetingConditions>, replace?: boolean) => write({ ...conditions, ...patch }, sort, order, replace),
+    [write, conditions, sort, order],
+  )
   const reset = useCallback(() => setParams(new URLSearchParams()), [setParams])
   /** 같은 열이면 방향을 바꾸고, 새 열은 오름차순부터. */
   const toggleSort = useCallback(

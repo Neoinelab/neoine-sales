@@ -12,12 +12,13 @@ interface Props {
   /** 활성 탭의 조건. */
   filters: TabFilters
   onChange: (patch: Partial<TabFilters>) => void
+  onReset: () => void
 }
 
 const textOf = (id: number | undefined): string => (id === undefined ? '' : String(id))
 
 /** Dashboard 필터(활성 탭 조건): 연도 / Quarter(Q1~Q4 토글, 여러 개, 없음=넷 다=전체) / 담당자 / Vendor(기간은 Expected Close 기준). 값은 URL이 가진다(제어 컴포넌트). */
-export function DashboardFilterBar({ filters, onChange }: Props) {
+export function DashboardFilterBar({ filters, onChange, onReset }: Props) {
   const quarterLabelId = useId()
   const yearOptions = useYearOptions(filters.year)
   const vendorsQuery = useVendors()
@@ -58,6 +59,7 @@ export function DashboardFilterBar({ filters, onChange }: Props) {
           </option>
         ))}
       </SelectField>
+      <button type="button" onClick={onReset}>초기화</button>
       <ErrorBanner error={yearOptions.error} />
       <ErrorBanner error={vendorsQuery.error} />
     </form>

@@ -10,6 +10,7 @@ import type { ForecastFilters } from './forecastParams'
 interface Props {
   filters: ForecastFilters
   onChange: (patch: Partial<ForecastFilters>) => void
+  onReset: () => void
 }
 
 const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
@@ -17,7 +18,7 @@ const MONTHS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const
 const textOf = (id: number | undefined): string => (id === undefined ? '' : String(id))
 
 /** Forecast 필터: 연도 / Quarter / 월 / 담당자 / Vendor. 값은 URL이 가진다(제어 컴포넌트). */
-export function ForecastFilterBar({ filters, onChange }: Props) {
+export function ForecastFilterBar({ filters, onChange, onReset }: Props) {
   const yearOptions = useYearOptions(filters.year)
   const vendorsQuery = useVendors()
   const snapshotsQuery = useForecastSnapshots()
@@ -82,6 +83,7 @@ export function ForecastFilterBar({ filters, onChange }: Props) {
           </option>
         ))}
       </SelectField>
+      <button type="button" onClick={onReset}>초기화</button>
       {snap !== undefined && <p className="hint">스냅숏에서는 Vendor 필터를 사용할 수 없습니다.</p>}
       <ErrorBanner error={yearOptions.error} />
       <ErrorBanner error={vendorsQuery.error} />

@@ -43,6 +43,7 @@ export function ForecastPage() {
   const update = (patch: Partial<ForecastFilters>) => {
     setParams(paramsFromFilters({ ...filters, ...patch }))
   }
+  const reset = () => setParams(paramsFromFilters({ year: thisYear }))
 
   const data = summary.data
   const isEmpty = data !== undefined && data.rows.length === 0
@@ -53,7 +54,7 @@ export function ForecastPage() {
   return (
     <section className="fc-page">
       <h1>Forecast</h1>
-      <ForecastFilterBar filters={filters} onChange={update} />
+      <ForecastFilterBar filters={filters} onChange={update} onReset={reset} />
       <ErrorBanner error={summary.error} />
       {summary.isPending && (
         <p role="status" className="hint">

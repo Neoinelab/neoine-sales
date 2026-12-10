@@ -28,6 +28,25 @@ async function waitForOptions() {
 }
 
 describe('탭마다 조건을 따로 가진다', () => {
+  it('초기화하면 현재 탭만 올해 전체로 다시 조회한다', async () => {
+    const summary = vi.spyOn(gateway.dashboard, 'summary')
+    const vendor = seedVendorId('Okta')
+    const { user, location } = await renderAt(
+      `/dashboard?tab=forecast&status.year=2025&status.quarter=2&forecast.year=2027&forecast.quarter=1,3&forecast.owner=${USER_ID.kim}&forecast.vendor=${vendor}`,
+    )
+    await waitForOptions()
+    await waitFor(() => expect(lastQuery(summary)).toEqual({ year: 2027, quarters: [1, 3], ownerId: USER_ID.kim, vendorId: vendor }))
+
+    await user.click(screen.getByRole('button', { name: '초기화' }))
+
+    await waitFor(() => expect(lastQuery(summary)).toEqual({ year: 2026 }))
+    expect(location()).toBe('/dashboard?tab=forecast&status.year=2025&status.quarter=2&forecast.year=2026')
+    expect(screen.getByRole('tab', { name: 'Forecast', selected: true })).toBeVisible()
+    expect(pressed()).toEqual([])
+    expect(screen.getByLabelText('담당자')).toHaveDisplayValue('전체')
+    expect(screen.getByLabelText('Vendor')).toHaveDisplayValue('전체')
+  })
+
   // 테스트 코드: DSH-028
   it('탭을 오가도 각 탭의 마지막 조건이 남는다', async () => {
     // given: 조건 없이 연 화면과 읽힌 선택지

@@ -14,13 +14,11 @@ const bar = () => within(screen.getByRole('search', { name: '미팅 기록 검�
 const openCustomDates = (user: UserEvent) => user.selectOptions(bar().getByRole('combobox', { name: '미팅 날짜' }), '직접 지정')
 
 describe('항목별 검색', () => {
-  // 검색 폼은 Deal 없이 네 조건과 검색·초기화 버튼이다.
   // 테스트 코드: PA-058
-  it('has the four conditions without a deal and the search and reset buttons', async () => {
+  it('has four live search conditions and a reset button', async () => {
     // when: 화면을 연다
     await renderAt(PAGE)
     await waitForRows(10)
-    // then: 파트너·미팅 날짜·미팅 내용·작성자와 두 버튼이 있고 Deal 조건은 없다
     expect(bar().getByRole('textbox', { name: '파트너' })).toBeVisible()
     expect(bar().queryByRole('textbox', { name: 'Deal' })).not.toBeInTheDocument()
     expect(bar().getByRole('combobox', { name: '미팅 날짜' })).toHaveDisplayValue('전체')
@@ -28,7 +26,7 @@ describe('항목별 검색', () => {
     expect(bar().queryByRole('textbox', { name: '미팅 날짜 끝' })).not.toBeInTheDocument()
     expect(bar().getByRole('textbox', { name: '미팅 내용' })).toBeVisible()
     expect(bar().getByRole('combobox', { name: '작성자' })).toBeVisible()
-    expect(bar().getByRole('button', { name: '검색' })).toBeVisible()
+    expect(bar().queryByRole('button', { name: '검색' })).not.toBeInTheDocument()
     expect(bar().getByRole('button', { name: '초기화' })).toBeVisible()
   })
 
@@ -38,24 +36,20 @@ describe('항목별 검색', () => {
     // given: 목록이 열려 있다
     const { user, location } = await renderAt(PAGE)
     await waitForRows(10)
-    // when: 파트너 칸에 "코어"를 치고 검색을 누른다
     await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 코어테크 기록만 보이고 주소에 partner가 쓰인다
     await waitFor(() => expect(shownContents()).toEqual(['ITDR 가격 협상', '견적서 전달', '킥오프 일정 협의']))
     expect(paramsOf(location()).get('partner')).toBe('코어')
   })
 
-  // 텍스트 칸에서 Enter를 눌러도 검색된다.
   // 테스트 코드: PA-059
-  it('searches when Enter is pressed in a text condition', async () => {
+  it('searches a multi-word meeting description as it is typed', async () => {
     // given: 목록이 열려 있다
     const { user } = await renderAt(PAGE)
     await waitForRows(10)
-    // when: 미팅 내용 칸에 "협의"를 치고 Enter를 누른다
-    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '협의{Enter}')
-    // then: "협의"가 든 기록만 보인다
-    await waitFor(() => expect(shownContents()).toEqual(['ZTNA 계약 조건 협의', '킥오프 일정 협의']))
+    // when: 미팅 내용 칸에 "계약 조건"을 입력한다
+    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '계약 조건')
+    await waitFor(() => expect(shownContents()).toEqual(['ZTNA 계약 조건 협의']))
   })
 
   // 직접 지정으로 시작·끝 날짜를 쳐 검색하면 양끝이 포함된다.
@@ -68,7 +62,6 @@ describe('항목별 검색', () => {
     await openCustomDates(user)
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270305')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270308')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 양끝 날짜를 포함한 기록이 보이고 주소에 날짜가 쓰인다
     await waitFor(() => expect(shownContents()).toEqual(['견적 재요청', 'EDR 교체 일정', 'POC 결과 공유\n다음 주 재방문', 'ITDR 기술 설명']))
     expect(paramsOf(location()).get('from')).toBe('2027-03-05')
@@ -86,7 +79,6 @@ describe('항목별 검색', () => {
     expect(within(select).getByRole('option', { name: '강퇴사(퇴사)' })).toBeInTheDocument()
     // when: 박영업을 골라 검색한다
     await user.selectOptions(select, '박영업')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 박영업의 기록만 보이고 주소에 author가 쓰인다
     await waitFor(() => expect(meetingRows()).toHaveLength(5))
     expect(shownContents()).toEqual(['계약 종료 후 정리', '수주 후 일정 점검', 'PAM 데모 진행', 'EDR 교체 일정', '견적서 전달'])
@@ -102,7 +94,6 @@ describe('항목별 검색', () => {
     // when: 파트너 "코어"와 작성자 박영업을 함께 걸어 검색한다
     await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어')
     await user.selectOptions(bar().getByRole('combobox', { name: '작성자' }), '박영업')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 둘 다 맞는 기록만 보인다
     await waitFor(() => expect(shownContents()).toEqual(['견적서 전달']))
   })
@@ -113,8 +104,7 @@ describe('항목별 검색', () => {
     // given: 목록이 열려 있다
     const { user } = await renderAt(PAGE)
     await waitForRows(10)
-    // when: 미팅 내용에 "%"를 치고 Enter를 누른다
-    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '%{Enter}')
+    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '%')
     // then: 맞는 기록이 없어 빈 문구가 보인다
     expect(await screen.findByText('기록된 미팅이 없습니다.')).toBeVisible()
     expect(meetingRows()).toHaveLength(0)
@@ -127,7 +117,7 @@ describe('항목별 검색', () => {
     const { user } = await renderAt(PAGE)
     await waitForRows(10)
     // when: 없는 회사로 검색한다
-    await user.type(bar().getByRole('textbox', { name: '파트너' }), '없는회사{Enter}')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '없는회사')
     // then: 빈 문구가 보인다
     expect(await screen.findByText('기록된 미팅이 없습니다.')).toBeVisible()
   })
@@ -141,8 +131,8 @@ describe('항목별 검색', () => {
     // when: 직접 지정에서 덜 친 시작 날짜로 검색한다
     await openCustomDates(user)
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '202703')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 칸이 틀렸다고 표시되고 주소·목록은 그대로다
+    await user.tab()
     expect(bar().getByRole('textbox', { name: '미팅 날짜 시작' })).toBeInvalid()
     expect(await bar().findByRole('alert')).toBeVisible()
     expect(location()).toBe(PAGE)
@@ -159,7 +149,6 @@ describe('항목별 검색', () => {
     await openCustomDates(user)
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '20270310')
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 끝' }), '20270301')
-    await user.click(bar().getByRole('button', { name: '검색' }))
     // then: 서버 문구가 보인다
     expect(await screen.findByText('미팅 날짜 범위의 시작은 끝보다 늦을 수 없습니다.')).toBeVisible()
   })
@@ -173,7 +162,7 @@ describe('항목별 검색', () => {
     await user.click(screen.getByRole('button', { name: '더 보기' }))
     await waitForRows(12)
     // when: "협의"로 검색한다
-    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '협의{Enter}')
+    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '협의')
     // then: 검색 결과 2건만 보인다
     await waitFor(() => expect(meetingRows()).toHaveLength(2))
   })
@@ -221,8 +210,7 @@ describe('검색 칸', () => {
 
   // 정렬만 바뀌면 검색 전 입력이 남는다.
   // 테스트 코드: PA-064
-  it('keeps what was typed but not searched yet when only the sort changes', async () => {
-    // given: 파트너 칸과 시작 날짜 칸에 검색하지 않은 입력이 있다
+  it('keeps the text filter and incomplete date when only the sort changes', async () => {
     const { user, location } = await renderAt(PAGE)
     await waitForRows(10)
     await user.type(bar().getByRole('textbox', { name: '파트너' }), 'abc')
@@ -230,17 +218,16 @@ describe('검색 칸', () => {
     await user.type(bar().getByRole('textbox', { name: '미팅 날짜 시작' }), '202703')
     // when: 작성자 열 머리글로 정렬한다
     await user.click(within(screen.getByRole('columnheader', { name: '작성자' })).getByRole('button'))
-    // then: 정렬만 바뀌고 입력은 남으며 주소에는 조건이 없다
     await waitFor(() => expect(screen.getByRole('columnheader', { name: '작성자' })).toHaveAttribute('aria-sort', 'ascending'))
     expect(bar().getByRole('textbox', { name: '파트너' })).toHaveValue('abc')
     expect(bar().getByRole('textbox', { name: '미팅 날짜 시작' })).toHaveValue('2027.03')
-    expect(paramsOf(location()).get('partner')).toBeNull() // 검색하지 않았으므로 URL에도 없다
+    expect(paramsOf(location()).get('partner')).toBe('abc')
+    expect(paramsOf(location()).has('from')).toBe(false)
   })
 
   // 주소가 바깥에서 바뀌면 칸이 따라간다.
   // 테스트 코드: PA-064
   it('still follows the URL when the conditions really change from outside', async () => {
-    // given: 파트너 칸에 검색하지 않은 입력이 있다
     const { user, goTo } = await renderAt(PAGE)
     await waitForRows(10)
     await user.type(bar().getByRole('textbox', { name: '파트너' }), 'abc')
@@ -356,7 +343,7 @@ describe('열 머리글 정렬', () => {
     const { user, location } = await renderAt(`${PAGE}?sort=partner&order=asc`)
     await waitForRows(10)
     // when: 미팅 내용으로 검색한다
-    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '협의{Enter}')
+    await user.type(bar().getByRole('textbox', { name: '미팅 내용' }), '협의')
     // then: 정렬이 주소와 머리글에 그대로다
     await waitFor(() => expect(meetingRows()).toHaveLength(2))
     expect(paramsOf(location()).get('sort')).toBe('partner')
@@ -390,7 +377,7 @@ describe('옛 주소의 Deal 조건', () => {
     const { user, location } = await renderAt(`${PAGE}?deal=itdr`)
     await waitForRows(10)
     // when: 파트너로 검색한다
-    await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어{Enter}')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어')
     // then: 주소에 partner만 있고 deal은 없다
     await waitFor(() => expect(paramsOf(location()).get('partner')).toBe('코어'))
     expect(paramsOf(location()).has('deal')).toBe(false)

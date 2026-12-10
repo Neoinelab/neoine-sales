@@ -53,6 +53,7 @@ export function DashboardPage() {
   const scope: DashboardScope = { year: effective.year, quarters: effectiveQuarters(effective.quarters), ownerId: effective.ownerId, vendor }
 
   const update = (patch: Partial<TabFilters>) => setParams(paramsFromFilters(patchActive(filters, patch)))
+  const reset = () => setParams(paramsFromFilters({ ...filters, [filters.tab]: { year: thisYear, quarters: [] } }))
   const switchTab = (tab: DashboardTab) => setParams(paramsFromFilters({ ...filters, tab }))
 
   const data = summary.data
@@ -64,7 +65,7 @@ export function DashboardPage() {
       {/* 탭이 맨 위에 오고, 검색 조건·안내·내용은 활성 탭 패널 안에 둔다(탭마다 조건 항목이 다르다). */}
       <Tabs className="tabs-prominent" label="Dashboard 보기" tabs={TABS} active={filters.tab} onChange={(id) => isTab(id) && switchTab(id)}>
         <div className="db-stack">
-          <DashboardFilterBar filters={active} onChange={update} />
+          <DashboardFilterBar filters={active} onChange={update} onReset={reset} />
           <ErrorBanner error={summary.error} />
           {loading && (
             <p role="status" className="hint">

@@ -42,6 +42,25 @@ function readRow(name: string | RegExp): string[] {
 }
 
 describe('기준 시점 선택', () => {
+  it('초기화하면 스냅숏과 검색 조건을 지우고 올해 실시간 요약을 조회한다', async () => {
+    const summary = vi.spyOn(gateway.forecast, 'summary')
+    const { user, location } = await renderAt(
+      `/forecast?year=2025&month=9&owner=${USER_ID.kim}&vendor=${seedVendorId('Okta')}&sel=${USER_ID.kim}&snap=${SNAPSHOT_PERIOD}`,
+    )
+    await screen.findByText(SNAPSHOT_BASIS)
+
+    await user.click(screen.getByRole('button', { name: '초기화' }))
+
+    expect(await screen.findByText(/^기준: 지금\(/)).toBeVisible()
+    expect(summary).toHaveBeenLastCalledWith({ year: 2026 })
+    expect(location()).toBe('/forecast?year=2026')
+    expect(screen.getByLabelText('기준 시점')).toHaveDisplayValue('지금')
+    expect(screen.getByLabelText('월')).toHaveDisplayValue('전체')
+    expect(screen.getByLabelText('담당자')).toHaveDisplayValue('전체')
+    expect(screen.getByLabelText('Vendor')).toHaveDisplayValue('전체')
+    expect(screen.queryByRole('region', { name: /^선택한 담당자/ })).not.toBeInTheDocument()
+  })
+
   // 테스트 코드: FC-073
   it('"지금"과 저장된 스냅숏마다 선택지를 보이고 기본은 "지금"이다', async () => {
     // when: 저장된 스냅숏이 있는 화면을 연다
