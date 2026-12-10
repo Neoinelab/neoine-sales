@@ -119,6 +119,7 @@
 .report-title { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .report-unsaved { font-size: var(--font-base); font-weight: 600; color: var(--warn); }
 .report-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.report-heading-actions > .button.danger { margin-inline-start: auto; }
 .report-save-form { display: grid; gap: 12px; min-width: min(420px, 80vw); }
 .report-save-form textarea { font: inherit; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--input-bg); color: var(--fg); resize: vertical; }
 .report-conflict { display: grid; gap: 8px; margin-top: 12px; padding: 10px 14px; border-radius: var(--radius); background: var(--ui-warn-bg); color: var(--ui-warn-fg); }

@@ -38,14 +38,14 @@ export function DesignerHeading({ title, unsaved, edit, canSave, saveTitle, onRe
             다른 이름으로 저장
           </button>
         )}
-        {edit && (
-          <Link to="/reports" className="button">
-            취소
-          </Link>
-        )}
         <button type="button" className="primary" disabled={!canSave} title={saveTitle} onClick={onSave}>
           저장
         </button>
+        {edit && (
+          <Link to="/reports" className="button danger">
+            취소
+          </Link>
+        )}
       </div>
     </header>
   )
