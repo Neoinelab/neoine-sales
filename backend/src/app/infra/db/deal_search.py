@@ -187,7 +187,10 @@ def _contract_count() -> ColumnElement[int]:
 def _comment_count(*, unread_only: bool = False) -> ColumnElement[int]:
     statement = select(func.count()).where(DealCommentRow.deal_id == DealRow.id)
     if unread_only:
-        statement = statement.where(DealCommentRow.read_at.is_(None))
+        statement = statement.where(
+            DealCommentRow.read_at.is_(None),
+            DealCommentRow.author_user_id != DealRow.owner_user_id,
+        )
     return statement.correlate(DealRow).scalar_subquery()
 
 

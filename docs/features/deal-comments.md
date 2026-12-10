@@ -146,7 +146,7 @@ Owner 읽음 상태(2026-11-17 추가)
   - 처리: 경로 Deal 소속이고 `read_at`이 null인 Comment의 `read_at`을 요청 시각으로 채운다. 다른 Deal의 id, 없는(지워진) id, 이미 읽은 id는 오류 없이 건너뛴다. 이미 읽은 Comment의 `read_at`은 바뀌지 않는다(멱등).
   - 성공은 204(본문 없음)다. History, Deal·Action 값과 `updated_at`·`last_updated_on`, Comment의 본문과 `updated_at`은 바뀌지 않는다.
 - **CM-R29** `GET /deals/{code}/comment-counts`는 로그인한 모든 역할이 부른다. 응답은 `{"unread": <정수>, "total": <정수>, "by_action": [{"action_id": <정수>, "unread": <정수>, "total": <정수>}, …]}`이다.
-  - `unread`는 그 Deal 소속 Comment(Deal Comment와 Action Comment) 중 `read_at`이 null인 수다.
+  - `unread`는 그 Deal의 현재 담당자가 다른 사용자에게 받은 Comment 중 `read_at`이 null인 수다. 목록·상세·Actions의 미확인 숫자는 담당자에게 표시한다. 전체 Comment 수에는 모든 작성자의 글을 포함한다.
   - `total`은 읽은 Comment까지 포함한다. `by_action`에는 Comment가 1건 이상인 Action을 `action_id` 오름차순으로 넣는다. 읽은 Comment만 있는 Action도 포함한다.
   - 없는 Deal·형식이 틀린 code는 404 "Deal을 찾을 수 없습니다."다.
   - 결정 근거(2026-11-17): Action 응답에 필드를 넣는 대신 집계 경로 하나로 준다. 그러면 AC 응답 계약과 Action 응답을 만드는 유스케이스 5곳을 바꾸지 않는다. Deal 상세 화면은 계속 이 경로를 쓴다(CM-R39). (2026-11-18) Deals 목록용으로 Deal 응답에 같은 값 `unread_comment_count`(CM-R47)를 추가했다.

@@ -25,7 +25,12 @@ class ListPartnerMeetings:
             )
             unread = set()
             if reader is not None:
-                unread = {comment.id for comment in comments if comment.author_id != reader}
+                owned = {item.id for item in items if item.author_user_id == reader}
+                unread = {
+                    comment.id
+                    for comment in comments
+                    if comment.meeting_id in owned and comment.author_id != reader
+                }
                 unread.difference_update(await uow.meeting_comments.read_ids(reader, list(unread)))
         return PartnerMeetingPage(
             items=items,

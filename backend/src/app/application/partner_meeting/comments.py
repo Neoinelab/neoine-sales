@@ -39,6 +39,7 @@ class MeetingComments:
     ) -> None:
         async with self._uow_factory() as uow:
             comment = await uow.meeting_comments.get(meeting_id, comment_id, for_update=True)
-            if comment.author_id != actor.user_id:
+            meeting = await uow.partner_meetings.get(meeting_id)
+            if meeting.author_user_id == actor.user_id and comment.author_id != actor.user_id:
                 await uow.meeting_comments.mark_read(comment_id, actor.user_id, self._clock.now())
             await uow.commit()

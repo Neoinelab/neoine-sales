@@ -53,7 +53,7 @@ export function CommentList({ dealCode, comments, me, canMarkRead, onViewAction,
           {items.map((c) => (
             <li key={c.id} className={c.id === targetCommentId ? 'cm-item comment-link-target' : 'cm-item'} tabIndex={c.id === targetCommentId ? -1 : undefined} ref={c.id === targetCommentId ? linkedItem : undefined}>
               <div className="cm-head">
-                {c.readAt === null && canMarkRead && (
+                {c.readAt === null && canMarkRead && c.author.id !== me?.id && (
                   <button type="button" className="dd-small comment-unread-deal" disabled={markRead.isPending} onClick={() => markRead.mutate({ dealCode, commentId: c.id })}>
                     확인
                   </button>

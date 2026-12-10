@@ -43,7 +43,7 @@ async def test_a_row_counts_the_unread_deal_and_action_comments_of_that_deal(
     assert counts[comment_env.code] == 3
     assert counts[other_code] == 1
     assert counts[quiet] == 0
-    assert counts[comment_env.code] == (await comment_env.counts.execute(comment_env.code)).total
+    assert counts[comment_env.code] == (await comment_env.counts.execute(comment_env.code)).unread
 
 
 async def test_the_row_value_follows_writes_reads_and_deletions_immediately(

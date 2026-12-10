@@ -134,7 +134,10 @@ class SqlDealCommentRepository(SqlRepository[DealCommentRow]):
         statement = (
             select(
                 DealCommentRow.action_id,
-                func.count().filter(DealCommentRow.read_at.is_(None)),
+                func.count().filter(
+                    DealCommentRow.read_at.is_(None),
+                    DealCommentRow.author_user_id != DealRow.owner_user_id,
+                ),
                 func.count(),
             )
             .join(DealRow, DealRow.id == DealCommentRow.deal_id)
@@ -160,7 +163,11 @@ class SqlDealCommentRepository(SqlRepository[DealCommentRow]):
             select(func.count().over(), DealRow.deal_code, DealCommentRow.id)
             .select_from(DealCommentRow)
             .join(DealRow, DealRow.id == DealCommentRow.deal_id)
-            .where(DealRow.owner_user_id == owner_id, DealCommentRow.read_at.is_(None))
+            .where(
+                DealRow.owner_user_id == owner_id,
+                DealCommentRow.author_user_id != owner_id,
+                DealCommentRow.read_at.is_(None),
+            )
             .order_by(DealCommentRow.created_at.desc(), DealCommentRow.id.desc())
             .limit(1)
         )

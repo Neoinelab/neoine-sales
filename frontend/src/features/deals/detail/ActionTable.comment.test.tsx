@@ -24,8 +24,7 @@ const commentLink = (row: HTMLElement) => within(row).getByRole('link', { name: 
 
 describe('Actions 표의 Comment 열', () => {
   it('shows each action’s unread and total counts in the Comment column', async () => {
-    // given: A에 읽지 않은 Comment 2건, P에 읽은 Comment 1건이 있고 박영업이 Actions 탭을 연다
-    const { view, a, p } = await openWithAP({ userId: USER_ID.park })
+    const { view, a, p } = await openWithAP({ userId: USER_ID.kim })
     await seedComments(view, [
       { dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '읽지 않은 1', createdAt: '2026-11-12T09:00:00+09:00' },
       { dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '읽지 않은 2', createdAt: '2026-11-12T09:10:00+09:00' },
@@ -51,13 +50,13 @@ describe('Actions 표의 Comment 열', () => {
       { dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: '읽지 않은 2', createdAt: '2026-11-12T09:10:00+09:00' },
     ])
 
-    await screen.findByRole('link', { name: 'Comments 보기 (읽지 않은 2건 / 전체 2건)' })
+    await screen.findByRole('link', { name: 'Comments 보기 (읽지 않은 0건 / 전체 2건)' })
     expect(commentLink(rowWith(view.table, '현장 점검'))).toHaveTextContent('0/0')
   })
 
   it('shows exact counts above 99', async () => {
     // given: A에 읽지 않은 Comment 120건
-    const { view, a } = await openWithAP({ userId: USER_ID.park })
+    const { view, a } = await openWithAP({ userId: USER_ID.kim })
     await seedComments(view, Array.from({ length: 120 }, (_, i) => ({
       dealCode: view.code, actionId: a.id, authorId: USER_ID.root, body: `글 ${i}`, createdAt: `2026-11-12T09:${String(i % 60).padStart(2, '0')}:00+09:00`,
     })))
@@ -97,7 +96,7 @@ describe('Comment 탐색', () => {
     expect(await within(dialog).findByText('조회 계정 Action Comment')).toBeVisible()
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
     expect(icon).toHaveFocus()
-    expect(commentLink(rowWith(view.table, '킥오프 미팅'))).toHaveTextContent('2/2')
+    expect(commentLink(rowWith(view.table, '킥오프 미팅'))).toHaveTextContent('0/2')
   })
 
   // 테스트 코드: CM-074

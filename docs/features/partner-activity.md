@@ -153,7 +153,7 @@ API 문서
 | `DELETE /partner-meetings/{meeting_id}`, "삭제" 버튼 | 401 | 403 읽기 전용(버튼 없음) | 본인이 작성한 기록만(남의 기록 403) | 모든 기록 |
 | `POST /partner-meetings/{meeting_id}/comments`, "댓글" 버튼 | 401 | 모든 활동에 작성 | 모든 활동에 작성 | 모든 활동에 작성 |
 | `DELETE /partner-meetings/{meeting_id}/comments/{comment_id}`, 댓글 제목줄의 "삭제" 버튼 | 401 | 본인이 작성한 댓글만 | 본인이 작성한 댓글만 | 모든 댓글 |
-| `POST /partner-meetings/{meeting_id}/comments/{comment_id}/read`, 댓글 제목줄의 "확인" 버튼 | 401 | 본인 읽음 처리 | 본인 읽음 처리 | 본인 읽음 처리 |
+| `POST /partner-meetings/{meeting_id}/comments/{comment_id}/read`, 댓글 제목줄의 "확인" 버튼 | 401 | 자신이 작성한 Activity에 달린 다른 사람의 댓글 확인 | 자신이 작성한 Activity에 달린 다른 사람의 댓글 확인 | 자신이 작성한 Activity에 달린 다른 사람의 댓글 확인 |
 
 GET은 업무 조회, POST·PUT·DELETE는 업무 쓰기(PL-R2)다. 쓰기는 CSRF 헤더가 필요하다(PL-R9).
 

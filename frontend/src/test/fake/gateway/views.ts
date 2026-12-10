@@ -148,7 +148,7 @@ export function dealRow(ctx: MockContext, deal: Deal): DealRow {
   const comments = data.comments.filter((c) => c.dealCode === deal.code)
   return {
     ...rest,
-    unreadCommentCount: comments.filter((c) => c.readAt === null).length,
+    unreadCommentCount: comments.filter((c) => c.readAt === null && c.authorId !== deal.ownerId).length,
     commentCount: comments.length,
     vendor: vendor ? { id: vendor.id, name: vendor.name } : null,
     owner: userRef(data, deal.ownerId),

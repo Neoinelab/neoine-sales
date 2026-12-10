@@ -236,7 +236,10 @@ class FakeDealRepository(DealCountsMixin, InMemoryStore["Deal"]):
             has_issued_license_contract=any(
                 c.deal_code == deal.id and c.status.is_issued for c in contracts
             ),
-            unread_comment_count=sum(c.read_at is None for c in comments),
+            unread_comment_count=sum(
+                c.read_at is None and c.author_user_id != deal.details.owner_user_id
+                for c in comments
+            ),
             comment_count=len(comments),
         )
 

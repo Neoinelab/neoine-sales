@@ -17,6 +17,7 @@ interface DealRowItemProps {
   columnCount: number
   canWrite: boolean
   canManageAction: boolean
+  unreadCommentCount: number
   onSaved: (message: string) => void
 }
 
@@ -46,7 +47,7 @@ function NextActionCells({ row, today, canWrite, onSaved }: { row: DealRow; toda
 }
 
 /** 목록 한 줄(+ 펼친 빠른 보기). Risk 행 색은 배지 텍스트와 함께 쓴다(색만으로 구분하지 않음). */
-export function DealRowItem({ row, columnCount, canWrite, canManageAction, onSaved }: DealRowItemProps) {
+export function DealRowItem({ row, columnCount, canWrite, canManageAction, unreadCommentCount, onSaved }: DealRowItemProps) {
   const [open, setOpen] = useState(false)
   const { now, today } = useToday()
   const lastUpdated = formatRelativeDays(row.lastUpdatedOn, now)
@@ -87,7 +88,7 @@ export function DealRowItem({ row, columnCount, canWrite, canManageAction, onSav
         </td>
         <NextActionCells row={row} today={today} canWrite={canManageAction} onSaved={onSaved} />
         <td>
-          <CommentCell to={commentsPath} count={{ unread: row.unreadCommentCount, total: row.commentCount }} compose={`${commentsPath}&compose=1`} />
+          <CommentCell to={commentsPath} count={{ unread: unreadCommentCount, total: row.commentCount }} compose={`${commentsPath}&compose=1`} />
         </td>
       </tr>
       {open && (

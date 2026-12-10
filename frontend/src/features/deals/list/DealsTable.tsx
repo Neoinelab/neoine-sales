@@ -1,4 +1,4 @@
-import { canEditAction, type Viewer } from '../../../shared/model/permissions'
+import { canEditAction, canMarkCommentsRead, type Viewer } from '../../../shared/model/permissions'
 import { AMOUNT_LABEL } from '../../../shared/model/money'
 import type { DealRow, DealSortKey } from '../../../shared/model/types'
 import { SortableHeader } from '../../../shared/ui/SortableHeader'
@@ -60,7 +60,15 @@ export function DealsTable({ rows, canWrite, viewer, sort, onSort, onSaved }: De
         </thead>
         <tbody>
           {rows.map((row) => (
-            <DealRowItem key={row.code} row={row} columnCount={COLUMNS.length} canWrite={canWrite} canManageAction={viewer !== undefined && canEditAction(viewer, row.owner.id)} onSaved={onSaved} />
+            <DealRowItem
+              key={row.code}
+              row={row}
+              columnCount={COLUMNS.length}
+              canWrite={canWrite}
+              canManageAction={viewer !== undefined && canEditAction(viewer, row.owner.id)}
+              unreadCommentCount={viewer !== undefined && canMarkCommentsRead(viewer, row.owner.id) ? row.unreadCommentCount : 0}
+              onSaved={onSaved}
+            />
           ))}
         </tbody>
       </table>

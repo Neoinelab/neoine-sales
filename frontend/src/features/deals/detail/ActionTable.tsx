@@ -1,5 +1,5 @@
 import { useToday } from '../../../data/today'
-import { canEditAction, type Viewer } from '../../../shared/model/permissions'
+import { canEditAction, canMarkCommentsRead, type Viewer } from '../../../shared/model/permissions'
 import { isOverdueRow } from '../../../shared/model/risk'
 import type { ActionSortKey, CommentCount, DealAction, DealDetail, NextActionStatus } from '../../../shared/model/types'
 import { CommentCell } from '../../../shared/ui/CommentCell'
@@ -42,6 +42,7 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
   )
   const { today } = useToday()
   const mayEdit = canEdit && me !== null && canEditAction(me, deal.ownerId)
+  const canAcknowledge = me !== null && canMarkCommentsRead(me, deal.ownerId)
   return (
     <div className="dd-scroll dd-action-scroll">
       <table className="dd-table dd-action-table" aria-label="Action 목록">
@@ -81,7 +82,10 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
               <td className="dd-col-short">
                 <CommentCell
                   to="?tab=comments"
-                  count={commentCounts ? (commentCounts[a.id] ?? { unread: 0, total: 0 }) : undefined}
+                  count={commentCounts && {
+                    unread: canAcknowledge ? commentCounts[a.id]?.unread ?? 0 : 0,
+                    total: commentCounts[a.id]?.total ?? 0,
+                  }}
                   compose={onComposeComment ? () => onComposeComment(a) : undefined}
                 />
               </td>

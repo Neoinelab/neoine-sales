@@ -102,8 +102,8 @@ export function isMeetingCommentUnread(comment: PartnerMeetingCommentRecord, use
   return comment.authorId !== userId && !comment.readBy?.includes(userId)
 }
 
-function commentView(data: SeedData, comment: PartnerMeetingCommentRecord, userId: number): MeetingComment {
-  return { id: comment.id, content: comment.content, author: userRef(data, comment.authorId), createdAt: comment.createdAt, unread: isMeetingCommentUnread(comment, userId) }
+function commentView(data: SeedData, comment: PartnerMeetingCommentRecord, unread: boolean): MeetingComment {
+  return { id: comment.id, content: comment.content, author: userRef(data, comment.authorId), createdAt: comment.createdAt, unread }
 }
 
 function view(data: SeedData, record: PartnerMeetingRecord): PartnerMeeting {
@@ -187,7 +187,8 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         const found = sorted(data, records(data).filter((r) => matches(r, query)), query)
         const items = found.slice(offset, offset + limit).map((record) => ({
           ...view(data, record),
-          comments: (record.comments ?? []).map((comment) => commentView(data, comment, user.id)),
+          comments: (record.comments ?? []).map((comment) =>
+            commentView(data, comment, record.authorId === user.id && isMeetingCommentUnread(comment, user.id))),
         }))
         return { items, total: found.length, offset, limit }
       }),
@@ -262,7 +263,7 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         if (!meeting) throw notFound(MEETING_NOT_FOUND)
         const comment = { id: takeId(data.counters, 'pmc'), authorId: user.id, content, createdAt: ctx.clock.now() }
         meeting.comments = [...(meeting.comments ?? []), comment]
-        return commentView(data, comment, user.id)
+        return commentView(data, comment, false)
       }),
     removeComment: (id, commentId) =>
       write(ctx, () => {
@@ -278,8 +279,8 @@ export function createPartnerMeetingsGateway(ctx: MockContext): PartnerMeetingsG
         const user = requireUser(ctx)
         const meeting = records(ctx.store.data).find((record) => record.id === id)
         const comment = meeting?.comments?.find((entry) => entry.id === commentId)
-        if (!comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
-        if (isMeetingCommentUnread(comment, user.id)) comment.readBy = [...(comment.readBy ?? []), user.id]
+        if (!meeting || !comment) throw notFound('미팅 댓글을 찾을 수 없습니다.')
+        if (meeting.authorId === user.id && isMeetingCommentUnread(comment, user.id)) comment.readBy = [...(comment.readBy ?? []), user.id]
       }),
   }
 }

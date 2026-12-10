@@ -66,9 +66,8 @@ describe('상세 팝업의 Comment 영역', () => {
     expect(within(dialog).getByText('등록된 Comment가 없습니다.')).toBeVisible()
   })
 
-  // 다른 sales가 남의 Action에 쓰면 읽지 않음으로 생겨 팝업·행·탭 배지가 늘고 Comments 탭에 연결 Action과 함께 보인다.
   // 테스트 코드: CM-076
-  it('creates an unread comment on another sales action, raises the badges and shows it with its action in the Comments tab', async () => {
+  it('lets a salesperson comment on another Deal without adding to their personal unread count', async () => {
     // given: A에 읽지 않은 Comment 1건이 이미 있고 박영업이 A 팝업을 연다(작성 요청 감시)
     const create = vi.spyOn(gateway.comments, 'create')
     const { view, a } = await openWithAP({ userId: USER_ID.park })
@@ -88,9 +87,8 @@ describe('상세 팝업의 Comment 영역', () => {
 
     // when: 팝업을 닫고 Comments 탭을 연다
     await view.user.click(within(dialog).getByRole('button', { name: '닫기' }))
-    // then: A 행 배지와 탭 배지가 1에서 2로 늘어 있다
-    expect(within(rowWith(view.table, '킥오프 미팅')).getByText('2')).toBeVisible()
-    expect(within(screen.getByRole('tab', { name: /^Comments/ })).getByText('2')).toBeVisible()
+    expect(within(rowWith(view.table, '킥오프 미팅')).getByRole('link', { name: 'Comments 보기 (읽지 않은 0건 / 전체 2건)' })).toHaveTextContent('0/2')
+    expect(screen.getByRole('tab', { name: 'Comments' })).toBeVisible()
     await view.user.click(screen.getByRole('tab', { name: /^Comments/ }))
     const mine = commentItems().find((li) => li.textContent?.includes('견적서 초안 공유함')) as HTMLElement
     expect(within(mine).getByRole('button', { name: 'Action 보기' })).toBeVisible()

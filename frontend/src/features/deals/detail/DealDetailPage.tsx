@@ -7,7 +7,7 @@ import { useDeal } from '../../../data/deals'
 import { useLabels } from '../../../data/labels'
 import { badgeText } from '../../../shared/model/commentBadge'
 import { parseId } from '../../../shared/model/ids'
-import { dealDeleteDenial, canWrite as canWriteRole } from '../../../shared/model/permissions'
+import { canMarkCommentsRead, dealDeleteDenial, canWrite as canWriteRole } from '../../../shared/model/permissions'
 import '../../../shared/ui/kvGrid.css'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
 import { Notice } from '../../../shared/ui/Notice'
@@ -40,7 +40,7 @@ export function DealDetailPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const deal = useDeal(dealCode)
-  const unread = useCommentCounts(dealCode).data?.unread ?? 0
+  const counts = useCommentCounts(dealCode)
   const me = useMe().data ?? null
   const codes = useCodeSet()
   const labels = useLabels()
@@ -66,6 +66,7 @@ export function DealDetailPage() {
   const data = deal.data
   if (!data || !codes.data || !labels.data) return <p role="status">불러오는 중…</p>
 
+  const unread = me !== null && canMarkCommentsRead(me, data.ownerId) ? counts.data?.unread ?? 0 : 0
   const canWrite = canWriteRole(me?.role)
   const deleteDenial = me === null ? '본인 Deal 또는 admin만 삭제할 수 있습니다.' : dealDeleteDenial({ id: me.id, role: me.role }, data.ownerId, data.forecastKey)
 

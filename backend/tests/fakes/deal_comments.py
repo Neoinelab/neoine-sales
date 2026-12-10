@@ -127,6 +127,7 @@ class FakeDealCommentRepository(InMemoryStore["DealComment"]):
             c
             for c in self._items.values()
             if c.read_at is None
+            and c.author_user_id != owner_id
             and self._deals._items[c.deal_code].details.owner_user_id == owner_id
         ]
         first = max(unread, key=lambda c: (c.created_at, c.id), default=None)
@@ -138,7 +139,14 @@ class FakeDealCommentRepository(InMemoryStore["DealComment"]):
         from app.application.deal_comment.views import CommentCount, CommentCounts  # noqa: PLC0415
 
         comments = [c for c in self._items.values() if c.deal_code == deal_code]
-        unread = [c for c in comments if c.read_at is None]
+        deal = self._deals._items.get(deal_code)
+        unread = [
+            c
+            for c in comments
+            if deal is not None
+            and c.read_at is None
+            and c.author_user_id != deal.details.owner_user_id
+        ]
         unread_by_action = Counter(c.action_id for c in unread)
         totals_by_action = Counter(c.action_id for c in comments if c.action_id is not None)
         return CommentCounts(

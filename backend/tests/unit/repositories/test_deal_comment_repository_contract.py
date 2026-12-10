@@ -45,6 +45,15 @@ async def test_owner_unread_target_advances_across_deals_after_acknowledgement(
     newer = await deal_case.add_comment(second.id, "최근", later(2))
     await deal_case.add_comment(first.id, "이미 읽음", later(3), read=True)
     owner_id = first.details.owner_user_id
+    own = make_comment(
+        deal_code=second.id,
+        author=owner_id,
+        deal_owner=uid("former_owner"),
+        now=later(3),
+    )
+    await deal_case.comments.add(own)
+    assert (await deal_case.comments.counts(second.id)).unread == 1
+    assert (await deal_case.deals.get_item(second.id, today=NOW.date())).unread_comment_count == 1
     assert await deal_case.comments.unread_for_owner(owner_id) == (
         2,
         UnreadDealCommentTarget(OTHER, newer.id),

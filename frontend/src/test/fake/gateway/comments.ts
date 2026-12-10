@@ -83,7 +83,7 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
         const user = requireUser(ctx)
         const { data } = ctx.store
         const owned = new Set(data.deals.filter((deal) => deal.ownerId === user.id).map((deal) => deal.code))
-        const deal = user.role === 'user' ? [] : data.comments.filter((comment) => comment.readAt === null && owned.has(comment.dealCode)).sort(recentFirst)
+        const deal = user.role === 'user' ? [] : data.comments.filter((comment) => comment.readAt === null && comment.authorId !== user.id && owned.has(comment.dealCode)).sort(recentFirst)
         const meeting = (data.partnerMeetings ?? [])
           .filter((row) => row.authorId === user.id)
           .flatMap((row) => (row.comments ?? [])
@@ -102,16 +102,17 @@ export function createCommentsGateway(ctx: MockContext): CommentsGateway {
     counts: (dealCode) =>
       read(ctx, () => {
         requireUser(ctx)
-        dealOf(ctx, dealCode)
+        const deal = dealOf(ctx, dealCode)
         const comments = ctx.store.data.comments.filter((c) => c.dealCode === dealCode)
         const byAction: Record<number, { unread: number; total: number }> = {}
         let unread = 0
         for (const c of comments) {
-          if (c.readAt === null) unread += 1
+          const needsAcknowledgement = c.readAt === null && c.authorId !== deal.ownerId
+          if (needsAcknowledgement) unread += 1
           if (c.actionId === null) continue
           const count = byAction[c.actionId] ?? { unread: 0, total: 0 }
           count.total += 1
-          if (c.readAt === null) count.unread += 1
+          if (needsAcknowledgement) count.unread += 1
           byAction[c.actionId] = count
         }
         return { unread, total: comments.length, byAction }

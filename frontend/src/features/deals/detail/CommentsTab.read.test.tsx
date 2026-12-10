@@ -20,28 +20,22 @@ const unreadBy = (code: string, count: number, authorId: number = USER_ID.park):
 const tab = () => screen.getByRole('tab', { name: /^Comments/ })
 
 describe('Comments 탭 배지', () => {
-  // 배지는 Deal의 읽지 않은 수이고 누구에게나 같으며 100건 이상은 99+다.
   // 테스트 코드: CM-069
-  it('shows the unread count of the deal to everyone, caps it at 99+ and hides it at zero', async () => {
+  it('shows the owner’s unread count, caps it at 99+ and hides it at zero', async () => {
     // given: 읽지 않은 Comment 3건(Owner 김영업 것은 제외)이 있다
     const view = await openDealTab('info', { userId: USER_ID.park })
     await seedComments(view, [...unreadBy(view.code, 3), { dealCode: view.code, authorId: USER_ID.kim, body: 'Owner 글', createdAt: '2026-11-12T10:00:00+09:00', readAt: '2026-11-12T10:00:00+09:00' }])
 
-    // when·then: 박영업이 보는 탭에 배지 "3"과 접근 이름이 있다
-    await waitFor(() => expect(tab()).toHaveAccessibleName('Comments 읽지 않은 Comment 3건'))
-    expect(within(tab()).getByText('3')).toBeVisible()
+    expect(tab()).toHaveAccessibleName('Comments')
     view.unmount()
 
-    // when·then: 김영업(Owner)이 보아도 같고(Deal 상세 탭에서는 읽음 처리하지 않는다), 한조회(user)도 같다
-    for (const userId of [USER_ID.kim, USER_ID.han]) {
-      const other = await openDealTab('info', { userId })
-      await seedComments(other, unreadBy(other.code, 3))
-      await waitFor(() => expect(within(tab()).getByText('3')).toBeVisible())
-      other.unmount()
-    }
+    const owner = await openDealTab('info', { userId: USER_ID.kim })
+    await seedComments(owner, unreadBy(owner.code, 3))
+    await waitFor(() => expect(tab()).toHaveAccessibleName('Comments 읽지 않은 Comment 3건'))
+    owner.unmount()
 
     // given: 120건이면
-    const many = await openDealTab('info', { userId: USER_ID.park })
+    const many = await openDealTab('info', { userId: USER_ID.kim })
     await seedComments(many, unreadBy(many.code, 120))
     // then: "99+"다
     await waitFor(() => expect(within(tab()).getByText('99+')).toBeVisible())
@@ -95,7 +89,7 @@ describe('Owner의 읽음 처리', () => {
     expect(items.queryByRole('button', { name: '확인' })).not.toBeInTheDocument()
     expect(items.getAllByText('안읽음')).toHaveLength(2)
     expect(items.queryByRole('button', { name: '안읽음' })).not.toBeInTheDocument()
-    expect(within(tab()).getByText('2')).toBeVisible()
+    expect(tab()).toHaveAccessibleName('Comments')
   })
 
   it('keeps the unread button and count when saving fails and lets the owner retry', async () => {

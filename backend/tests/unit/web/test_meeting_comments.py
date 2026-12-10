@@ -19,8 +19,13 @@ async def test_comments_are_scoped_to_the_activity_and_ordered_for_readers() -> 
         activity = {row["id"]: row for row in response.json()["items"]}
         assert activity[other["id"]]["comments"] == []
         assert activity[meeting["id"]]["comments"] == [
+            {**first.json(), "unread": False},
+            {**second.json(), "unread": False},
+        ]
+        owner_activity = {row["id"]: row for row in (await c["kim"].get(URL)).json()["items"]}
+        assert owner_activity[meeting["id"]]["comments"] == [
             {**first.json(), "unread": True},
-            {**second.json(), "unread": True},
+            {**second.json(), "unread": False},
         ]
         assert first.json()["content"] == "먼저 작성\n둘째 줄"
         assert first.json()["author"]["id"] != meeting["author"]["id"]
