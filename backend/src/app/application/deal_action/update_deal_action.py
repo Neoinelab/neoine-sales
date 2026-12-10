@@ -3,7 +3,9 @@ from typing import TYPE_CHECKING
 from app.application.deal.history_writer import write_history
 from app.application.deal_action.type_choice import choose_action_type
 from app.domain.deal_action.acted_on import ensure_acted_on_in_range
+from app.domain.deal_action.errors import DealActionEditForbiddenError
 from app.domain.deal_action.history import action_updated_draft
+from app.domain.deal_action.policy import can_edit_action
 
 if TYPE_CHECKING:
     from app.application.deal.inputs import Actor
@@ -15,9 +17,9 @@ if TYPE_CHECKING:
 
 
 class UpdateDealAction:
-    """Action의 내용을 고친다. 판정 순서는 없음(404) -> 담당자 아님(403) -> 입력 오류(422).
+    """Action의 내용을 고친다. 판정 순서는 없음(404) -> Deal 관리 권한 없음(403) -> 입력 오류(422).
 
-    내용이 그대로면 저장도 이력도 없다. 스냅숏·수행자·수행 일시·Deal은 바뀌지 않는다.
+    내용이나 수행일이 바뀌면 실제 작업자를 Deal History에 남긴다.
     """
 
     def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
@@ -30,7 +32,10 @@ class UpdateDealAction:
         now = self._clock.now()
         async with self._uow_factory() as uow:
             action = await uow.deal_actions.get(action_id)
-            action.ensure_editable_by(actor.user_id, actor.role)
+            deal = await uow.deals.get(action.deal_code, for_update=True)
+            if not can_edit_action(actor.user_id, actor.role, deal.details.owner_user_id):
+                raise DealActionEditForbiddenError
+            action = await uow.deal_actions.get(action_id)
             before, before_on = action.content, action.acted_on
             action_type = await choose_action_type(
                 uow, data.content.action_type, actor.user_id, now
@@ -38,7 +43,6 @@ class UpdateDealAction:
             after = data.content.to_content(action_type)
             new_on = data.acted_on
             if new_on is not None and new_on != before_on:
-                deal = await uow.deals.get(action.deal_code)
                 ensure_acted_on_in_range(new_on, now=now, deal_registered_at=deal.created_at)
             if action.revise(after, now, acted_on=new_on):
                 await uow.deal_actions.update(action)

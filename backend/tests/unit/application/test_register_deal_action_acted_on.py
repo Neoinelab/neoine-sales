@@ -52,7 +52,7 @@ def _seoul(local_tz: Callable[[str], None]) -> None:
 async def code(action_env: ActionEnv) -> str:
     """2026-11-01 09:00에 등록된 Deal을 만들고 서버 시계를 T로 맞춘다."""
     action_env.set_clock(_at(1, 9))
-    view = await action_env.env.new_deal()
+    view = await action_env.env.new_deal(owner_user_id=KIM.user_id)
     action_env.set_clock(T)
     return view.item.deal.id.value
 
@@ -396,12 +396,5 @@ async def test_editing_and_next_action_status_change_keep_the_acted_on(
 async def test_another_requester_with_a_past_acted_on_is_recorded_as_that_requester(
     action_env: ActionEnv, code: str
 ) -> None:
-    """수행일을 지정해도 담당자는 요청자다.
-
-    테스트 코드: AC-092
-    """
-    # when: PARK이 지난 수행일로 등록한다
-    action = await action_env.act(PARK, code=code, advance=0, acted_on=date(2026, 11, 10))
-
-    # then: 담당자는 PARK이다
-    assert (await action_env.stored(action.id)).actor_user_id == PARK.user_id
+    await action_env.act(PARK, code=code, advance=0, acted_on=date(2026, 11, 10))
+    assert (await action_env.entries(code))[-1].changed_by == PARK.user_id

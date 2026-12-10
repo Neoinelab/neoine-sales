@@ -41,7 +41,7 @@
 
 | 용어 | 뜻 |
 | --- | --- |
-| 카탈로그 | 리포트에 쓸 수 있는 필드 46개(Deal 30 + Deal Actions 12 + Comments 4)와 한도·어휘. 여기 없는 key는 어떤 경로로도 SQL에 닿지 않는다 |
+| 카탈로그 | 리포트에 쓸 수 있는 필드 45개(Deal 30 + Deal Actions 11 + Comments 4)와 한도·어휘. 여기 없는 key는 어떤 경로로도 SQL에 닿지 않는다 |
 | 정의 | 조회 요청 하나: `columns`(컬럼 목록), `conditions`(조건 목록), `combine`(and/or), `row_limit` |
 | 컬럼 | 필드 + 표시 이름·포맷·앞 N자·그룹핑·집계·정렬 |
 | 그룹핑 리포트 | 그룹 컬럼(`group: true`)이 하나라도 있는 정의. 나머지 컬럼은 모두 집계가 된다 |
@@ -93,7 +93,6 @@
 | 31 | `action.action` | 진행사항 | text | |
 | 32 | `action.next_action` | Next Action | text | |
 | 33 | `action.comment` | Comment(Action) | text | 그 Action에 연결된 Action Comment만 작성 순으로 줄바꿈으로 이은 값. 없으면 null(RQ-R60) |
-| 34 | `action.actor` | 수행자 | user | 값 id, 출처 `users` |
 | 35 | `action.type` | Action 유형 | code | 값 id, 출처 `action_types` |
 | 36 | `action.next_action_status` | Next Action 상태 | code | 정적: Next Action 상태 3개와 그 라벨(NA-R1) |
 | 37 | `action.status` | 당시 Status | code | 값 key, 출처 `status_codes`. Action 등록 요청 시점 값(수행일 당시 아님, AC-R37) |
@@ -121,12 +120,14 @@
 
 ### 2.3 비즈니스 규칙
 
+저장 리포트의 기존 `action.actor` 컬럼과 조건은 `deal.owner`로 전환한다. 조회와 집계에는 현재 Deal 담당자가 사용된다.
+
 카탈로그 (`GET /reports/fields`)
 - **RQ-R1** `GET /reports/fields`와 `POST /reports/query`는 로그인한 모든 역할이 부른다(업무 조회, PL-R2). `POST /reports/query`는 POST지만 저장·변경이 없어 역할 가드가 없고 `user`도 실행한다. 미인증은 401 `unauthenticated`(PL-R5), `POST`는 CSRF 헤더가 없으면 403 `csrf`(PL-R9, 판정 순서 PL-R4). 두 경로 모두 아무것도 저장하지 않는다. 모든 역할이 모든 Deal을 대상으로 같은 결과를 받는다.
-- **RQ-R2** 카탈로그 응답은 정확히 `{limits, entities, formats, operators, aggregates, relative_periods, fields}`다. `fields`는 2.2 표의 46개를 `deal.*` 30개, `action.*` 12개, `comment.*` 4개 순으로 담는다. 각 항목은 `{key, label, entity, type, formats, default_format, unit, operators, aggregates, default_aggregate, groupable, filterable, requires_grouping, deal_number, value_kind, options, options_source, options_category}`다. 필드 키의 접두어는 `entity`와 같다. `entities`는 Deal, Deal Actions, Comments 순이다.
+- **RQ-R2** 카탈로그 응답은 정확히 `{limits, entities, formats, operators, aggregates, relative_periods, fields}`다. `fields`는 2.2 표의 45개를 `deal.*` 30개, `action.*` 11개, `comment.*` 4개 순으로 담는다. 각 항목은 `{key, label, entity, type, formats, default_format, unit, operators, aggregates, default_aggregate, groupable, filterable, requires_grouping, deal_number, value_kind, options, options_source, options_category}`다. 필드 키의 접두어는 `entity`와 같다. `entities`는 Deal, Deal Actions, Comments 순이다.
 - **RQ-R3** 각 필드의 `formats`·`default_format`·`operators`·`aggregates`는 2.2 형식별 허용표대로다. text·code·user·number는 `formats: []`, `default_format: null`이다. 숫자 필드는 `default_aggregate`가 있고(금액·Users count 합계, Status 체류 일수 평균) `deal_number: true`이며, 그 밖의 필드는 `default_aggregate: null`·`deal_number: false`다.
 - **RQ-R4** `unit`이 있는 필드는 `deal.amount`(`"krw"`, 원 단위) 하나뿐이다. `action.count`는 `operators: []`·`aggregates: []`·`default_aggregate: "count"`·`groupable: false`·`filterable: false`·`requires_grouping: true`·`deal_number: false`이며, `requires_grouping: true`인 필드는 이것 하나다. 그 밖의 필드는 모두 `groupable: true`·`filterable: true`다.
-- **RQ-R5** code·user 필드의 조건 값: 정적 선택지 필드(Forecast 구분·견적 제출·POC 상태·경고·Next Action 상태)는 `value_kind: "key"`와 `options: [{value, label}]`(2.2 표 순서)를 갖고 `options_source: null`이다. 경고의 선택지는 overdue·stale 둘뿐이다(결과 값의 "기한초과·미업데이트"는 선택지가 아니다). 출처 필드는 `options: null`과 `options_source`(`users`·`vendors`·`status_codes`·`forecast_codes`·`bant_labels`·`action_types`)를 갖고, `value_kind`는 담당자·수행자·Vendor·BANT·Action 유형이 `"id"`, Status·Forecast(당시 포함)가 `"key"`다. BANT 필드는 `options_category`(budget·authority·need·timeline)를 갖고 그 밖은 null이다.
+- **RQ-R5** code·user 필드의 조건 값: 정적 선택지 필드(Forecast 구분·견적 제출·POC 상태·경고·Next Action 상태)는 `value_kind: "key"`와 `options: [{value, label}]`(2.2 표 순서)를 갖고 `options_source: null`이다. 경고의 선택지는 overdue·stale 둘뿐이다(결과 값의 "기한초과·미업데이트"는 선택지가 아니다). 출처 필드는 `options: null`과 `options_source`(`users`·`vendors`·`status_codes`·`forecast_codes`·`bant_labels`·`action_types`)를 갖고, `value_kind`는 담당자·Vendor·BANT·Action 유형이 `"id"`, Status·Forecast(당시 포함)가 `"key"`다. BANT 필드는 `options_category`(budget·authority·need·timeline)를 갖고 그 밖은 null이다.
 - **RQ-R6** `limits` = `{columns_min: 1, columns_max: 30, conditions_max: 20, row_limits: [100, 1000, 10000], default_row_limit: 1000, statement_timeout_seconds: 10, text_value_max: 200, list_value_max: 100, last_n_days_max: 3650, label_max: 100, prefix_max: 200}`. 어휘(모두 이 순서):
   - `formats`: `[{key, label, affects_query}]` = ymd "연-월-일"(true), ymd_hm "연-월-일 시:분"(false), year "연도"(true), quarter "분기"(true), month "월"(true), weekday "요일"(false), relative "상대 시각"(false). 예전 포맷(as_is·prefix·name·key·thousands·krw_thousand·krw_million·decimal1·percent_share)은 없다.
   - `operators`: `[{key, label, value}]` = contains "포함"(text), equals "같음"(text), starts_with "시작"(text), is_empty "비어 있음"(none), is_not_empty "비어 있지 않음"(none), in "다음 중 하나"(list), not_in "다음이 아님"(list), eq "="·ne "≠"·gt ">"·gte "≥"·lt "<"·lte "≤"(number), between "범위"(range — 날짜·시각 필드는 날짜 범위로 해석), before "이전"(date), after "이후"(date), relative "상대 기간"(relative).
@@ -194,7 +195,7 @@
 - **RQ-R43** 컬럼 설정(선택한 칩 아래 한 줄, `section` "컬럼 설정: <이름>"): 첫 칸에 컬럼 이름, 이어서 "표시 이름"(최대 100자, 자리 표시 = 필드 이름), "포맷"(포맷이 있는 필드만, 카탈로그 라벨 + 묶음 포맷이면 " (묶음)"), "앞 N자만 보기" 체크박스와 "앞 N자의 N"(1~200, 켜기 전에는 비활성, 켜면 비어 있을 때 20), "그룹핑" 체크박스(`groupable: false`면 비활성), "집계"(그룹핑 리포트의 비그룹·잠기지 않은 컬럼에서만 활성, 비활성이고 값이 없으면 "—", 그룹핑이 없으면 옆에 "(그룹핑이 있을 때)"), "정렬"("정렬 없음"·"오름차순"·"내림차순", 기본 정렬 없음). 칸 이름은 `aria-label`·`title`이고 위반 문구는 줄 아래(표시 이름·포맷·앞 N자·그룹핑·집계·정렬 순)다. 포맷을 바꿔도 앞 N자는 유지된다.
 - **RQ-R44** 집계 자동 맞춤: 그룹 컬럼이 생기면 집계가 비어 있는 비그룹 컬럼에 기본 집계(숫자 기본, 없으면 "건수", 건수도 없으면 첫 선택지)를 채우고, 그 뒤에 추가한 컬럼도 같다(그룹핑 중 빈 집계 선택지는 없다). 그룹 컬럼이 모두 없어지면(체크 해제·컬럼 빼기) 모든 집계를 비운다. 컬럼을 그룹으로 바꾸면 그 컬럼 집계를 비운다. Action 건수는 그룹핑을 켤 수 없고 집계가 "건수"로 잠긴다. 화면은 서버가 거절할 조합을 미리 막지 않는다(최종 판정은 서버).
 - **RQ-R45** 조건 행(카드 "조건"): 결합 라디오(`legend` "조건 결합") "모든 조건을 만족(AND)"·"하나라도 만족(OR)", 기본 AND. 조건이 없으면 "조건이 없으면 모든 Deal이 대상입니다"(Action 행이면 "…모든 Action이…"). 행은 접속어(둘째 행부터 결합의 대문자 AND/OR) · "조건 N 필드"(조건에 쓸 수 있는 필드만) · "조건 N 연산자"(그 필드의 연산자, 카탈로그 라벨) · 값 · "조건 N 삭제"이고 삭제하면 번호가 다시 매겨진다. 새 조건(필드 목록 "+조건" 또는 "+ 조건 추가" = 첫 조건 가능 필드)과 필드 변경은 연산자를 그 필드의 첫 연산자로, 값을 빈 값으로 둔다. 연산자를 바꾸면 값 모양이 같을 때만 값을 유지한다. 20개면 "+ 조건 추가" 비활성과 "조건은 최대 20개입니다".
-- **RQ-R46** 조건 값 입력(연산자 모양별): none은 입력 칸 없음, text는 "조건 N 값"(최대 200자), number는 정수 칸(금액 필드는 원 단위 금액 입력 — 숫자·콤마만, 입력 중 콤마 자동, 옆에 "(원)", UI-R12), range는 "조건 N 시작"·"~"·"조건 N 끝"(금액이면 둘 다 금액 입력과 "(원)", Users count·일수에는 "(원)" 없음), date는 날짜 입력(`DateInput`, UI-R1~R11), 날짜 범위는 시작·끝 날짜 입력, relative는 "조건 N 기간"(카탈로그 순서 8개, 새 값 기본 "올해")과 최근 N일일 때만 "조건 N 일수"다. list는 다중 선택(UI-R22~R24)이며 접근성 이름은 "조건 N 값"과 선택 요약을 포함한다. 선택한 값이 없으면 "선택"을 표시하고, 값이 있으면 "N개 선택"과 모든 선택값의 이름을 표시한다. "선택 해제"로 모두 해제할 수 있다. 목록 선택지는 정적 선택지는 카탈로그 순서, 담당자·수행자는 퇴사자 포함 사용자 목록, Vendor는 Vendor 목록, Status·Forecast는 코드 순서(CD-R5), BANT는 그 구분의 Label만, Action 유형은 유형 목록이며 목록을 읽지 못하면 오류 배너를 함께 보인다.
+- **RQ-R46** 조건 값 입력(연산자 모양별): none은 입력 칸 없음, text는 "조건 N 값"(최대 200자), number는 정수 칸(금액 필드는 원 단위 금액 입력 — 숫자·콤마만, 입력 중 콤마 자동, 옆에 "(원)", UI-R12), range는 "조건 N 시작"·"~"·"조건 N 끝"(금액이면 둘 다 금액 입력과 "(원)", Users count·일수에는 "(원)" 없음), date는 날짜 입력(`DateInput`, UI-R1~R11), 날짜 범위는 시작·끝 날짜 입력, relative는 "조건 N 기간"(카탈로그 순서 8개, 새 값 기본 "올해")과 최근 N일일 때만 "조건 N 일수"다. list는 다중 선택(UI-R22~R24)이며 접근성 이름은 "조건 N 값"과 선택 요약을 포함한다. 선택한 값이 없으면 "선택"을 표시하고, 값이 있으면 "N개 선택"과 모든 선택값의 이름을 표시한다. "선택 해제"로 모두 해제할 수 있다. 목록 선택지는 정적 선택지는 카탈로그 순서, 담당자는 퇴사자 포함 사용자 목록, Vendor는 Vendor 목록, Status·Forecast는 코드 순서(CD-R5), BANT는 그 구분의 Label만, Action 유형은 유형 목록이며 목록을 읽지 못하면 오류 배너를 함께 보인다.
 - **RQ-R47** 조회 요청 만들기: 컬럼은 `field`, `group`, 표시 이름(앞뒤 공백을 지운 값이 비었거나 필드 이름과 같으면 생략), `format`(있을 때만), `prefix_length`(앞 N자를 켰을 때만), `aggregate`·`sort`(있을 때만)를, 조건은 `field`·`operator`·`value`(값 없는 연산자는 생략)를, 그리고 `combine`·`row_limit`을 보낸다(게이트웨이가 snake_case로 바꿈). 숫자는 콤마를 빼고 정수로 읽고(안전 정수 범위), id 목록은 숫자로, 금액은 입력한 원 그대로, 날짜는 ISO `YYYY-MM-DD`, 상대 기간은 `{period}`(최근 N일만 `days` 포함 — 최근 n개월은 일수 칸이 남아도 보내지 않음). 읽을 수 없는 입력이 하나라도 있으면 **요청을 보내지 않고** 그 칸 아래에 문구를 보인다(`aria-invalid`): 빈 텍스트 "값을 입력하세요", 빈 목록 "하나 이상 선택하세요", 정수가 아님 "정수로 입력하세요", 범위 시작 > 끝 "시작이 끝보다 클 수 없습니다", 빈 날짜 "날짜를 고르세요", 덜 쳤거나 틀린 날짜는 날짜 입력 규칙의 문구(UI-R7), 최근 N일의 N "1~3650 사이 정수를 입력하세요", 앞 N자의 N "1~200 사이 정수를 입력하세요". 작성 탭에 머문다.
 - **RQ-R48** 최대 행·조회(카드 "최대 행과 조회"): "최대 행" 선택지는 카탈로그 `row_limits`(표시 100·1,000·10,000), 기본 1,000. "조회" 버튼은 컬럼이 없거나 조회 중이면 비활성이고 조회 중에는 "조회 중…"이다(두 번째 조회를 막음).
 - **RQ-R49** 조회 결과 처리: 성공하면 결과 탭으로 옮긴다(매 성공마다). 실패하면 작성 탭에 머물고 조회 버튼 아래에 알림(`role=alert`)을 보이며 결과 탭에는 마지막 성공 결과가 그대로 남는다. 정의 위반(`invalid-report`)이면 "고칠 곳 N개"와 항목별 "<위치>: <서버 문구>" 목록이고, 위치 이름은 "컬럼 i(<칩 이름>)"·"조건 i(<필드 이름>)"·"컬럼"·"조건"·"조건 결합"·"최대 행"이며 위치를 모르는 위반(예전 최상위 `sort` 등)은 위치 없이 요약에만 보인다. 같은 위반을 해당 칩(칩 아래)·컬럼 설정 칸·조건 행·결합·최대 행 아래에도 보인다(위반 위치는 마지막 조회 때의 index → 화면 항목으로 옮김). 그 항목을 고치면(컬럼 설정 변경, 조건 필드·연산자·값 변경, 컬럼·조건 추가·삭제는 목록 위반, 결합·최대 행 변경) 그 표시가 사라지고, 지운 컬럼·조건의 위반은 사라지며, 남은 위반이 없으면 요약도 없다. 시간 초과·연결 끊김·그 밖의 오류는 서버 문구(게이트웨이 문구, PL-R37·PL-R39) 한 줄이다. 다음 조회가 성공하면 실패 알림이 사라진다.
@@ -325,7 +326,7 @@ RQ-R38~RQ-R56.
 | 코드 | 케이스 | 규칙·UC | 층 | 테스트 위치 |
 | --- | --- | --- | --- | --- |
 | RQ-001 | 로그인한 사용자는 필드 카탈로그를 받고 미인증은 401이다 | RQ-R1, RQ-R2, RQ-UC1 | backend | `web/test_report_routes.py` |
-| RQ-002 | 카탈로그는 Deal 30개·Deal Actions 12개를 정해진 key·이름·순서로 담는다 | RQ-R2, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
+| RQ-002 | 카탈로그는 Deal 30개·Deal Actions 11개를 정해진 key·이름·순서로 담는다 | RQ-R2, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-003 | 필드마다 형식별 포맷·연산자·집계와 기본값을 갖는다 | RQ-R3, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-004 | 숫자 필드는 포맷이 없고 금액만 원 단위이며 이름이 '금액'이다 | RQ-R3, RQ-R4, RQ-UC1 | backend | `application/test_list_report_fields.py`, `domain/test_report_catalog.py`, `web/test_report_routes.py` |
 | RQ-005 | Action 건수는 그룹핑 전용·조건 불가·집계 건수 고정이다 | RQ-R4, RQ-UC1 | backend | `domain/test_report_catalog.py` |
@@ -457,9 +458,9 @@ RQ-R38~RQ-R56.
 - When `GET /reports/fields`를 부르고, 로그인하지 않은 채 같은 경로를 부른다
 - Then 첫 요청은 200이고 본문 키는 정확히 `limits`·`entities`·`formats`·`operators`·`aggregates`·`relative_periods`·`fields`, `fields` key 순서는 카탈로그 순서, `entities` key는 `deal`·`action`·`comment`이며, 둘째 요청은 401 `unauthenticated`다
 
-### RQ-002 카탈로그는 Deal 30개·Deal Actions 12개·Comments 4개를 담는다
+### RQ-002 카탈로그는 Deal 30개·Deal Actions 11개·Comments 4개를 담는다
 - When 카탈로그를 읽는다
-- Then 필드 46개의 키·이름·순서는 2.2 표와 같고, 각 필드의 키 접두어가 `entity`와 같다.
+- Then 필드 45개의 키·이름·순서는 2.2 표와 같고, 각 필드의 키 접두어가 `entity`와 같다.
 
 ### RQ-003 필드마다 형식별 포맷·연산자·집계와 기본값을 갖는다
 - When 카탈로그를 읽는다
@@ -631,8 +632,8 @@ RQ-R38~RQ-R56.
 - Then 각 행의 경고 라벨("기한초과"·"미업데이트"·"기한초과·미업데이트"·null), 체류 일수, 최종 업데이트일이 같은 Deal의 Deals 목록 `risk`·`status_days`·`last_updated_on`과 같다
 
 ### RQ-041 코드·사용자·연락처 필드는 이름으로 보이고 퇴사자는 (퇴사)가 붙는다
-- Given 퇴사한 "kim2"가 담당자이고 Status 진행 중·Vendor SAP·고객 연락처(회사 "ACME", 이름 "홍길동")·지난 파트너 연결 "OldP"와 활성 파트너 연결(회사 "NewP", 이름 "김파트너")인 Deal, 수행자 KIM의 Action
-- When 컬럼 `[deal.owner, deal.status, deal.vendor, deal.customer_company, deal.customer_contact, deal.partner_company, deal.partner_contact, action.actor]`로 조회한다
+- Given 퇴사한 "kim2"가 담당자이고 Status 진행 중·Vendor SAP·고객 연락처(회사 "ACME", 이름 "홍길동")·지난 파트너 연결 "OldP"와 활성 파트너 연결(회사 "NewP", 이름 "김파트너")인 Deal, 진행사항이 있는 Action
+- When 컬럼 `[deal.owner, deal.status, deal.vendor, deal.customer_company, deal.customer_contact, deal.partner_company, deal.partner_contact, action.action]`로 조회한다
 - Then 값은 "kim2(퇴사)", Status 코드 이름, "SAP", "ACME", "홍길동", "NewP", "김파트너", KIM 표시 이름이다
 
 ### RQ-042 날짜 묶음 포맷은 분기·월·연도 경계를 지키고 표시 전용 포맷은 원래 값으로 묶는다

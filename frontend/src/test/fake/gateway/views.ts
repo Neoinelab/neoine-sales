@@ -36,9 +36,9 @@ export function userView(record: UserRecord): User {
 }
 
 export function actionView(data: SeedData, record: ActionRecord): DealAction {
-  const { actorId, typeId, ...rest } = record
+  const { typeId, ...rest } = record
   const type = data.actionTypes.find((t) => t.id === typeId)
-  return { ...rest, typeId, type: type?.name ?? String(typeId), actor: userRef(data, actorId) }
+  return { ...rest, typeId, type: type?.name ?? String(typeId) }
 }
 
 /** Comment 레코드 → 화면용 객체. 연결 Action 요약은 응답 시점 Action의 현재 값이다(Deal Comment는 null). */

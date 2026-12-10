@@ -17,12 +17,11 @@ describe('nextActionSort', () => {
   it.each([
     ['actedAt', 'desc'],
     ['dueDate', 'asc'],
-    ['actor', 'asc'],
     ['type', 'asc'],
     ['nextActionStatus', 'asc'],
   ] as const)('starts a new column %s in its natural order %s', (key, order) => {
     // given: 다른 열로 정렬한 상태다.
-    const from = key === 'actor' ? { sort: 'type', order: 'desc' } : { sort: 'actor', order: 'desc' }
+    const from = key === 'type' ? { sort: 'dueDate', order: 'desc' } : { sort: 'type', order: 'desc' }
 
     // when·then: 새 열을 고르면 그 열의 자연 방향이 된다.
     expect(nextActionSort(from as never, key)).toEqual({ sort: key, order })
@@ -30,7 +29,7 @@ describe('nextActionSort', () => {
 
   // 같은 열을 다시 고르면 방향이 바뀐다.
   // 테스트 코드: NA-063
-  it.each(['actedAt', 'dueDate', 'actor', 'type', 'nextActionStatus'] as ActionSortKey[])(
+  it.each(['actedAt', 'dueDate', 'type', 'nextActionStatus'] as ActionSortKey[])(
     'flips the direction when the same column %s is chosen again',
     (key) => {
       // when: 오름차순·내림차순 상태에서 같은 열을 다시 고른다.
@@ -58,12 +57,12 @@ describe('nextActionSort', () => {
   // 정렬 상태를 바꿔도 입력 객체는 바뀌지 않는다.
   it('does not change its input', () => {
     // given: 담당자 오름차순 정렬 상태다.
-    const current = { sort: 'actor', order: 'asc' } as const
+    const current = { sort: 'type', order: 'asc' } as const
 
     // when: 같은 열을 다시 골라 다음 상태를 만든다.
-    nextActionSort(current, 'actor')
+    nextActionSort(current, 'type')
 
     // then: 원래 상태 객체는 그대로다.
-    expect(current).toEqual({ sort: 'actor', order: 'asc' })
+    expect(current).toEqual({ sort: 'type', order: 'asc' })
   })
 })

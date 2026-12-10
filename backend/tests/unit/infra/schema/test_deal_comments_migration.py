@@ -16,7 +16,6 @@ import pytest
 
 from tests.support.raw_sql import run_sql
 from tests.support.schema_catalog import (
-    head_revision,
     then_schema_is_at,
     when_operator_attempts_downgrade,
     when_operator_upgrades,
@@ -28,7 +27,7 @@ if TYPE_CHECKING:
 pytestmark = pytest.mark.integration
 
 PARENT = "a9d3f5c7e214"
-HEAD = head_revision()
+COMMENT_REVISION = "d2f6b8a4c931"
 C1 = datetime(2026, 11, 10, 9, 0, tzinfo=UTC)
 U1 = datetime(2026, 11, 12, 15, 30, tzinfo=UTC)
 
@@ -124,11 +123,11 @@ async def test_upgrade_copies_each_memo_into_an_action_comment_and_drops_the_col
     )
     actions_before = await run_sql(blank_database, ACTION_ROWS)
 
-    # when: head까지 올린다
-    await when_operator_upgrades(blank_database)
+    # when: Comment 리비전까지 올린다
+    await when_operator_upgrades(blank_database, target=COMMENT_REVISION)
 
     # then: 버전은 head이고 Comment는 X·Z 2행이며 값·작성자·시각이 Action의 것 그대로다
-    await then_schema_is_at(blank_database, HEAD)
+    await then_schema_is_at(blank_database, COMMENT_REVISION)
     comments = await run_sql(blank_database, COMMENTS)
     assert [tuple(row) for row in comments] == [
         (1, 1, 1, "요구사항 정리", C1, U1),
@@ -155,8 +154,8 @@ async def test_upgrade_keeps_multiline_memos_whole_skips_blank_ones_and_writes_n
     )
     await run_sql(blank_database, INSERT_HISTORY)
 
-    # when: head까지 올린다
-    await when_operator_upgrades(blank_database)
+    # when: Comment 리비전까지 올린다
+    await when_operator_upgrades(blank_database, target=COMMENT_REVISION)
 
     # then: M의 Comment는 본문 "기존\n전달 완료" 1건이고 W는 Comment가 없다
     comments = await run_sql(blank_database, COMMENTS)
@@ -188,9 +187,9 @@ async def test_upgrade_aborts_without_any_change_when_the_copy_count_is_wrong(
 
     monkeypatch.setattr(alembic_op, "execute", execute_dropping_one_copied_row)
 
-    # when: head까지 올리면 RuntimeError로 중단된다
+    # when: Comment 리비전까지 올리면 RuntimeError로 중단된다
     with pytest.raises(RuntimeError) as aborted:
-        await when_operator_upgrades(blank_database)
+        await when_operator_upgrades(blank_database, target=COMMENT_REVISION)
 
     # then: 문구에 넣은 수와 대상 수가 들어 있다
     assert str(aborted.value) == (
@@ -212,9 +211,9 @@ async def test_downgrade_refills_memo_from_the_action_comments_and_loses_deal_co
     테스트 코드: CM-044
     """
     # given: Memo "요구사항 정리"를 옮긴 X, Comment 없는 Y, upgrade 뒤 X에 쓴 Comment "추가"와
-    #   Deal Comment 1건이 있는 head DB
+    #   Deal Comment 1건이 있는 Comment 리비전 DB
     await _seed_parent(blank_database, [(1, "요구사항 정리", 1, C1, U1), (2, "", 2, C1, U1)])
-    await when_operator_upgrades(blank_database)
+    await when_operator_upgrades(blank_database, target=COMMENT_REVISION)
     later = datetime(2026, 11, 17, 9, 0, tzinfo=UTC)
     await run_sql(
         blank_database,
@@ -225,7 +224,7 @@ async def test_downgrade_refills_memo_from_the_action_comments_and_loses_deal_co
     )
     actions_before = await run_sql(blank_database, ACTION_ROWS)
 
-    # when: Comment 리비전의 부모까지(읽음 리비전과 Comment 리비전을) 되돌린다
+    # when: Comment 리비전의 부모까지 되돌린다
     outcome = await when_operator_attempts_downgrade(blank_database, target=PARENT)
 
     # then: 중단되지 않고 버전이 부모이며 memo는 NOT NULL·서버 기본값 없음이다

@@ -18,7 +18,7 @@ afterEach(() => vi.restoreAllMocks())
 type View = Awaited<ReturnType<typeof renderAt>>
 
 const CHECKBOX = '저장 시 이전 Next Action을 종료(수행)로 바꿈'
-const OTHERS_HINT = '다른 담당자의 Next Action이라 상태는 바꾸지 않습니다.'
+const OTHERS_HINT = 'Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.'
 const FILL = '이전 Next Action을 진행사항에 채우기'
 const CHANGED = '이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요.'
 const KIM_BASIS_ID = 4
@@ -335,7 +335,7 @@ describe('저장 결과', () => {
       type: 'https://neoine-sales.example/problems/forbidden',
       title: 'forbidden',
       status: 403,
-      detail: '본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다.',
+      detail: 'Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.',
     })
     vi.spyOn(gateway.actions, 'create').mockRejectedValue(forbidden)
     const { user, dialog, form } = await openDeal1()
@@ -345,7 +345,7 @@ describe('저장 결과', () => {
     await register(user, form)
 
     // then: 팝업 안에 서버 문구가 보인다
-    expect(await within(dialog).findByRole('alert')).toHaveTextContent('본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다.')
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.')
     // then: 진행사항이 그대로다
     expect(within(form).getByLabelText('진행사항')).toHaveValue('계약서 초안 검토')
   })

@@ -2,22 +2,16 @@
 
 from datetime import date
 
-from app.domain.auth.principal import Role
 from app.domain.deal_action.next_action_status import NextActionStatus
-from app.domain.user.value_objects import UserRef
 from app.web.schemas.deal_action import DealActionResponse
 from tests.factories import later, make_deal_action
-from tests.support.user_ids import ACTOR_ID
 
 
 def _response(
     action: str = "킥오프 미팅", next_action: str = "요구사항 문서 전달"
 ) -> dict[str, object]:
-    entity = make_deal_action(
-        later(5), actor_user_id=ACTOR_ID, action=action, next_action=next_action
-    )
-    ref = UserRef(id=ACTOR_ID, name="수행자", resigned=False, role=Role.SALES)
-    return DealActionResponse.from_entity(entity, {ACTOR_ID: ref}).model_dump(mode="json")
+    entity = make_deal_action(later(5), action=action, next_action=next_action)
+    return DealActionResponse.from_entity(entity).model_dump(mode="json")
 
 
 def test_progress_only_action_serializes_nulls_for_the_next_action_fields() -> None:
@@ -58,12 +52,11 @@ def test_closed_action_serializes_status_and_closed_date() -> None:
     테스트 코드: AC-002, AC-112, NA-070
     """
     # given: 미수행으로 닫은 Action
-    action = make_deal_action(later(5), actor_user_id=ACTOR_ID)
+    action = make_deal_action(later(5))
     action.change_next_action_status(NextActionStatus.NOT_DONE, "", later(60))
-    ref = UserRef(id=ACTOR_ID, name="수행자", resigned=False, role=Role.SALES)
 
     # when: 응답으로 바꾼다
-    body = DealActionResponse.from_entity(action, {ACTOR_ID: ref}).model_dump(mode="json")
+    body = DealActionResponse.from_entity(action).model_dump(mode="json")
 
     # then: 상태와 종료일(YYYY-MM-DD)과 Due가 채워지고 시각 키는 없다
     assert body["next_action_status"] == "not_done"
@@ -83,3 +76,4 @@ def test_response_has_the_acted_on_date_and_no_acted_at() -> None:
     # then: acted_on은 요청 시각의 업무 날짜 문자열이고 acted_at이 없다
     assert body["acted_on"] == later(5).astimezone().date().isoformat()
     assert "acted_at" not in body
+    assert "actor" not in body

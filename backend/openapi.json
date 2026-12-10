@@ -1974,9 +1974,6 @@
           "action_type": {
             "$ref": "#/components/schemas/NamedRefResponse"
           },
-          "actor": {
-            "$ref": "#/components/schemas/UserRef"
-          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -2061,7 +2058,6 @@
           "next_action_status",
           "next_action_closed_on",
           "acted_on",
-          "actor",
           "status_key",
           "forecast_key"
         ],
@@ -2074,8 +2070,6 @@
           "acted_at_asc",
           "due_date_asc",
           "due_date_desc",
-          "actor_asc",
-          "actor_desc",
           "action_type_asc",
           "action_type_desc",
           "next_action_status_asc",
@@ -11458,24 +11452,6 @@
                 }
               ],
               "title": "Action Type Id"
-            }
-          },
-          {
-            "in": "query",
-            "name": "actor_user_id",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "maximum": 9007199254740991,
-                  "minimum": 1,
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Actor User Id"
             }
           },
           {

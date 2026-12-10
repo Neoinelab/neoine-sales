@@ -49,7 +49,6 @@ class ActionTypeCase:
         made = []
         for _ in range(count):
             action = make_deal_action(deal_code=code, action_type=action_type.ref)
-            await ensure_users(self._deal_case.users, action.actor_user_id)
             await self.actions.add(action)
             made.append(action)
         return made

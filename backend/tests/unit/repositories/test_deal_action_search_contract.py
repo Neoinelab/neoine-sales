@@ -7,7 +7,6 @@ from app.application.ports.deal_action_repository import DealActionSort
 from tests.factories import NOW, make_deal_action, make_deal_code
 from tests.factories_action_type import make_action_type
 from tests.support.ids import new_id
-from tests.support.user_ids import uid
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -17,17 +16,16 @@ if TYPE_CHECKING:
 
 async def _seed(action_case: Case) -> None:
     rows = [
-        ("통화", "첫 통화", "견적서 준비", "예산 문의 100%", "kim", 0, date(2026, 2, 10)),
-        ("미팅", "킥오프 미팅", "요구사항 정리", "일정", "park", 1, date(2026, 2, 1)),
-        ("미팅", "최종 미팅", "계약서 초안", "조건", "kim", 2, date(2026, 2, 10)),
+        ("통화", "첫 통화", "견적서 준비", "예산 문의 100%", 0, date(2026, 2, 10)),
+        ("미팅", "킥오프 미팅", "요구사항 정리", "일정", 1, date(2026, 2, 1)),
+        ("미팅", "최종 미팅", "계약서 초안", "조건", 2, date(2026, 2, 10)),
     ]
-    for action_type, action, next_action, comment, actor, day, due in rows:
+    for action_type, action, next_action, comment, day, due in rows:
         stored = make_deal_action(
             now=NOW + timedelta(days=day),
             action_type=action_type,
             action=action,
             next_action=next_action,
-            actor_user_id=uid(actor),
             due_date=due,
         )
         await action_case.add(stored)
@@ -110,26 +108,6 @@ async def test_search_by_due_date_breaks_ties_by_latest_acted_on(action_case: Ca
         "최종 미팅",
         "첫 통화",
     ]
-
-
-async def test_search_filters_combine_with_and(action_case: Case) -> None:
-    """유형·수행자 필터는 AND로 결합된다."""
-    # given: 수행자와 유형이 다른 Action 3건
-    await _seed(action_case)
-
-    meeting = await _type_id(action_case, "미팅")
-    # when: 유형과 수행자를 함께 걸어 검색한다
-    both = await action_case.search(action_type_id=meeting, actor_user_id=uid("kim"))
-    # then: 둘 다 맞는 것만 나온다
-    assert both == ["최종 미팅"]
-    # when: 수행자만 걸어 검색한다
-    one_actor = await action_case.search(actor_user_id=uid("park"))
-    # then: 그 수행자의 것만 나온다
-    assert one_actor == ["킥오프 미팅"]
-    # when: 없는 수행자로 검색한다
-    nobody = await action_case.search(actor_user_id=uid("nobody"))
-    # then: 결과가 없다
-    assert nobody == []
 
 
 async def test_search_keyword_matches_the_action_texts_and_comments_ignoring_case(

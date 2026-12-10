@@ -10,11 +10,11 @@
 
 - 목적: 영업이 Deal의 Next Action을 끝냈는지(수행·미수행) 기록하고, Deal 상세 Actions 탭에서 그 Deal의 Action을 조건으로 찾아 원하는 순서로 본다.
 - 사용자(역할)
-  - 상태 변경: Action 작성자 본인(`sales`)과 `admin`. `user`는 할 수 없다.
+  - 현재 Deal 담당자(`sales`)와 `admin`에게 상태 변경 권한이 있다.
   - Action 검색·정렬: 로그인한 모든 역할(`admin`·`sales`·`user`).
 - 범위
   - `PUT /api/v1/deal-actions/{action_id}/next-action-status`(상태 변경·종료 Comment·이력)
-  - `GET /api/v1/deals/{code}/actions`의 조회 계약: 쿼리 조건(유형·담당자·검색어·수행일·Due Date·Next Action 상태), 정렬 10종, 응답 모양(`{items}`, 페이지 없음), 없는 Deal 404
+  - `GET /api/v1/deals/{code}/actions`의 조회 계약: 쿼리 조건(유형·검색어·수행일·Due Date·Next Action 상태), 정렬 8종, 응답 모양(`{items}`, 페이지 없음), 없는 Deal 404
   - Actions 탭의 상태 칸·상태 버튼·종료 팝업, 검색 바(기간 프리셋 포함), 머리글 정렬, 빈 결과 문구
 - 범위 밖
   - Action 등록·수정·삭제와 그 검증(AC-R1~R17), 등록 때 상태가 Open으로 시작하는 것(AC-R4), 수정으로 Next Action을 비우거나 채울 때의 상태 변화(AC-R14), 등록하며 이전 Next Action 종료(`close_previous_next_action_id`, AC-R7 — 그 이력의 대상·문구 형식은 이 문서 NA-R8), `GET /deal-actions/{id}`(AC-R19), 조건 없는 목록의 기본 순서(AC-R18), Actions 표의 열 구성·행 표시(AC-R21)·Action 추가/수정/삭제 버튼(AC-R22) → AC(`deal-actions.md`, 2026-11-10 경계 결정)
@@ -38,7 +38,6 @@
 | 종료 Comment | 상태를 종료로 바꿀 때 함께 보내는 글. 그 Action의 Action Comment가 된다(CM-R15) |
 | 진행사항만 Action | Next Action이 없는 Action. 상태가 없다(null) |
 | 상태 필터 | Action 검색의 `next_action_status`: `open`·`done`·`not_done`·`closed`(= `done` 또는 `not_done`) |
-| 작성자 | Action의 수행자(`actor`). 등록한 사용자이며 바뀌지 않는다(AC-R4, AC-R14) |
 | 업무 날짜 | 서버 OS 시간대의 달력 날짜(TM-R4) |
 
 ### 2.2 데이터 모델
@@ -66,14 +65,14 @@ Next Action 상태 변경(backend)
 - **NA-R4** 종료일: 종료 상태로 바꾸면 그 요청의 업무 날짜(오늘)다. 종료(수행)⇄종료(미수행) 전환도 그 요청의 오늘로 다시 정한다(같은 날이면 값이 같다). Open으로 되돌리면 null이 되고, 그때 만든 Comment는 그대로 남는다. Action 등록 때 이전 Next Action 종료의 종료일도 수행일과 무관하게 오늘이다(AC-R36).
 - **NA-R32** 기존 데이터 변환(리비전 `b4d7e2a9c613`, SC-R20): `next_action_closed_on`은 저장된 `next_action_closed_at`을 업무 시간대(서버 OS 로컬)로 바꾼 날짜다. 값이 없던 행은 계속 null이다. 상태·종료일 CHECK(종료 상태일 때만 값)는 새 컬럼 기준으로 다시 만든다. 행 수는 그대로이고 시각만 버린다. downgrade는 종료일의 업무 시간대 00:00으로 되살린다.
 - **NA-R5** 상태 변경은 상태·종료 시각과 Action `updated_at`만 바꾼다(Comment는 CM-R15).
-  - 그대로인 것: 진행사항·Next Action·Due Date·유형·수행일·작성자·등록 시점 Status·Forecast, Deal `updated_at`.
+  - 그대로인 것: 진행사항·Next Action·Due Date·유형·수행일·등록 시점 Status·Forecast, Deal `updated_at`.
   - Deal의 최종 업데이트는 바뀌지 않는다(RK-R2). 기한초과는 바뀔 수 있다: 종료하면 그 Next Action은 기한초과 판정에서 빠지고 Open으로 되돌리면 다시 판정 대상이 된다(RK-R4, 2026-11-18).
-- **NA-R6** 권한: 업무 쓰기 가드(PL-R6) 때문에 `user`는 403 읽기 전용 문구다. 가드를 지난 뒤 `admin`은 모든 Action, `sales`는 자기가 작성자인 Action만 바꿀 수 있다. 그 밖은 403 `forbidden` "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."다. 도메인 판정도 `user`는 작성자여도 거절한다.
+- **NA-R6** 업무 쓰기 가드(PL-R6)에서 `user`는 읽기 전용 403 응답을 받는다. `admin`은 모든 Action의 상태를, `sales`는 담당 Deal에 속한 Action의 상태를 바꿀 수 있다. 다른 Deal의 상태 변경 요청은 403 `forbidden` "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."를 반환한다.
 - **NA-R7** 판정 순서(앞에서 거절되면 뒤는 하지 않는다)
   1. 미인증 401 → CSRF 403 → `user` 403(PL-R4~R6)
   2. 요청 형식 422 `request-validation`: id 경로 형식(PL-R15), `status` 누락·null·세 값 밖(`closed`·`notDone`·`DONE` 등 대소문자 구분), `comment`가 문자열 아님, 예전 `memo` 키, 모르는 필드(예: `closed_at`)
   3. 없는 Action 404 `not-found` "Action을 찾을 수 없습니다."
-  4. 작성자·admin 아님 403(NA-R6)
+  4. Deal 담당자·admin 아님 403(NA-R6)
   5. Comment NUL 422(NA-R3)
   6. Next Action 없음 409 `invalid-state` "Next Action이 없는 Action은 상태를 바꿀 수 없습니다." → 같은 상태 409 `invalid-state` "이미 {라벨} 상태입니다."(예: "이미 Open 상태입니다.", "이미 종료(수행) 상태입니다.")
 - **NA-R8** 이력: 성공하면 그 Deal의 History에 Next Action 줄 정확히 1건을 남긴다.
@@ -91,7 +90,6 @@ Action 검색(backend)
   - 조건이 없을 때의 기본 순서와 Actions 표 열 구성은 AC-R18·AC-R21이 정하고, 이 문서는 조회 조건·필터·정렬을 정한다(2026-11-10 결정).
 - **NA-R11** 조건은 모두 AND다. 조건이 없으면 그 Deal의 Action 전부다.
 - **NA-R12** `action_type_id`: 유형 id가 같은 Action. 유형 이름을 바꿔도 같은 id로 같은 Action이 나오고 응답 유형 이름은 지금 이름이다. 없는 id는 오류 없이 0건이다.
-- **NA-R13** `actor_user_id`: 작성자 id가 같은 Action. 퇴사한 작성자도 찾는다. 없는 id는 0건이다.
 - **NA-R14** `keyword`
   - 앞뒤 공백을 지운 값으로 진행사항·Next Action 중 하나 또는 그 Action의 Action Comment 본문 중 하나라도(CM-R19) 대소문자 구분 없이 부분 일치하면 맞다. 비어 있는(null) 칸은 맞지 않는다.
   - `%`·`_`·`\`는 와일드카드가 아니라 글자 그대로다.
@@ -109,7 +107,6 @@ Action 검색(backend)
   - `acted_at_desc`·`acted_at_asc`: 수행일(값 이름은 호환을 위해 그대로 둔다). 수행일이 같으면 `desc`는 id 내림차순(나중에 등록한 것이 앞), `asc`는 id 오름차순이다(AC-R43). 기본값 `acted_at_desc`의 순서는 조건 없는 목록의 기본 순서(AC-R18)와 같다.
   - 나머지 정렬은 주 키 → 수행일 내림차순 → id 내림차순이다. 이 동률 규칙은 방향을 바꿔도 뒤집히지 않는다.
   - `due_date_asc`·`due_date_desc`: Due Date. Due Date가 없는 Action은 방향과 관계없이 맨 뒤다.
-  - `actor_asc`·`actor_desc`: 작성자 표시 이름(비어 있으면 로그인 아이디)을 소문자로 바꿔 코드 포인트 순으로 비교한다. 퇴사자도 포함한다.
   - `action_type_asc`·`action_type_desc`: 지금 유형 이름을 소문자로 바꿔 코드 포인트 순으로 비교한다.
   - `next_action_status_asc`·`next_action_status_desc`: Open → 종료(수행) → 종료(미수행) 순(desc는 반대)이다. 상태가 없는 Action은 방향과 관계없이 맨 뒤다.
 - **NA-R19** 그 밖의 쿼리 형식 오류는 422 `request-validation`이다.
@@ -125,7 +122,7 @@ Action 검색(backend)
 화면(frontend)
 - **NA-R21** 상태 칸(Actions 표 "상태" 열)
   - Next Action이 없는 행은 "—"이고 버튼이 없다. 있으면 라벨(Open·종료(수행)·종료(미수행))을 보인다.
-  - 상태 버튼은 쓰기 권한이 있고 그 행을 바꿀 수 있는 사람(admin, 또는 작성자 본인인 sales)에게만 보인다. 다른 sales와 `user`는 라벨만 본다.
+  - 상태 버튼은 쓰기 권한이 있고 그 행을 바꿀 수 있는 사람(admin, 또는 Deal 담당자인 sales)에게만 보인다. 다른 sales와 `user`는 라벨만 본다.
   - 표에서는 Open 라벨과 "종료(수행)" 버튼을 한 줄에 표시한다. 종료된 행은 상태 라벨만 표시한다.
   - 각 버튼은 그 행의 Next Action 칸을 설명으로 연결한다(`aria-describedby`). 상태 변경 요청이 진행 중이면 모든 상태 버튼이 비활성이다.
   - 수행일을 눌러 여는 Action 상세 팝업(AC-R49)에서는 수정 권한이 있을 때 현재 상태를 제외한 상태 변경 버튼을 표시한다. 미수행 종료, 종료 상태 사이 전환, Open으로 되돌리기는 이 팝업에서 한다. "종료(수행)"·"종료(미수행)"은 확인 팝업(NA-R22)을 열고 "Open으로"는 NA-R23대로 바로 요청한다. 성공하면 종료 확인 팝업이 닫히고 Action 상세 팝업은 열린 채다.
@@ -144,11 +141,10 @@ Action 검색(backend)
 - **NA-R25** 검색 바(`role="search"`, 이름 "Action 검색")
   - 칸 순서:
     1. 유형: "전체" + Action 유형 이름
-    2. 담당자: 퇴사자 포함 사용자 선택, 퇴사자는 "<이름>(퇴사)"
-    3. 키워드: `maxLength` 100, placeholder "진행사항·Next Action·Comment"
-    4. 수행일(NA-R26)
-    5. 기한(NA-R26)
-    6. Next Action 상태: "전체"·"Open"·"종료(수행)"·"종료(미수행)"·"종료(전체)"
+    2. 키워드: `maxLength` 100, placeholder "진행사항·Next Action·Comment"
+    3. 수행일(NA-R26)
+    4. 기한(NA-R26)
+    5. Next Action 상태: "전체"·"Open"·"종료(수행)"·"종료(미수행)"·"종료(전체)"
   - 버튼은 "검색"·"초기화"이고 정렬 입력은 없다. 처음엔 모든 칸이 전체·빈 값이다.
   - 조건은 "검색"(Enter 제출 포함)을 눌러야 적용된다.
   - 질의에는 채운 조건만 넣는다: 키워드는 trim, 빈 값은 보내지 않음, "종료(전체)"는 `closed`, "종료(미수행)"은 `not_done`.
@@ -165,7 +161,7 @@ Action 검색(backend)
   - 범위가 거꾸로면 화면은 막지 않고 서버 문구(NA-R15·R16)를 탭 오류 배너로 보인다.
 - **NA-R27** "초기화"는 모든 칸을 처음 값으로 돌리고 조건 없이 다시 조회한다. 기다리던 프리셋 응답은 버린다. 정렬은 그대로다.
 - **NA-R28** 머리글 정렬
-  - 정렬할 수 있는 머리글은 수행일·유형·Due Date·상태 4개(버튼)다. 나머지 열(진행사항·Next Action)은 정렬하지 않는다. 담당자 열이 없어져(AC-R21, 2026-11-16) 화면은 담당자 정렬(`actor_asc`·`actor_desc`)을 보내지 않지만 서버 정렬 값(NA-R18)과 게이트웨이 변환(NA-R30)은 그대로다.
+  - 정렬할 수 있는 머리글은 수행일·유형·Due Date·상태 4개(버튼)다. 나머지 열(진행사항·Next Action)은 정렬하지 않는다.
   - 처음은 수행일 내림차순이다(`aria-sort`로 표시).
   - 같은 머리글을 다시 누르면 방향이 바뀐다. 다른 머리글은 자연 방향(수행일 내림차순, 나머지 오름차순)으로 시작한다.
   - 정렬은 서버 `sort`로 보내고 화면은 서버 순서를 그대로 보인다(다시 정렬하지 않음).
@@ -207,7 +203,7 @@ Action 검색(backend)
 
 | 메서드·경로 | 요청 | 성공 | 오류 |
 | --- | --- | --- | --- |
-| PUT `/deal-actions/{action_id}/next-action-status` | `NextActionStatusRequest` | 200 `DealActionResponse` | 401, 403 `csrf`, 403 `forbidden`(읽기 전용·작성자 아님), 404 `not-found`, 409 `invalid-state`, 422 `request-validation`, 422 `invalid-value` |
+| PUT `/deal-actions/{action_id}/next-action-status` | `NextActionStatusRequest` | 200 `DealActionResponse` | 401, 403 `csrf`, 403 `forbidden`(읽기 전용·Deal 담당자 아님), 404 `not-found`, 409 `invalid-state`, 422 `request-validation`, 422 `invalid-value` |
 | GET `/deals/{code}/actions` | 쿼리 `DealActionSearchParams` | 200 `DealActionList` | 401, 404 `not-found`, 422 `request-validation`, 422 `invalid-value` |
 
 - `NextActionStatusRequest`: `{"status": "done", "comment": "견적 전달 완료"}`. `status: NextActionStatus`(필수), `comment: str = ""`, 모르는 필드 거절(`RequestModel`).
@@ -217,7 +213,6 @@ Action 검색(backend)
 | 파라미터 | 값 | 규칙 |
 | --- | --- | --- |
 | `action_type_id` | 양의 정수 문자열 | NA-R12 |
-| `actor_user_id` | 양의 정수 문자열 | NA-R13 |
 | `keyword` | 문자열 최대 100자 | NA-R14 |
 | `acted_from`·`acted_to` | 날짜 | NA-R15 |
 | `due_from`·`due_to` | 날짜 | NA-R16 |
@@ -239,7 +234,7 @@ NA-R21~R31.
 
 | 상황 | 상태·type | 문구 |
 | --- | --- | --- |
-| 작성자가 아닌 sales의 상태 변경 | 403 `forbidden` | 본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다. |
+| Deal 담당자가 아닌 sales의 상태 변경 | 403 `forbidden` | Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다. |
 | user의 상태 변경 | 403 `forbidden` | 이 작업을 할 권한이 없습니다(읽기 전용 계정) (PL-R6) |
 | 없는 Action | 404 `not-found` | Action을 찾을 수 없습니다. |
 | 없는·형식이 틀린 Deal의 Action 목록 | 404 `not-found` | Deal을 찾을 수 없습니다. |
@@ -256,7 +251,7 @@ NA-R21~R31.
 ## 3. Business use case
 
 ### NA-UC1 Next Action 종료
-- 행위자: 작성자 본인(sales) 또는 admin
+- 행위자: Deal 담당자(sales) 또는 admin
 - 사전 조건: Next Action이 있는 Action이 있다
 - 기본 흐름: Actions 표에서 "종료(수행)"을 누르거나 Action 상세 팝업에서 "종료(미수행)"을 누른다. 확인 팝업에서 "종료"를 누르면 상태·종료 시각이 기록되고 입력한 내용은 Action Comment로 등록되며 History에 1건이 남는다(NA-R2~R5, R8, R22, R24).
 - 대안: Action 상세 팝업에서 종료(수행)과 종료(미수행) 사이를 전환한다. 확인 팝업을 취소하거나 Esc를 누르면 아무것도 바뀌지 않는다.
@@ -264,7 +259,7 @@ NA-R21~R31.
 - 결과: 행과 요약 바가 새 상태를 보인다
 
 ### NA-UC2 종료한 Next Action 되돌리기
-- 행위자: 작성자 본인(sales) 또는 admin
+- 행위자: Deal 담당자(sales) 또는 admin
 - 사전 조건: 종료 상태인 Action이 있다
 - 기본 흐름: Action 상세 팝업에서 "Open으로"를 누르고 확인 팝업에서 Comment를 선택적으로 입력해 확정한다. 상태가 Open이 되고 종료일이 비워진다(NA-R4, R23).
 - 예외: NUL이 포함된 Comment는 422
@@ -278,7 +273,7 @@ NA-R21~R31.
 ### NA-UC4 Action 찾기
 - 행위자: 로그인한 사용자
 - 사전 조건: Deal이 있다
-- 기본 흐름: 검색 바에서 유형·담당자·키워드·수행일·기한·Next Action 상태를 정하고 "검색"을 누른다. 서버는 조건을 AND로 걸러 그 Deal의 Action 전부를 준다(NA-R10~R17, R25~R27, R29)
+- 기본 흐름: 검색 바에서 유형·키워드·수행일·기한·Next Action 상태를 정하고 "검색"을 누른다. 서버는 조건을 AND로 걸러 그 Deal의 Action 전부를 준다(NA-R10~R17, R25~R27, R29)
 - 대안: 기간 프리셋을 고르면 검색할 때 서버 날짜로 바뀐다. "초기화"는 조건만 지운다
 - 예외: 범위가 거꾸로이거나 형식이 틀리면 422, Deal이 없으면 404
 - 결과: 맞는 Action이 표에 나오거나 빈 결과 문구가 나온다
@@ -304,7 +299,7 @@ NA-R21~R31.
 | NA-010 | 도메인 검사는 NUL → Next Action 없음 → 같은 상태 순서다 | NA-R7, NA-UC3 | backend | `domain/test_next_action_status.py` |
 | NA-011 | 상태 변경은 다른 내용·수행 정보·스냅숏과 Deal 수정 시각을 바꾸지 않는다 | NA-R5, NA-UC1 | backend | `application/test_change_next_action_status.py`, `domain/test_next_action_status.py` |
 | NA-012 | admin은 다른 사람의 Action 상태를 바꿀 수 있고 History 변경자는 admin이다 | NA-R6, NA-R8, NA-UC1 | backend | `application/test_change_next_action_status.py`, `domain/test_deal_action_entity.py` |
-| NA-013 | 작성자가 아닌 sales는 403 고정 문구이고 Action·History가 그대로다 | NA-R6, NA-R9, NA-UC3 | backend | `application/test_change_next_action_status.py`, `domain/test_deal_action_entity.py` |
+| NA-013 | Deal 담당자가 아닌 sales는 403 고정 문구이고 Action·History가 그대로다 | NA-R6, NA-R9, NA-UC3 | backend | `application/test_change_next_action_status.py`, `domain/test_deal_action_entity.py` |
 | NA-014 | user 역할은 자기가 작성자로 기록된 Action이어도 상태를 바꿀 수 없다 | NA-R6, NA-UC3 | backend | `application/test_change_next_action_status.py`, `domain/test_deal_action_entity.py` |
 | NA-015 | 없는 Action은 작성자 확인보다 먼저 404다 | NA-R7, NA-UC3 | backend | `application/test_change_next_action_status.py` |
 | NA-016 | 본문의 상태 값·형식이 틀리거나 모르는 필드가 있으면 422 request-validation이다 | NA-R7, NA-UC3 | backend | `web/test_next_action_status_request.py` |
@@ -314,7 +309,7 @@ NA-R21~R31.
 | NA-020 | 다른 Deal의 Action은 목록에 나오지 않는다 | NA-R10, NA-UC4 | backend | `application/test_list_deal_actions.py` |
 | NA-021 | 없는 Deal이나 형식이 틀린 code의 Action 목록은 404다 | NA-R10, NA-UC4 | backend | `application/test_list_deal_actions.py`, `test/fake/gateway/actions.listOrder.test.ts`, `web/test_deal_action_search_params.py`, `test/fake/gateway/actions.rules.test.ts` |
 | NA-022 | 전역 Action 검색 경로는 없고 개별 Action 경로만 있다 | NA-R10 | backend | `application/test_deal_action_query.py`, `web/test_deal_action_openapi.py` |
-| NA-023 | 유형·담당자·검색어 조건은 AND로 결합된다 | NA-R11, NA-UC4 | backend | `application/test_list_deal_actions.py`, `web/test_deal_action_search_params.py`, `gateway/contract/actions.contract.ts` |
+| NA-023 | 유형·검색어 조건은 AND로 결합된다 | NA-R11, NA-UC4 | backend | `application/test_list_deal_actions.py`, `web/test_deal_action_search_params.py`, `gateway/contract/actions.contract.ts` |
 | NA-024 | 유형 id로 거르면 이름을 바꿔도 같은 Action이 지금 이름으로 나오고 없는 id는 0건이다 | NA-R12, NA-UC4 | backend | `application/test_list_deal_actions.py` |
 | NA-025 | 담당자 조건은 퇴사한 작성자의 Action도 찾고 없는 사용자는 0건이다 | NA-R13, NA-UC4 | backend | `application/test_list_deal_actions_order_and_status.py` |
 | NA-026 | 검색어는 진행사항·Next Action·Action Comment 본문에서 대소문자 구분 없이 부분 일치한다 | NA-R14, NA-UC4 | backend | `application/test_list_deal_actions.py`, `gateway/contract/actions.contract.ts`, `repositories/test_deal_action_search_contract.py` |
@@ -412,22 +407,22 @@ NA-R21~R31.
 ### NA-011 상태 외 값은 그대로다
 - Given 작성자 kim의 Open Action(진행사항·Next Action·Due·유형·수행일·스냅숏 Status/Forecast)과 그 Deal의 수정 시각 D가 있다
 - When kim이 `done`으로 바꾼다
-- Then 진행사항·Next Action·Due Date·유형·수행일·작성자·스냅숏은 등록 때와 같고 Deal 수정 시각은 D다
+- Then 진행사항·Next Action·Due Date·유형·수행일·스냅숏은 등록 때와 같고 Deal 수정 시각은 D다
 
 ### NA-012 admin이 남의 Action을 종료한다
 - Given sales kim의 Open Action이 있다
 - When admin이 `not_done`으로 바꾼다
 - Then 상태가 `not_done`이 되고 새 History 항목의 변경자는 admin이다
 
-### NA-013 작성자가 아닌 sales
+### NA-013 Deal 담당자가 아닌 sales
 - Given sales kim의 Open Action이 있다
 - When sales park이 `done`, `comment` "남의 것"으로 바꾼다
-- Then 403 `forbidden` "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."이고 상태·Comment 수·History·커밋이 그대로다
+- Then 403 `forbidden` "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."이고 상태·Comment 수·History·커밋이 그대로다
 
 ### NA-014 user 역할
 - Given 작성자 id가 user 역할 사용자 자신인 Action이 있다
 - When 그 user가 `done`으로 바꾼다(유스케이스 직접 호출)
-- Then 403(작성자 아님 문구)이다. HTTP에서는 업무 쓰기 가드가 먼저 읽기 전용 문구로 거절한다(PL-R6)
+- Then 403(Deal 담당자 아님 문구)이다. HTTP에서는 업무 쓰기 가드가 먼저 읽기 전용 문구로 거절한다(PL-R6)
 
 ### NA-015 없는 Action
 - When 어떤 Action에도 없는 id로 user 역할 행위자가 `done`을 요청한다(유스케이스 직접 호출)
@@ -558,8 +553,8 @@ NA-R21~R31.
 - Then asc는 ["열림", "수행", "미수행", "진행만"], desc는 ["미수행", "수행", "열림", "진행만"]이다
 
 ### NA-043 정렬 값
-- When `sort`를 10개 값 각각과 `actor`, `created_asc`, `DUE_DATE_ASC`, `status_asc`, `""`로 검증한다
-- Then 10개 값은 받아들이고 나머지는 422 `request-validation`이다
+- When `sort`를 8개 값 각각과 `actor`, `created_asc`, `DUE_DATE_ASC`, `status_asc`, `""`로 검증한다
+- Then 8개 값은 받아들이고 나머지는 422 `request-validation`이다
 
 ### NA-044 화면: 상태 칸
 - Given sales kim이 작성한 Open Action과 진행사항만 Action이 있는 Deal의 Actions 탭을 kim이 연다
@@ -603,7 +598,7 @@ NA-R21~R31.
 
 ### NA-052 화면: 검색 바 구성
 - When Actions 탭을 연다
-- Then "Action 검색" 폼에 유형·담당자·키워드·수행일·기한·Next Action 상태 칸과 "검색"·"초기화" 버튼이 있고 정렬 칸은 없다. 수행일·기한은 "전체"이고 날짜 칸은 없으며, Next Action 상태 선택지는 "전체"·"Open"·"종료(수행)"·"종료(미수행)"·"종료(전체)"다. 키워드 placeholder는 "진행사항·Next Action·Comment"다
+- Then "Action 검색" 폼에 유형·키워드·수행일·기한·Next Action 상태 칸과 "검색"·"초기화" 버튼이 있고 정렬 칸은 없다. 수행일·기한은 "전체"이고 날짜 칸은 없으며, Next Action 상태 선택지는 "전체"·"Open"·"종료(수행)"·"종료(미수행)"·"종료(전체)"다. 키워드 placeholder는 "진행사항·Next Action·Comment"다
 
 ### NA-053 화면: 기본 조건 검색
 - When 키워드 "ROI", 유형 "이메일", 담당자 "강퇴사(퇴사)"로 각각 검색한다
@@ -664,8 +659,8 @@ NA-R21~R31.
 - Then 첫 동작 뒤에도 1행이고, 두 번째 뒤에도 유형 오름차순 표시가 남는다
 
 ### NA-066 HTTP 게이트웨이 요청
-- When 화면 조건 전부(유형 id·담당자 id·키워드·네 날짜·상태 `notDone`·정렬 `type` `asc`)로 목록을 부르고, 빈 조건으로 부르고, 상태를 `notDone`·Comment "접음"으로 바꾼다
-- Then 쿼리는 `action_type_id`·`actor_user_id`·`keyword`·`acted_from`·`acted_to`·`due_from`·`due_to`·`next_action_status=not_done`·`sort=action_type_asc`이고, 빈 조건은 쿼리가 없으며(`offset`·`limit` 없음), 상태 변경은 `PUT …/next-action-status` 본문 `{"status":"not_done","comment":"접음"}`이다
+- When 화면 조건 전부(유형 id·키워드·네 날짜·상태 `notDone`·정렬 `type` `asc`)로 목록을 부르고, 빈 조건으로 부르고, 상태를 `notDone`·Comment "접음"으로 바꾼다
+- Then 쿼리는 `action_type_id`·`keyword`·`acted_from`·`acted_to`·`due_from`·`due_to`·`next_action_status=not_done`·`sort=action_type_asc`이고, 빈 조건은 쿼리가 없으며(`offset`·`limit` 없음), 상태 변경은 `PUT …/next-action-status` 본문 `{"status":"not_done","comment":"접음"}`이다
 
 ### NA-067 HTTP 게이트웨이 오류
 - Given 서버가 422 "수행일 범위의 시작은 끝보다 늦을 수 없습니다.", 404 "Deal을 찾을 수 없습니다."를 준다

@@ -2,7 +2,9 @@ from typing import TYPE_CHECKING
 
 from app.application.deal.history_writer import write_history
 from app.application.deal_comment.attach import attach_action_comment
+from app.domain.deal_action.errors import DealActionStatusForbiddenError
 from app.domain.deal_action.history import next_action_status_draft
+from app.domain.deal_action.policy import can_edit_action
 
 if TYPE_CHECKING:
     from app.application.deal.inputs import Actor
@@ -14,7 +16,7 @@ if TYPE_CHECKING:
 
 
 class ChangeNextActionStatus:
-    """Next Action 상태를 바꾼다. 판정 순서는 없음(404) -> 담당자 아님(403) -> 422/409.
+    """Next Action 상태를 바꾼다. 판정 순서는 없음(404) -> Deal 관리 권한 없음(403) -> 422/409.
 
     바뀌면 Deal 이력에 한 건 남기고, Comment가 있으면 Action Comment와 이력 한 건을
     더한다. 실패하면 저장도 이력도 없다.
@@ -30,7 +32,10 @@ class ChangeNextActionStatus:
         now = self._clock.now()
         async with self._uow_factory() as uow:
             action = await uow.deal_actions.get(action_id)
-            action.ensure_status_changeable_by(actor.user_id, actor.role)
+            deal = await uow.deals.get(action.deal_code, for_update=True)
+            if not can_edit_action(actor.user_id, actor.role, deal.details.owner_user_id):
+                raise DealActionStatusForbiddenError
+            action = await uow.deal_actions.get(action_id)
             change = action.change_next_action_status(data.status, data.comment, now)
             await uow.deal_actions.update(action)
             drafts = [next_action_status_draft(action.content, change)]

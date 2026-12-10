@@ -10,6 +10,7 @@ from app.domain.deal_action.errors import DealActionNotFoundError, DealActionSta
 from app.domain.deal_action.next_action_status import NextActionState, NextActionStatus
 from app.domain.deal_action.value_objects import DealActionId
 from tests.factories import make_deal_action
+from tests.factories_deal import make_patch
 from tests.support.expect import raises_with
 from tests.support.ids import new_id
 from tests.unit.application.action_env import BOSS, KIM, NOT_FOUND, PARK, VIEWER
@@ -20,7 +21,7 @@ if TYPE_CHECKING:
     from tests.unit.application.action_env import ActionEnv
 
 KST = timezone(timedelta(hours=9))
-STATUS_FORBIDDEN = "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
+STATUS_FORBIDDEN = "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
 NO_NEXT_ACTION = "Next Action이 없는 Action은 상태를 바꿀 수 없습니다."
 NUL_COMMENT = "Comment에는 NUL 문자를 쓸 수 없습니다"
 DUE = "(Due 2026-01-15)"
@@ -203,19 +204,17 @@ async def test_status_change_does_not_change_other_content_or_the_deal(
     stored = await action_env.stored(action.id)
     assert stored.content == action.content
     assert stored.acted_on == action.acted_on
-    assert stored.actor_user_id == action.actor_user_id
     assert stored.snapshot == action.snapshot
     deal = await action_env.env.uow.deals.get(action_env.deal.item.deal.id)
     assert deal.updated_at == deal_updated
 
 
-async def test_other_sales_forbidden_without_change(action_env: ActionEnv) -> None:
+async def test_registrant_without_deal_ownership_cannot_close(action_env: ActionEnv) -> None:
     """작성자가 아닌 sales는 403 고정 문구이고 Action·History·커밋이 그대로다.
 
     테스트 코드: NA-013
     """
-    # given: sales kim의 Open Action
-    action = await action_env.act(KIM)
+    action = await action_env.act(PARK)
     rows = await action_env.rows()
     commits = action_env.env.uow.commits
     # when·then: sales park이 done, Comment "남의 것"으로 바꾸면 403 고정 문구다
@@ -230,13 +229,42 @@ async def test_other_sales_forbidden_without_change(action_env: ActionEnv) -> No
     assert action_env.env.uow.commits == commits
 
 
+async def test_deal_owner_can_close_an_action_registered_by_another_salesperson(
+    action_env: ActionEnv,
+) -> None:
+    action = await action_env.act(PARK)
+
+    updated = await action_env.set_status(action.id, KIM, "done", "업무 완료")
+
+    assert updated.next_action_state is not None
+    assert updated.next_action_state.status == NextActionStatus.DONE
+    assert [entry.changed_by for entry in await action_env.action_entries()] == [
+        PARK.user_id,
+        KIM.user_id,
+    ]
+
+
+async def test_action_permissions_follow_a_deal_reassignment(action_env: ActionEnv) -> None:
+    action = await action_env.act(KIM)
+    await action_env.env.update.execute(
+        action_env.code, make_patch(owner_user_id=PARK.user_id), BOSS
+    )
+
+    with raises_with(DealActionStatusForbiddenError, STATUS_FORBIDDEN):
+        await action_env.set_status(action.id, KIM, "done", "완료")
+    updated = await action_env.set_status(action.id, PARK, "done", "완료")
+
+    assert updated.next_action_state is not None
+    assert updated.next_action_state.status is NextActionStatus.DONE
+
+
 async def test_read_only_user_is_forbidden_even_for_own_id(action_env: ActionEnv) -> None:
     """user 역할은 자기가 작성자로 기록된 Action이어도 상태를 바꿀 수 없다.
 
     테스트 코드: NA-014
     """
     # given: 작성자 id가 user 역할 사용자 자신인 Action
-    own = make_deal_action(deal_code=action_env.deal.item.deal.id, actor_user_id=VIEWER.user_id)
+    own = make_deal_action(deal_code=action_env.deal.item.deal.id)
     await action_env.env.uow.deal_actions.add(own)
     # when·then: 그 user가 done으로 바꾸면 403이다(HTTP에서는 쓰기 가드가 먼저 막는다)
     with pytest.raises(DealActionStatusForbiddenError):

@@ -33,8 +33,8 @@ KIM = Actor(user_id=uid("kim"), role=Role.SALES)
 PARK = Actor(user_id=uid("park"), role=Role.SALES)
 BOSS = Actor(user_id=uid("boss"), role=Role.ADMIN)
 VIEWER = Actor(user_id=uid("viewer"), role=Role.USER)
-EDIT_FORBIDDEN = "본인 Action 또는 admin만 수정할 수 있습니다."
-DELETE_FORBIDDEN = "본인 Action 또는 admin만 삭제할 수 있습니다."
+EDIT_FORBIDDEN = "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다."
+DELETE_FORBIDDEN = "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다."
 NOT_FOUND = "Action을 찾을 수 없습니다."
 ACTION_OR_NEXT_REQUIRED = "진행사항 또는 Next Action을 입력하세요."
 DUE_DATE_REQUIRED = "Due Date를 입력하세요."

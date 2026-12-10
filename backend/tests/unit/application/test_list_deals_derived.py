@@ -10,7 +10,6 @@ from app.application.ports.deal_repository import DealQuery, NextActionSummary
 from app.domain.deal_action.next_action_status import NextActionStatus
 from tests.factories import make_deal_action
 from tests.factories_deal import SALES, make_patch
-from tests.support.user_ids import ACTOR_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -33,7 +32,6 @@ async def _act(
         now=env.clock.now(),
         deal_code=view.item.deal.id,
         acted_on=acted_on,
-        actor_user_id=ACTOR_ID,
         next_action=next_action,
         due_date=due_date,
     )

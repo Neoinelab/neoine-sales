@@ -13,7 +13,7 @@ from tests.factories_deal import seed_deal
 from tests.fakes.catalog_seed import seed_action_types, seed_catalog
 from tests.fakes.use_cases import FakeUseCases
 from tests.support.ids import MAX_ID
-from tests.support.user_ids import OWNER_ID
+from tests.support.user_ids import uid
 from tests.support.user_seed import ensure_users
 from tests.unit.web.saved_report_http import clients, problem
 
@@ -41,7 +41,6 @@ RESPONSE_KEYS: Final = {
     "next_action_status",
     "next_action_closed_on",
     "acted_on",
-    "actor",
     "status_key",
     "forecast_key",
     "created_at",
@@ -61,8 +60,8 @@ async def _use_cases_with_deal() -> FakeUseCases:
     seed_catalog(use_cases.uow)
     seed_action_types(use_cases.uow)
     async with use_cases.uow as uow:
-        await ensure_users(uow.users, OWNER_ID)
-        await seed_deal(uow, code=CODE, commit=False, owner_user_id=OWNER_ID)
+        await ensure_users(uow.users, uid("kim"))
+        await seed_deal(uow, code=CODE, commit=False, owner_user_id=uid("kim"))
         await uow.commit()
     return use_cases
 
@@ -74,7 +73,7 @@ async def _register(http: AsyncClient) -> dict[str, Any]:
 
 
 async def test_post_creates_the_action_with_location_and_the_server_decided_values() -> None:
-    """등록하면 201과 Location이 오고 담당자·상태를 서버가 정한다.
+    """등록하면 201과 Location이 오고 상태를 서버가 정한다.
 
     테스트 코드: AC-001
     """
@@ -89,8 +88,8 @@ async def test_post_creates_the_action_with_location_and_the_server_decided_valu
     # then: 201이고 Location이 /api/v1/deal-actions/<id>다
     assert response.status_code == 201, response.text
     assert response.headers["Location"] == f"{SINGLE}/{body['id']}"
-    # then: 담당자는 KIM(sales), 상태는 Open이고 유형은 {id, name}이다
-    assert (body["actor"]["role"], body["next_action_status"]) == ("sales", "open")
+    # then: 상태는 Open이고 유형은 {id, name}이다
+    assert body["next_action_status"] == "open"
     assert body["next_action_closed_on"] is None
     assert body["action_type"]["name"] == "미팅"
     # then: 같은 id로 다시 읽어도 같은 값이다
@@ -98,7 +97,7 @@ async def test_post_creates_the_action_with_location_and_the_server_decided_valu
 
 
 async def test_post_response_has_exactly_the_documented_keys_and_integer_ids() -> None:
-    """등록 응답은 문서화된 14개 키(memo 없음)를 가지고 id류는 JSON 정수다.
+    """등록 응답은 문서화된 13개 키(memo 없음)를 가지고 id류는 JSON 정수다.
 
     테스트 코드: AC-002
     """
@@ -108,7 +107,7 @@ async def test_post_response_has_exactly_the_documented_keys_and_integer_ids() -
         # when: KIM이 기본 Action을 등록한다
         body = await _register(c["kim"])
 
-    # then: 키가 정확히 14개이고 유형은 {id, name}이며 id는 정수다
+    # then: 키가 정확히 13개이고 유형은 {id, name}이며 id는 정수다
     assert set(body) == RESPONSE_KEYS
     assert set(body["action_type"]) == {"id", "name"}
     assert type(body["id"]) is int
@@ -268,7 +267,7 @@ async def test_post_with_a_comment_returns_the_action_without_memo_and_creates_t
     # then: Comment 한 건이 그 Action에 연결되어 있고 본문은 trim되었다
     (item,) = listed.json()["items"]
     assert (item["action_id"], item["body"]) == (response.json()["id"], "요구사항 정리")
-    assert item["author"]["label"] == "사용자 kim"
+    assert item["author"]["label"] == "kim"
 
 
 @pytest.mark.parametrize("status", ["done", "open"])
@@ -277,8 +276,10 @@ async def test_status_change_with_a_comment_returns_the_action_and_creates_the_c
 ) -> None:
     use_cases = await _use_cases_with_deal()
     async with clients(use_cases, USERS) as c:
-        created = await _register(c["kim"])
+        created = await _register(c["lee"])
         url = f"{SINGLE}/{created['id']}/next-action-status"
+        denied = await c["lee"].put(url, json={"status": "done"})
+        assert denied.status_code == 403, denied.text
         if status == "open":
             closed = await c["kim"].put(url, json={"status": "done"})
             assert closed.status_code == 200, closed.text

@@ -1,3 +1,4 @@
+import { canEditAction, type Viewer } from '../../../shared/model/permissions'
 import { AMOUNT_LABEL } from '../../../shared/model/money'
 import type { DealRow, DealSortKey } from '../../../shared/model/types'
 import { SortableHeader } from '../../../shared/ui/SortableHeader'
@@ -28,12 +29,13 @@ const COLUMNS: readonly Column[] = [
 interface DealsTableProps {
   rows: readonly DealRow[]
   canWrite: boolean
+  viewer: Viewer | undefined
   sort: SortState
   onSort: (key: DealSortKey) => void
   onSaved: (message: string) => void
 }
 
-export function DealsTable({ rows, canWrite, sort, onSort, onSaved }: DealsTableProps) {
+export function DealsTable({ rows, canWrite, viewer, sort, onSort, onSaved }: DealsTableProps) {
   return (
     <div className="table-scroll deals-table-scroll">
       <table className="deals-table">
@@ -58,7 +60,7 @@ export function DealsTable({ rows, canWrite, sort, onSort, onSaved }: DealsTable
         </thead>
         <tbody>
           {rows.map((row) => (
-            <DealRowItem key={row.code} row={row} columnCount={COLUMNS.length} canWrite={canWrite} onSaved={onSaved} />
+            <DealRowItem key={row.code} row={row} columnCount={COLUMNS.length} canWrite={canWrite} canManageAction={viewer !== undefined && canEditAction(viewer, row.owner.id)} onSaved={onSaved} />
           ))}
         </tbody>
       </table>

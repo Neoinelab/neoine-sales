@@ -104,7 +104,6 @@ class FakeUnitOfWork:
             deals=self.deals,
             codes=self.codes,
             action_types=self.action_types,
-            users=self.users,
             comments=self.deal_comments,
         )
         # 쓰는 Action이 있는 유형 삭제는 ActionTypeInUseError, 생성자 행이 없으면 InvalidReference
@@ -121,15 +120,12 @@ class FakeUnitOfWork:
         )
         self._snapshot: tuple[Any, ...] | None = None
 
-    def _wire_user_references(self) -> None:  # noqa: PLR0915 - 저장소마다 한 줄씩 연결한다
+    def _wire_user_references(self) -> None:
         """users를 FK로 참조하는 저장소를 연결한다(has_links·물리 삭제 RESTRICT)."""
-        deals, actions, history = self.deals, self.deal_actions, self.deal_history
+        deals, history = self.deals, self.deal_history
         settings = self.directory_settings
         self.users.add_referrer(
             lambda uid: any(d.details.owner_user_id == uid for d in deals._items.values())
-        )
-        self.users.add_referrer(
-            lambda uid: any(a.actor_user_id == uid for a in actions._items.values())
         )
         self.users.add_referrer(
             lambda uid: any(e.changed_by == uid for e in history._items.values())

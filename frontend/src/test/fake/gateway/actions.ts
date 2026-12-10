@@ -24,7 +24,7 @@ import {
   STATUS_LABEL,
   statusesOf,
 } from './nextActionStatus'
-import { actionView, findDeal, nextActionBasisOf, userRef } from './views'
+import { actionView, findDeal, nextActionBasisOf } from './views'
 import { storeComment, trimmedBody } from './commentRules'
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -137,7 +137,7 @@ function planClosePrevious(ctx: MockContext, dealCode: string, previousId: numbe
   if (!previous?.nextActionStatus) throw conflict(PREVIOUS_NEXT_ACTION_CHANGED)
   const open = previous.nextActionStatus === 'open'
   if (!open && nextActionBasisOf(ctx.store.data, dealCode, ctx.clock.today())?.id !== previousId) throw conflict(PREVIOUS_NEXT_ACTION_CHANGED)
-  if (!canEditAction(viewerOf(user), previous.actorId)) throw forbidden(STATUS_FORBIDDEN)
+  if (!canEditAction(viewerOf(user), findDeal(ctx.store.data, dealCode).ownerId)) throw forbidden(STATUS_FORBIDDEN)
   if (actedDay < previous.actedOn) throw validation(`이전 Next Action의 수행일(${previous.actedOn})보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다.`)
   return open ? previous : null
 }
@@ -150,7 +150,6 @@ function findAction(ctx: MockContext, id: number): ActionRecord {
 
 function matches(a: ActionRecord, q: ActionQuery, comments: readonly CommentRecord[]): boolean {
   if (q.typeId && a.typeId !== q.typeId) return false
-  if (q.actorId && a.actorId !== q.actorId) return false
   if (q.keyword) {
     const needle = q.keyword.trim().toLowerCase()
     // 진행사항·Next Action 또는 그 Action의 Action Comment 본문(Deal Comment는 찾지 않는다, CM-R19).
@@ -191,10 +190,8 @@ function sorted(rows: ActionRecord[], data: SeedData, q: ActionQuery): ActionRec
   const order = q.order ?? 'desc'
   const lower = (text: string) => text.toLowerCase()
   const typeName = (a: ActionRecord) => lower(data.actionTypes.find((t) => t.id === a.typeId)?.name ?? String(a.typeId))
-  const actorName = (a: ActionRecord) => lower(userRef(data, a.actorId).name)
   const primary: Record<string, Sorter | undefined> = {
     dueDate: byKey((a) => a.dueDate, order),
-    actor: byKey(actorName, order),
     type: byKey(typeName, order),
     nextActionStatus: byKey((a) => (a.nextActionStatus === null ? null : STATUS_RANK[a.nextActionStatus]), order),
   }
@@ -255,7 +252,6 @@ export function createActionsGateway(ctx: MockContext): ActionsGateway {
           id: takeId(data.counters, 'act'),
           dealCode,
           actedOn: actedDay,
-          actorId: user.id,
           ...content,
           typeId: chosen.id,
           nextActionStatus: content.nextAction === null ? null : 'open',
@@ -276,7 +272,7 @@ export function createActionsGateway(ctx: MockContext): ActionsGateway {
         assertDueShape(input.dueDate) // 요청 형식 422는 Action 조회(404)·권한(403)보다 먼저다
         assertActedOnShape(input.actedOn)
         const record = findAction(ctx, actionId)
-        if (!canEditAction(viewerOf(user), record.actorId)) throw forbidden('본인 Action 또는 admin만 수정할 수 있습니다.')
+        if (!canEditAction(viewerOf(user), findDeal(ctx.store.data, record.dealCode).ownerId)) throw forbidden('Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.')
         const typePlan = planActionType(ctx, input.type)
         const next = normalize(input, typePlan.kind === 'existing' ? typePlan.record.id : 0)
         // 서버 AC-R45: 없거나 null이거나 지금 수행일과 같으면 수행일 유지(범위 판정 없음), 다르면 등록과 같은 범위·문구로 판정한다.
@@ -302,7 +298,7 @@ export function createActionsGateway(ctx: MockContext): ActionsGateway {
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = findAction(ctx, actionId)
-        if (!canEditAction(viewerOf(user), record.actorId)) throw forbidden(STATUS_FORBIDDEN)
+        if (!canEditAction(viewerOf(user), findDeal(ctx.store.data, record.dealCode).ownerId)) throw forbidden(STATUS_FORBIDDEN)
         const note = trimmedBody(input.comment)
         if (record.nextAction === null || record.nextActionStatus === null) throw conflict(NO_NEXT_ACTION)
         const before: NextActionStatus = record.nextActionStatus
@@ -318,7 +314,7 @@ export function createActionsGateway(ctx: MockContext): ActionsGateway {
       write(ctx, () => {
         const user = requireWrite(ctx)
         const record = findAction(ctx, actionId)
-        if (!canEditAction(viewerOf(user), record.actorId)) throw forbidden('본인 Action 또는 admin만 삭제할 수 있습니다.')
+        if (!canEditAction(viewerOf(user), findDeal(ctx.store.data, record.dealCode).ownerId)) throw forbidden('Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.')
         const { actions, comments } = ctx.store.data
         // 서버 CM-R16: 그 Action의 Action Comment가 함께 지워지고 이력 변경 후에 건수가 붙는다.
         const gone = comments.filter((c) => c.actionId === record.id).length

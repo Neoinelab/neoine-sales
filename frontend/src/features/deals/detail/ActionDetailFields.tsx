@@ -1,7 +1,6 @@
 import type { ActionUpdateInput } from '../../../shared/model/inputs'
 import type { NextActionStatus, DealAction } from '../../../shared/model/types'
 import { ForecastBadge, StatusBadge } from '../../../shared/ui/Badges'
-import { userLabel } from '../../../shared/model/period'
 import { ActionTypeInput } from './ActionTypeInput'
 import { actedOnPatch, typePatch } from './actionEdit'
 import { ActionInlineField } from './ActionInlineField'
@@ -10,7 +9,7 @@ import { NextActionStatusCell } from './NextActionStatusCell'
 
 interface ActionDetailFieldsProps {
   action: DealAction
-  /** 칸을 고칠 수 있는 사람(본인 Action의 작성자·admin)인지. */
+  /** 칸을 고칠 수 있는 사람(Deal 담당자·admin)인지. */
   canEdit: boolean
   today: string
   registeredOn: string
@@ -39,8 +38,6 @@ export function ActionDetailFields({ action, canEdit, today, registeredOn, types
           onSave={(value) => onSave(actedOnPatch(value, today, registeredOn))}
         />
       </dd>
-      <dt>담당자</dt>
-      <dd>{userLabel(action.actor)}</dd>
       <dt>등록 시점 Status·Forecast</dt>
       <dd>
         <span className="dd-row">

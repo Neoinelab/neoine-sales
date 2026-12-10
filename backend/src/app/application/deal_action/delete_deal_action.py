@@ -1,7 +1,9 @@
 from typing import TYPE_CHECKING
 
 from app.application.deal.history_writer import write_history
+from app.domain.deal_action.errors import DealActionDeleteForbiddenError
 from app.domain.deal_action.history import action_deleted_draft
+from app.domain.deal_action.policy import can_edit_action
 
 if TYPE_CHECKING:
     from app.application.deal.inputs import Actor
@@ -11,7 +13,7 @@ if TYPE_CHECKING:
 
 
 class DeleteDealAction:
-    """Action을 물리 삭제하고 이력을 남긴다. 없으면 404, 담당자(본인·admin)가 아니면 403."""
+    """Action을 물리 삭제하고 이력을 남긴다. 없으면 404, Deal 관리 권한이 없으면 403."""
 
     def __init__(self, uow_factory: UnitOfWorkFactory, clock: Clock) -> None:
         self._uow_factory = uow_factory
@@ -21,7 +23,10 @@ class DeleteDealAction:
         now = self._clock.now()
         async with self._uow_factory() as uow:
             action = await uow.deal_actions.get(action_id)
-            action.ensure_deletable_by(actor.user_id, actor.role)
+            deal = await uow.deals.get(action.deal_code, for_update=True)
+            if not can_edit_action(actor.user_id, actor.role, deal.details.owner_user_id):
+                raise DealActionDeleteForbiddenError
+            action = await uow.deal_actions.get(action_id)
             comment_count = await uow.deal_comments.count_for_action(action_id)
             await uow.deal_actions.delete(action_id)  # 그 Action의 Comment는 DB가 함께 지운다
             draft = action_deleted_draft(action.content, comment_count=comment_count)

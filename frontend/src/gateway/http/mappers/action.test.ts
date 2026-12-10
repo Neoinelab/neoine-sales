@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { ActionInput } from '../../../shared/model/types'
 import { ACTION_TYPE_ID, serverAction } from '../../../test/fixtures/serverAction'
-import { serverUserRef } from '../../../test/fixtures/serverDeal'
 import { toActionCreateBody, toActionUpdateBody, toDealAction, toNextActionStatusBody } from './action'
-import { USER_ID } from '../../../test/fake/seed/ids'
 
 const input = (over: Partial<ActionInput> = {}): ActionInput => ({
   type: { id: ACTION_TYPE_ID },
@@ -66,7 +64,6 @@ describe('toDealAction', () => {
       id: 41,
       dealCode: '20261016-AB12',
       actedOn: '2026-10-15',
-      actor: { id: USER_ID.kim, name: '김영업', role: 'sales', status: 'active' },
       type: '협상',
       typeId: 3,
       progress: '최종 가격 협의',
@@ -77,16 +74,6 @@ describe('toDealAction', () => {
       statusKey: 'price_negotiation',
       forecastKey: 'commit',
     })
-  })
-
-  // 담당자 역할을 유지하고 퇴사자를 표시한다.
-  // 테스트 코드: AC-089
-  it('keeps the actor role and marks a resigned actor', () => {
-    // when: 퇴사한 담당자의 서버 Action을 바꾼다
-    const mapped = toDealAction(serverAction({ actor: serverUserRef({ id: USER_ID.old, resigned: true, role: 'sales' }) }))
-
-    // then: 담당자는 역할을 유지하고 상태가 resigned다
-    expect(mapped.actor).toMatchObject({ id: USER_ID.old, role: 'sales', status: 'resigned' })
   })
 
   // 긴 텍스트를 다듬거나 자르지 않는다.

@@ -47,9 +47,7 @@ def test_action_query_takes_a_user_id_not_a_free_text_actor() -> None:
     """
     # when: 담당자 조건 없이 조회 조건을 만든다
     query = DealActionQuery(deal_code=make_deal_code())
-    # then: 자유 텍스트 actor 필드는 없고 actor_user_id는 비어 있다
     assert not hasattr(query, "actor")
-    assert query.actor_user_id is None
     # when·then: 폐지된 actor 인자를 주면 TypeError다
     with pytest.raises(TypeError):
         DealActionQuery(deal_code=make_deal_code(), actor="kim")  # type: ignore[call-arg]

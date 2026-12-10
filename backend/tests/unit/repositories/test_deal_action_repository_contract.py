@@ -17,7 +17,6 @@ from tests.factories import (
     make_sync,
 )
 from tests.factories_action_type import attach_catalog_type, make_action_type, make_type_ref
-from tests.support.user_ids import uid
 
 if TYPE_CHECKING:
     from tests.unit.repositories.deal_action_case import Case
@@ -28,7 +27,6 @@ async def test_add_then_get_round_trips_every_field(action_case: Case) -> None:
     # given: 모든 필드를 채운 Action
     action = make_deal_action(
         later(5),
-        actor_user_id=uid("kim"),
         snapshot=make_sync("introduction", "best"),
         action_type="제안",
         action="제안 발표",
@@ -46,7 +44,6 @@ async def test_add_then_get_round_trips_every_field(action_case: Case) -> None:
     assert stored.deal_code == action.deal_code
     assert stored.content == action.content
     assert stored.content.due_date == date(2026, 2, 3)
-    assert stored.actor_user_id == uid("kim")
     assert stored.snapshot == make_sync("introduction", "best")
     assert stored.acted_on == date_after(0)
     assert (stored.created_at, stored.updated_at) == (later(5), later(5))
@@ -106,7 +103,6 @@ async def test_add_with_an_unknown_snapshot_code_raises_invalid_reference(
     # given: Deal·수행자·유형은 있고 스냅숏 코드만 없는 Action
     await action_case.ensure_deal(make_deal_code())
     action = make_deal_action(snapshot=snapshot)
-    await action_case.ensure_actor(action)
     await attach_catalog_type(action_case.action_types, action)
 
     # when: 저장한다
@@ -149,14 +145,11 @@ async def test_update_persists_the_content_and_updated_at(action_case: Case) -> 
 async def test_update_does_not_write_the_actor_or_the_snapshot(action_case: Case) -> None:
     """수정은 수행자·스냅숏·생성 시각을 쓰지 않는다(수행일은 따로 저장한다)."""
     # given: 저장된 Action에서 내용과 함께 수행자·스냅숏도 메모리에서 바꾼 상태
-    action = make_deal_action(
-        later(5), actor_user_id=uid("kim"), snapshot=make_sync("introduction", "best")
-    )
+    action = make_deal_action(later(5), snapshot=make_sync("introduction", "best"))
     await action_case.add(action)
     action.revise(
         make_action_content(action="변경", action_type=action.content.action_type), later(10)
     )
-    action.actor_user_id = uid("park")  # 도메인이 막는 변경이지만 저장소도 쓰지 않아야 한다
     action.snapshot = make_sync("prospecting", "pipeline")
 
     # when: 수정을 저장한다
@@ -166,7 +159,6 @@ async def test_update_does_not_write_the_actor_or_the_snapshot(action_case: Case
     stored = await action_case.repository.get(action.id)
     # then: 내용만 바뀌고 수행자·스냅숏·수행일·생성 시각은 그대로다
     assert stored.content.action == "변경"
-    assert stored.actor_user_id == uid("kim")
     assert stored.snapshot == make_sync("introduction", "best")
     assert stored.acted_on == date_after(0)
     assert stored.created_at == later(5)
@@ -285,7 +277,6 @@ async def test_unknown_type_id_raises_invalid_reference(action_case: Case) -> No
     # given: Deal·수행자는 있고 유형 id만 없는 Action
     await action_case.ensure_deal(make_deal_code())
     action = make_deal_action(action_type=make_type_ref("ZZ 없는 유형"))
-    await action_case.ensure_actor(action)
 
     # when: 저장한다
     with pytest.raises(InvalidReferenceError) as caught:

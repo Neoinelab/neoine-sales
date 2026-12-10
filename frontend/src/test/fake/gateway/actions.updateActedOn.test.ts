@@ -55,7 +55,6 @@ describe('Fake actions.update: 수행일 변경·유지·범위·판정 순서·
     expect(updated).toMatchObject({
       actedOn: '2026-11-10',
       progress: '고객사 방문',
-      actor: action.actor,
       statusKey: action.statusKey,
       nextActionStatus: 'open',
     })
@@ -172,7 +171,7 @@ describe('Fake actions.update: 수행일 변경·유지·범위·판정 순서·
     // when: lee로 바꿔 kim의 Action을 내일 수행일로 고친다
     await mock.signInAs(USER_ID.lee)
     // then: 수행일 오류가 아니라 수정 권한 오류다
-    await expectApiError(mock.gateway.actions.update(action.id, edit({ actedOn: '2026-11-14' })), 403, '본인 Action 또는 admin만 수정할 수 있습니다.')
+    await expectApiError(mock.gateway.actions.update(action.id, edit({ actedOn: '2026-11-14' })), 403, 'Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.')
   })
 
   // 기준 행·종료일·닫은 Action과의 선후는 보지 않고, 목록 순서·최종 업데이트일은 바뀐 수행일로 다시 계산된다.

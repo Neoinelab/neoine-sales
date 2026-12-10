@@ -1,7 +1,8 @@
 /** HTTP Action 어댑터·매퍼 테스트용 서버 응답 조각(생성 타입 기준, 더미 값). */
 
 import type { Schemas } from '../../shared/api/client'
-import { CODE, serverUserRef } from './serverDeal'
+
+import { CODE } from './serverDeal'
 
 export const ACTION_TYPE_ID = 3
 export const ACTION_ID = 41
@@ -17,7 +18,6 @@ export function serverAction(over: Partial<Schemas['DealActionResponse']> = {}):
     next_action_status: 'open',
     next_action_closed_on: null,
     acted_on: '2026-10-15',
-    actor: serverUserRef(),
     status_key: 'prospecting',
     forecast_key: 'pipeline',
     created_at: '2026-10-15T09:00:00+09:00',

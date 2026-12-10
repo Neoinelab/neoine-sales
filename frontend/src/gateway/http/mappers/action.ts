@@ -8,7 +8,6 @@ import type {
 } from '../../../shared/model/types'
 import { asRequestBody, type WithOptionalDeleteFlag } from './deleteFlag'
 import { toNextActionStatus } from './nextActionStatus'
-import { toUserRef } from './user'
 
 /** 서버 Action → 화면 DealAction. 텍스트는 가공하거나 자르지 않는다. */
 export function toDealAction(row: Schemas['DealActionResponse']): DealAction {
@@ -16,7 +15,6 @@ export function toDealAction(row: Schemas['DealActionResponse']): DealAction {
     id: row.id,
     dealCode: row.deal_code,
     actedOn: row.acted_on,
-    actor: toUserRef(row.actor),
     type: row.action_type.name,
     typeId: row.action_type.id,
     progress: row.action,

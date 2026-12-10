@@ -9,7 +9,7 @@ from typing import TYPE_CHECKING, Any, cast
 
 from tests.support.default_vendor import default_vendor_id
 from tests.support.ids import new_id
-from tests.support.user_ids import ACTOR_ID, OWNER_ID
+from tests.support.user_ids import OWNER_ID
 
 if TYPE_CHECKING:
     from app.application.deal_action.inputs import (
@@ -158,7 +158,6 @@ def make_deal_action(
     now: datetime = NOW,
     *,
     deal_code: DealCode | None = None,
-    actor_user_id: Any = ACTOR_ID,  # noqa: ANN401
     snapshot: Any = None,  # noqa: ANN401
     entity_id: Any = None,  # noqa: ANN401 - 생략하면 새 10억대 id
     **content_overrides: Any,  # noqa: ANN401
@@ -175,7 +174,6 @@ def make_deal_action(
     return DealAction.record(
         deal_code=deal_code or make_deal_code(),
         content=make_action_content(**content_overrides),
-        actor_user_id=actor_user_id,
         snapshot=snapshot or make_sync(),
         now=now,
         entity_id=DealActionId(new_id()) if entity_id is None else entity_id,

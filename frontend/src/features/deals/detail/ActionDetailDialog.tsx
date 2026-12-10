@@ -11,8 +11,8 @@ import { ActionDetailFields } from './ActionDetailFields'
 import { messageOf } from './detailHelpers'
 import './detail.css'
 
-export const NOTICE_EDIT = '본인 Action 또는 admin만 수정·삭제할 수 있습니다.'
-export const NOTICE_DELETE_TITLE = '본인 Action 또는 admin만 삭제할 수 있습니다.'
+export const NOTICE_EDIT = 'Deal 담당자 또는 admin만 수정·삭제할 수 있습니다.'
+export const NOTICE_DELETE_TITLE = 'Deal 담당자 또는 admin만 삭제할 수 있습니다.'
 
 interface ActionDetailDialogProps {
   deal: DealDetail
@@ -35,7 +35,7 @@ interface ActionDetailDialogProps {
 export function ActionDetailDialog({ deal, action, canWrite, me, pending, error, onChangeStatus, onDelete, saving, onSave, onClose, focusComment }: ActionDetailDialogProps) {
   const today = useToday().today
   const types = useActionTypes().data ?? []
-  const own = canWrite && me !== null && canEditAction(me, action.actor.id)
+  const own = canWrite && me !== null && canEditAction(me, deal.ownerId)
   const writing = useCommentWriting()
   const busy = pending || saving || writing
 

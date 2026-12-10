@@ -15,7 +15,6 @@ from app.application.ports.deal_repository import DealQuery
 from app.domain.code.values import ForecastOutcome
 from app.domain.deal.risk import RiskBasis
 from tests.factories import make_deal_action
-from tests.support.user_ids import ACTOR_ID
 from tests.unit.application.dashboard_summary_support import (
     DAY,
     add_verbal_code,
@@ -98,7 +97,6 @@ async def _given_overdue_and_stale(env: DealEnv, seed: Seed) -> None:
             make_deal_action(
                 deal_code=item.deal.id,
                 now=env.clock.now(),
-                actor_user_id=ACTOR_ID,
                 due_date=date(2026, 10, 24),
             )
         )

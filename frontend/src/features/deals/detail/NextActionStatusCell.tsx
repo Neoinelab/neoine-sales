@@ -3,7 +3,7 @@ import type { DealAction, NextActionStatus } from '../../../shared/model/types'
 
 interface NextActionStatusCellProps {
   action: DealAction
-  /** 상태를 바꿀 수 있는 사람(작성자·admin)인지. 아니면 라벨만 보인다. */
+  /** 상태를 바꿀 수 있는 사람(Deal 담당자·admin)인지. 아니면 라벨만 보인다. */
   canChange: boolean
   busy: boolean
   /** 행의 Next Action 칸 id. 같은 이름의 버튼을 행별로 구분하도록 설명으로 연결한다(버튼 이름은 그대로). */

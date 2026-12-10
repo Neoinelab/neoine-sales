@@ -48,7 +48,7 @@ describe('actions.create', () => {
     // when: 등록한다
     const created = await gateway.actions.create(code, input())
     // then: 수행일(날짜)·담당자·스냅숏·유형이 서버 값이다
-    expect(created).toMatchObject({ dealCode: code, actedOn: TEST_NOW.slice(0, 10), actor: { id: USER_ID.kim }, statusKey: 'technical_evaluation', forecastKey: 'most_likely', type: '미팅', typeId: seedActionTypeId('미팅') })
+    expect(created).toMatchObject({ dealCode: code, actedOn: TEST_NOW.slice(0, 10), statusKey: 'technical_evaluation', forecastKey: 'most_likely', type: '미팅', typeId: seedActionTypeId('미팅') })
     // 이후 Deal의 Status가 바뀌어도 Action 값은 그대로
     // when: 이후 Deal의 Status를 바꾼다
     await gateway.deals.applyChange(code, { change: { field: 'statusKey', value: 'price_negotiation' } })
@@ -142,7 +142,6 @@ describe('actions.list', () => {
     expect(list.length).toBeGreaterThanOrEqual(2)
     const times = list.map((a) => Date.parse(a.actedOn))
     expect(times).toEqual([...times].sort((a, b) => b - a))
-    expect(list[0]?.actor.name).toBeTruthy()
     expect(list[0]).toMatchObject({ type: '협상', progress: '최종 가격 협의', nextAction: '계약서 초안 검토', dueDate: '2026-10-18' })
   })
 
@@ -158,8 +157,6 @@ describe('actions.list', () => {
     // then: 각 조건에 맞는 행만 나오고 정렬은 서버 순서대로다.
     expect(byType.length).toBeGreaterThan(0)
     expect(byType.every((a) => a.type === '협상')).toBe(true)
-    expect((await gateway.actions.list(code, { actorId: NO_SUCH_ID })).length).toBe(0)
-    expect((await gateway.actions.list(code, { actorId: USER_ID.kim })).length).toBe(all.length)
     expect((await gateway.actions.list(code, { keyword: '최종 가격' })).map((a) => a.progress)).toContain('최종 가격 협의')
     expect((await gateway.actions.list(code, { keyword: 'ROI' })).length).toBeGreaterThan(0)
     const latestDate = all[0]?.actedOn ?? ''
@@ -241,23 +238,6 @@ describe('actions.list 헤더 정렬 (서버 정렬 표와 같은 순서)', () =
     expect(await names({ sort: 'dueDate', order: 'asc' })).toEqual(['T최신', 'T오래됨'])
     // when·then: Due 내림차순이어도 최신이 먼저다.
     expect(await names({ sort: 'dueDate', order: 'desc' })).toEqual(['T최신', 'T오래됨'])
-    // when·then: 작성자 내림차순이어도 최신이 먼저다.
-    expect(await names({ sort: 'actor', order: 'desc' })).toEqual(['T최신', 'T오래됨'])
-  })
-
-  // 담당자 정렬은 표시 이름을 대소문자 구분 없이 코드 포인트 순으로 비교한다.
-  // 테스트 코드: NA-068, NA-040
-  it('담당자는 표시 이름을 대소문자 구분 없이 코드 포인트 순으로 비교한다(김영업 < 박영업)', async () => {
-    // given: 박영업과 김영업이 각각 남긴 Action이 있다.
-    const { names } = await seeded([
-      ['park', '미팅', 'A박', '2026-12-01'],
-      ['kim', '미팅', 'A김', '2026-12-01'],
-    ])
-
-    // when·then: 오름차순은 김영업 < 박영업이다.
-    expect(await names({ sort: 'actor', order: 'asc' })).toEqual(['A김', 'A박'])
-    // when·then: 내림차순은 그 반대다.
-    expect(await names({ sort: 'actor', order: 'desc' })).toEqual(['A박', 'A김'])
   })
 
   // 유형 정렬은 현재 유형 이름을 대소문자 구분 없이 코드 포인트 순으로 비교한다.
@@ -317,7 +297,7 @@ describe('actions.update / remove', () => {
     // when: 유형·내용을 모두 고쳐 수정한다
     const updated = await gateway.actions.update(old.id, { type: { name: '기타' }, progress: '수정한 진행사항', nextAction: '수정한 Next', dueDate: '2026-11-01' })
     // then: 내용만 바뀌고 수행일·담당자·스냅숏은 그대로다
-    expect(updated).toMatchObject({ id: old.id, progress: '수정한 진행사항', actedOn: old.actedOn, actor: old.actor, statusKey: old.statusKey, forecastKey: old.forecastKey })
+    expect(updated).toMatchObject({ id: old.id, progress: '수정한 진행사항', actedOn: old.actedOn, statusKey: old.statusKey, forecastKey: old.forecastKey })
     // when: History를 읽는다
     const history = await gateway.history.list(code, {})
     // then: History가 1건 늘고 맨 위가 요청자의 Action 줄이다

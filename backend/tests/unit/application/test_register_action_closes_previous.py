@@ -31,7 +31,7 @@ def _status(value: str) -> StatusChangeInput:
 
 
 CHANGED = "이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요."
-STATUS_FORBIDDEN = "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
+STATUS_FORBIDDEN = "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
 DUE = "(Due 2026-01-15)"
 CLOSED_ROW = ("action", "Next Action", f"요구사항 문서 전달 {DUE} · Open", "종료(수행)")
 CREATED_ROW = ("action", "Action", "", f"등록: {SUMMARY}")
@@ -42,8 +42,8 @@ async def test_register_closes_the_basis_next_action_as_done(action_env: ActionE
 
     테스트 코드: AC-036
     """
-    # given: KIM이 남긴 Open Next Action 기준 행
-    previous = await action_env.act(KIM)
+    # given: Deal 담당자가 아닌 PARK이 등록한 Open Next Action
+    previous = await action_env.act(PARK)
 
     # when: 그 id를 닫도록 지정해 새 Action을 등록한다
     created = await action_env.act(KIM, close_previous=previous.id, next_action="다음 일정")
@@ -245,7 +245,7 @@ async def test_register_skips_an_already_closed_basis(action_env: ActionEnv) -> 
     assert await action_env.rows() == [*rows, CREATED_ROW]  # 상태 변경 이력은 없다
 
 
-async def test_sales_cannot_close_another_users_next_action(action_env: ActionEnv) -> None:
+async def test_sales_cannot_close_another_owners_next_action(action_env: ActionEnv) -> None:
     """sales는 남의 기준 행을 닫을 수 없다.
 
     테스트 코드: AC-041
@@ -303,7 +303,7 @@ async def test_sales_can_close_their_own_next_action_after_others_acted_on_progr
     assert state.status is NextActionStatus.DONE
 
 
-async def test_sales_cannot_close_another_users_non_basis_open_action(
+async def test_sales_cannot_close_another_owners_non_basis_open_action(
     action_env: ActionEnv,
 ) -> None:
     previous = await action_env.act(KIM)
@@ -394,7 +394,7 @@ async def test_invalid_content_keeps_previous_open(action_env: ActionEnv) -> Non
     assert await action_env.rows() == rows
 
 
-async def test_sales_cannot_close_another_users_already_closed_basis(
+async def test_sales_cannot_close_another_owners_already_closed_basis(
     action_env: ActionEnv,
 ) -> None:
     """이미 종료된 남의 기준 행이어도 권한 판정이 먼저라 403이다."""

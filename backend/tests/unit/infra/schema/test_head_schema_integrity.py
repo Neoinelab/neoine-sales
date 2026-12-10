@@ -23,7 +23,6 @@ pytestmark = pytest.mark.integration
 
 USER_FK_NAMES = {
     ("deals", "owner_user_id"): "fk_deals_owner_user_id_users",
-    ("deal_actions", "actor_user_id"): "fk_deal_actions_actor_user_id_users",
     ("auth_sessions", "user_id"): "fk_auth_sessions_user_id_users",
     ("deal_history", "changed_by_user_id"): "fk_deal_history_changed_by_user_id_users",
     ("directory_settings", "updated_by_user_id"): "fk_directory_settings_updated_by_user_id_users",
@@ -51,6 +50,7 @@ CASCADE_USER_FK_NAMES = {
 OLD_STRING_COLUMNS = {
     ("deals", "owner"),
     ("deal_actions", "actor"),
+    ("deal_actions", "actor_user_id"),
     ("auth_sessions", "subject"),
     ("deal_stage_changes", "changed_by_subject"),
     ("deal_stage_changes", "changed_by_name"),
@@ -159,7 +159,6 @@ async def test_user_reference_columns_are_bigint_and_the_old_string_columns_are_
     not_null = {key for key, (_, nullable) in by_column.items() if nullable == "NO"}
     assert {
         ("deals", "owner_user_id"),
-        ("deal_actions", "actor_user_id"),
         ("auth_sessions", "user_id"),
         ("deal_history", "changed_by_user_id"),
     } <= not_null

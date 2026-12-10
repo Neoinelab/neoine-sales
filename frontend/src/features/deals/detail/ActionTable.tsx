@@ -41,7 +41,7 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
     <SortableHeader label={label} active={sort.sort === key} order={sort.order} onSort={() => onSort(key)} />
   )
   const { today } = useToday()
-  const own = (a: DealAction) => me !== null && canEditAction(me, a.actor.id)
+  const mayEdit = canEdit && me !== null && canEditAction(me, deal.ownerId)
   return (
     <div className="dd-scroll dd-action-scroll">
       <table className="dd-table dd-action-table" aria-label="Action 목록">
@@ -64,19 +64,19 @@ export function ActionTable({ actions, deal, canEdit, me, sort, onSort, onOpen, 
               </td>
               <td className="dd-col-short">{a.type}</td>
               <td className="dd-col-long">
-                {onSave ? <ActionInlineField action={a} field="progress" canEdit={canEdit && own(a)} saving={saving} onSave={(patch) => onSave(a, patch)} /> : (a.progress ?? '—')}
+                {onSave ? <ActionInlineField action={a} field="progress" canEdit={mayEdit} saving={saving} onSave={(patch) => onSave(a, patch)} /> : (a.progress ?? '—')}
               </td>
               <td className="dd-col-long" id={`next-action-${a.id}`}>
-                {onSave ? <ActionInlineField action={a} field="nextAction" canEdit={canEdit && own(a)} saving={saving} onSave={(patch) => onSave(a, patch)} /> : (a.nextAction ?? '—')}
+                {onSave ? <ActionInlineField action={a} field="nextAction" canEdit={mayEdit} saving={saving} onSave={(patch) => onSave(a, patch)} /> : (a.nextAction ?? '—')}
               </td>
               <td className="dd-col-short">
                 <div className="dd-row">
-                  {onSave ? <ActionInlineField action={a} field="dueDate" canEdit={canEdit && own(a)} saving={saving} onSave={(patch) => onSave(a, patch)} /> : <span>{a.dueDate ?? '—'}</span>}
+                  {onSave ? <ActionInlineField action={a} field="dueDate" canEdit={mayEdit} saving={saving} onSave={(patch) => onSave(a, patch)} /> : <span>{a.dueDate ?? '—'}</span>}
                   {isOverdueAction(a, deal, today) && <RiskBadge risk="overdue" />}
                 </div>
               </td>
               <td className="dd-col-short">
-                <NextActionStatusCell action={a} surface="table" canChange={canEdit && own(a) && onChangeStatus !== undefined} busy={statusBusy} describedBy={`next-action-${a.id}`} onChange={onChangeStatus ?? noop} />
+                <NextActionStatusCell action={a} surface="table" canChange={mayEdit && onChangeStatus !== undefined} busy={statusBusy} describedBy={`next-action-${a.id}`} onChange={onChangeStatus ?? noop} />
               </td>
               <td className="dd-col-short">
                 <CommentCell

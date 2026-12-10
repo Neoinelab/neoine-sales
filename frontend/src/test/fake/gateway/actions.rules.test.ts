@@ -23,8 +23,8 @@ const content = (over: Partial<ActionUpdateInput> = {}): ActionUpdateInput => ({
   ...over,
 })
 
-const FORBIDDEN_EDIT = '본인 Action 또는 admin만 수정할 수 있습니다.'
-const FORBIDDEN_DELETE = '본인 Action 또는 admin만 삭제할 수 있습니다.'
+const FORBIDDEN_EDIT = 'Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.'
+const FORBIDDEN_DELETE = 'Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.'
 
 /** 시드 Deal 1의 Action은 모두 김영업(u-kim)이 담당자다. */
 async function firstAction(gateway: Awaited<ReturnType<typeof mockAs>>['gateway'], code: string) {
@@ -45,7 +45,7 @@ describe('Action 수정 권한', () => {
     const updated = await gateway.actions.update(target.id, content({ progress: '본인 수정' }))
 
     // then: 고쳐지고 담당자는 그대로다
-    expect(updated).toMatchObject({ id: target.id, progress: '본인 수정', actor: { id: USER_ID.kim } })
+    expect(updated).toMatchObject({ id: target.id, progress: '본인 수정' })
   })
 
   // 다른 sales의 수정은 고정 문구 403이고 아무것도 바뀌지 않는다.
@@ -101,7 +101,7 @@ describe('Action 수정 권한', () => {
 
   // admin은 남의 Action을 고치고 변경자는 admin이며 담당자는 그대로다.
   // 테스트 코드: AC-090
-  it('lets admin edit the action of another user and logs admin as the changer, keeping the actor', async () => {
+  it('lets admin edit the action of another user and logs admin as the changer', async () => {
     // given: admin(root)과 kim의 Action
     const { gateway } = await mockAs('root')
     const code = dealCode(1)
@@ -111,7 +111,7 @@ describe('Action 수정 권한', () => {
     const updated = await gateway.actions.update(target.id, content({ progress: '관리자 수정' }))
 
     // then: 담당자·수행일은 그대로다
-    expect(updated).toMatchObject({ progress: '관리자 수정', actor: { id: USER_ID.kim }, actedOn: target.actedOn })
+    expect(updated).toMatchObject({ progress: '관리자 수정', actedOn: target.actedOn })
     // then: History 변경자는 admin이다
     expect((await gateway.history.list(code, {}))[0]).toMatchObject({ category: 'action', by: { id: USER_ID.root } })
   })

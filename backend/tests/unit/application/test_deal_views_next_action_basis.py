@@ -13,7 +13,6 @@ from app.domain.deal.risk import Risk
 from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.deal_action.value_objects import DealActionId
 from tests.factories import make_action_content, make_deal_action
-from tests.support.user_ids import ACTOR_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -34,7 +33,6 @@ async def _act(env: DealEnv, view: DealView, **content: Any) -> DealAction:  # n
     action = make_deal_action(
         deal_code=view.item.deal.id,
         now=env.clock.now(),
-        actor_user_id=ACTOR_ID,
         **content,
     )
     await env.uow.deal_actions.add(action)

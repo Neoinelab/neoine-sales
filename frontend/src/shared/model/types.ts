@@ -296,7 +296,6 @@ export interface DealAction {
   id: number
   dealCode: string
   actedOn: string
-  actor: UserRef
   /** 현재 유형 이름(이름이 바뀌면 다음 조회부터 새 이름). */
   type: string
   typeId: number

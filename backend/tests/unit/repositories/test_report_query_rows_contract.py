@@ -366,20 +366,13 @@ async def test_resigned_owner_name_has_the_suffix(report_case: ReportCase) -> No
     assert rows == [("gone", "rep_gone(퇴사)"), ("active", "owner")]
 
 
-async def test_action_actor_name_is_shown_like_the_owner(report_case: ReportCase) -> None:
-    """Action 수행자 이름도 담당자처럼 이름으로 보인다.
+async def test_action_rows_show_the_deal_owner(report_case: ReportCase) -> None:
+    deal = await report_case.add_deal(owner=uid("rep_owner"))
+    await report_case.deals.add_action(deal, kst(2026, 10, 5), action="미팅")
 
-    테스트 코드: RQ-041
-    """
-    # given: 수행자가 있는 Action
-    deal = await report_case.add_deal()
-    await report_case.deals.add_action(deal, kst(2026, 10, 5), actor_user_id=uid("rep_actor"))
+    rows = await report_case.rows([col("action.action"), col("deal.owner")])
 
-    # when: 수행자 컬럼으로 조회한다
-    rows = await report_case.rows([col("action.actor")])
-
-    # then: 수행자 이름이 보인다
-    assert rows == [("rep_actor",)]
+    assert rows == [("미팅", "rep_owner")]
 
 
 async def test_customer_columns_show_the_linked_customer(report_case: ReportCase) -> None:

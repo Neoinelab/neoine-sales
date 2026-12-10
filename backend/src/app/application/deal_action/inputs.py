@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class ActionContentInput:
-    """Action 내용 입력(등록·수정 공통). 소속 Deal은 경로로, 수행자·일시는 서버가 정한다."""
+    """Action 내용 입력(등록·수정 공통). 소속 Deal은 경로로 지정한다."""
 
     action_type: CatalogChoice
     action: str

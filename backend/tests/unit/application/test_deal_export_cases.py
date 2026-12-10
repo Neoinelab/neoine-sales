@@ -20,7 +20,6 @@ from tests.factories_auth import make_user
 from tests.factories_contact import make_customer, make_partner
 from tests.factories_deal import seed_deal
 from tests.support.expect import raises_with
-from tests.support.user_ids import ACTOR_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -111,7 +110,6 @@ async def test_export_interprets_mine_overdue_and_quarter_without_year_like_the_
             make_deal_action(
                 deal_code=view.item.deal.id,
                 now=env.clock.now(),
-                actor_user_id=ACTOR_ID,
                 due_date=date(2026, 10, 1),
             )
         )
@@ -160,7 +158,6 @@ async def test_export_header_has_fourteen_columns_and_values_follow_the_cell_rul
         make_deal_action(
             deal_code=erp.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             acted_on=date(2026, 10, 1),
             next_action="PoC 일정 협의",
             due_date=date(2026, 10, 20),
@@ -217,9 +214,7 @@ async def test_export_next_action_status_uses_the_screen_labels(
     # given: 종료한 Next Action이 있는 Deal
     _set_today(env)
     view = await env.new_deal()
-    action = make_deal_action(
-        deal_code=view.item.deal.id, now=env.clock.now(), actor_user_id=ACTOR_ID
-    )
+    action = make_deal_action(deal_code=view.item.deal.id, now=env.clock.now())
     await env.uow.deal_actions.add(action)
     action.change_next_action_status(status, "", env.clock.now())
     await env.uow.deal_actions.update(action)
@@ -270,7 +265,6 @@ async def test_export_neutralizes_text_cells_that_start_with_formula_symbols(env
         make_deal_action(
             deal_code=risky.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             next_action="-할인 제안",
             due_date=date(2026, 10, 20),
         )

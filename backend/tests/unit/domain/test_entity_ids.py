@@ -82,7 +82,6 @@ def _action(**ids: Any) -> DealAction:  # noqa: ANN401
     return DealAction.record(
         deal_code=make_deal_code(),
         content=make_action_content(),
-        actor_user_id=ACTOR_ID,
         snapshot=make_sync(),
         now=NOW,
         **_typed(DealActionId, ids),

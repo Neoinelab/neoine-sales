@@ -196,11 +196,10 @@ export interface NextActionStatusInput {
   comment: string
 }
 
-export type ActionSortKey = 'actedAt' | 'actor' | 'type' | 'dueDate' | 'nextActionStatus'
+export type ActionSortKey = 'actedAt' | 'type' | 'dueDate' | 'nextActionStatus'
 
 export interface ActionQuery {
   typeId?: number
-  actorId?: number
   /** 진행사항·Next Action·Comment 부분 일치. */
   keyword?: string
   actedFrom?: string

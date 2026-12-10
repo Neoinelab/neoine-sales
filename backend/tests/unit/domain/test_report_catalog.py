@@ -53,7 +53,6 @@ ACTION_KEYS = [
     "action.action",
     "action.next_action",
     "action.comment",
-    "action.actor",
     "action.type",
     "action.next_action_status",
     "action.status",
@@ -127,12 +126,12 @@ def test_catalog_has_the_fields_of_the_design() -> None:
     ]
 
 
-def test_catalog_has_30_deal_fields_and_12_action_fields() -> None:
+def test_catalog_has_30_deal_fields_and_11_action_fields() -> None:
     # when: 필드마다 소속 엔터티를 모은다
     entities = [f.entity for f in FIELD_CATALOG]
 
     assert entities.count(Entity.DEAL) == 30
-    assert entities.count(Entity.ACTION) == 12
+    assert entities.count(Entity.ACTION) == 11
 
 
 def test_each_field_key_belongs_to_its_entity_prefix() -> None:

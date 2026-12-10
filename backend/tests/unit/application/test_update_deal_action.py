@@ -77,7 +77,7 @@ async def test_update_does_not_touch_the_snapshot_actor_acted_on_or_the_deal(
 
     # then: 담당자·수행일·스냅숏·등록 시각이 그대로다
     stored = await action_env.stored(action.id)
-    assert (stored.actor_user_id, stored.acted_on) == (KIM.user_id, action.acted_on)
+    assert stored.acted_on == action.acted_on
     assert stored.snapshot == action.snapshot
     assert stored.created_at == action.created_at
     # then: Deal 수정 시각이 그대로다
@@ -98,7 +98,6 @@ async def test_update_action_by_admin_logs_admin_as_changer(action_env: ActionEn
 
     # then: 담당자는 KIM 그대로이고 내용이 바뀐다
     stored = await action_env.stored(action.id)
-    assert stored.actor_user_id == KIM.user_id  # 담당자는 그대로
     assert stored.content.action == "제안 발표"
     # then: 이력 변경자는 admin이다
     assert (await action_env.action_entries())[-1].changed_by == BOSS.user_id
@@ -162,7 +161,7 @@ async def test_update_action_by_a_read_only_user_is_forbidden_even_for_own_id(
     테스트 코드: AC-058
     """
     # given: user가 담당자로 된 Action
-    own = make_deal_action(deal_code=action_env.deal.item.deal.id, actor_user_id=VIEWER.user_id)
+    own = make_deal_action(deal_code=action_env.deal.item.deal.id)
     await action_env.env.uow.deal_actions.add(own)
 
     # when·then: user가 그 Action을 고치면 수정 권한 오류다
@@ -391,22 +390,17 @@ async def test_update_due_date_without_next_action_is_a_validation_error(
     assert (await action_env.stored(action.id)).content == action.content
 
 
-async def test_the_actor_can_update_their_own_action_when_not_the_deal_owner(
+async def test_only_deal_owner_can_edit_an_action_registered_by_another_salesperson(
     action_env: ActionEnv,
 ) -> None:
-    """Deal Owner가 아니어도 자기 Action은 고칠 수 있다.
-
-    테스트 코드: AC-055
-    """
-    # given: Owner(KIM)가 아닌 sales가 남긴 Action
     action = await action_env.act(PARK)
 
-    # when: 그 sales가 진행사항을 고친다
-    await action_env.update_as(action.id, PARK, action="내가 고침")
+    with raises_with(DealActionEditForbiddenError, EDIT_FORBIDDEN):
+        await action_env.update_as(action.id, PARK, action="권한 없음")
+    updated = await action_env.update_as(action.id, KIM, action="담당자 수정")
 
-    # then: 내용이 바뀌고 이력 변경자는 그 sales다
-    assert (await action_env.stored(action.id)).content.action == "내가 고침"
-    assert (await action_env.action_entries())[-1].changed_by == PARK.user_id
+    assert updated.content.action == "담당자 수정"
+    assert (await action_env.action_entries())[-1].changed_by == KIM.user_id
 
 
 async def test_filling_the_progress_of_a_next_only_action_keeps_it_open(

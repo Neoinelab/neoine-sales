@@ -58,7 +58,7 @@ def _seoul(local_tz: Callable[[str], None]) -> None:
 async def code(action_env: ActionEnv) -> str:
     """2026-11-01 09:00에 등록된 Deal을 만들고 서버 시계를 T로 맞춘다."""
     action_env.set_clock(_at(1, 9))
-    view = await action_env.env.new_deal()
+    view = await action_env.env.new_deal(owner_user_id=KIM.user_id)
     action_env.set_clock(T)
     return view.item.deal.id.value
 
@@ -113,7 +113,7 @@ async def test_changing_only_the_acted_on_updates_it_and_logs_one_entry(
     assert stored.updated_at == updated.updated_at == action_env.env.clock.now()
     # then: 내용·담당자·스냅숏·등록 시각·Next Action 상태는 그대로다
     assert stored.content == action.content
-    assert (stored.actor_user_id, stored.snapshot) == (action.actor_user_id, action.snapshot)
+    assert stored.snapshot == action.snapshot
     assert stored.created_at == action.created_at
     assert stored.next_action_state == action.next_action_state
     # then: Deal 수정 시각이 그대로다
@@ -207,7 +207,6 @@ async def test_same_acted_on_is_not_range_checked_even_if_it_is_out_of_range(
     # given: Deal 등록일(11-01)보다 앞선 수행일(10-20)을 가진 Action이 저장돼 있다
     old = make_deal_action(
         deal_code=action_env.deal.item.deal.id,
-        actor_user_id=KIM.user_id,
         acted_on=date(2026, 10, 20),
     )
     await action_env.env.uow.deal_actions.add(old)

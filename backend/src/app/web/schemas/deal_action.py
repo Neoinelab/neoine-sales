@@ -1,6 +1,6 @@
 import re
 from datetime import date
-from typing import TYPE_CHECKING, Annotated, Self
+from typing import Annotated, Self
 
 from pydantic import BaseModel, BeforeValidator, Field, StrictBool, model_validator
 
@@ -23,19 +23,11 @@ from app.domain.deal.sync import SyncResolution
 from app.domain.deal_action.entities import DealAction
 from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.deal_action.value_objects import DealActionId
-from app.domain.user.value_objects import UserId
 from app.web.schemas.choice import CatalogChoiceRequest
 from app.web.schemas.common import RequestModel, ResponseModel
 from app.web.schemas.deal_change import CodeChange, ResolutionRequest
 from app.web.schemas.deal_response import NamedRefResponse
 from app.web.schemas.ids import BodyId, QueryId
-from app.web.schemas.user_ref import UserRef, ref_of, resolve_refs
-
-if TYPE_CHECKING:
-    from collections.abc import Mapping, Sequence
-
-    from app.domain.user.value_objects import UserRef as DomainUserRef
-    from app.web.use_case_provider import UseCaseProvider
 
 
 def parse_deal_code(raw: str) -> DealCode:
@@ -213,14 +205,11 @@ class DealActionResponse(ResponseModel):
     next_action_status: NextActionStatus | None
     next_action_closed_on: date | None
     acted_on: date
-    actor: UserRef
     status_key: str
     forecast_key: str
 
     @classmethod
-    def from_entity(
-        cls, action: DealAction, refs: Mapping[UserId, DomainUserRef]
-    ) -> DealActionResponse:
+    def from_entity(cls, action: DealAction) -> DealActionResponse:
         content = action.content
         state = action.next_action_state
         return cls(
@@ -237,7 +226,6 @@ class DealActionResponse(ResponseModel):
             next_action_status=state.status if state else None,
             next_action_closed_on=state.closed_on if state else None,
             acted_on=action.acted_on,
-            actor=ref_of(refs, action.actor_user_id),
             status_key=action.snapshot.status_key,
             forecast_key=action.snapshot.forecast_key,
         )
@@ -253,7 +241,6 @@ class DealActionSearchParams(RequestModel):
     """Action 검색 쿼리. 수행일(acted_*)·Due Date(due_*)는 날짜이고 양끝을 포함한다."""
 
     action_type_id: QueryId | None = None
-    actor_user_id: QueryId | None = None
     keyword: Annotated[str | None, Field(max_length=KEYWORD_MAX)] = None
     acted_from: date | None = None
     acted_to: date | None = None
@@ -263,22 +250,4 @@ class DealActionSearchParams(RequestModel):
     sort: DealActionSort = DealActionSort.ACTED_AT_DESC
 
     def to_query(self, code: str) -> DealActionQuery:
-        criteria = self.model_dump(exclude={"actor_user_id"})
-        return DealActionQuery(
-            deal_code=parse_deal_code(code),
-            actor_user_id=None if self.actor_user_id is None else UserId(self.actor_user_id),
-            **criteria,
-        )
-
-
-async def action_responses(
-    provider: UseCaseProvider, actions: Sequence[DealAction]
-) -> list[DealActionResponse]:
-    """수행자 표시 이름을 한 번에 풀어 응답 목록을 만든다."""
-    refs = await resolve_refs(provider, [a.actor_user_id for a in actions])
-    return [DealActionResponse.from_entity(a, refs) for a in actions]
-
-
-async def action_response(provider: UseCaseProvider, action: DealAction) -> DealActionResponse:
-    (item,) = await action_responses(provider, [action])
-    return item
+        return DealActionQuery(deal_code=parse_deal_code(code), **self.model_dump())

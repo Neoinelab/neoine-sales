@@ -170,7 +170,7 @@ async def test_delete_action_by_a_read_only_user_is_forbidden_even_for_own_id(
     테스트 코드: AC-064
     """
     # given: user가 담당자로 된 Action
-    own = make_deal_action(deal_code=action_env.deal.item.deal.id, actor_user_id=VIEWER.user_id)
+    own = make_deal_action(deal_code=action_env.deal.item.deal.id)
     await action_env.env.uow.deal_actions.add(own)
 
     # when·then: user가 지우면 삭제 권한 오류다

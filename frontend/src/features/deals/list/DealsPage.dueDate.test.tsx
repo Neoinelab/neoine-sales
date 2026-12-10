@@ -46,12 +46,12 @@ describe('Deals 목록 Due Date', () => {
 
   it('keeps the editor open when the server rejects the update', async () => {
     const { user, row } = await setup()
-    vi.spyOn(gateway.actions, 'update').mockRejectedValue(new ApiError(403, { type: 'forbidden', title: 'Forbidden', status: 403, detail: '본인 Action 또는 admin만 수정할 수 있습니다.' }))
+    vi.spyOn(gateway.actions, 'update').mockRejectedValue(new ApiError(403, { type: 'forbidden', title: 'Forbidden', status: 403, detail: 'Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.' }))
     await user.click(within(row).getByRole('button', { name: 'Due Date 수정' }))
     await user.clear(within(row).getByLabelText('Due Date'))
     await user.type(within(row).getByLabelText('Due Date'), '20271225')
     await user.click(within(row).getByRole('button', { name: 'Due Date 저장' }))
-    expect(await within(row).findByRole('alert')).toHaveTextContent('본인 Action 또는 admin만 수정할 수 있습니다.')
+    expect(await within(row).findByRole('alert')).toHaveTextContent('Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.')
     expect(within(row).getByLabelText('Due Date')).toHaveValue('2027.12.25')
   })
 
@@ -69,18 +69,9 @@ describe('Deals 목록 Due Date', () => {
     expect(within(row).queryByRole('button', { name: 'Due Date 수정' })).not.toBeInTheDocument()
   })
 
-  it('cannot change another sales user’s action', async () => {
-    const { user } = await renderAt(ALL_DEALS, { role: 'sales', adjustSeed: (data) => ({ ...data, actions: data.actions.map((action) => ({ ...action, actorId: USER_ID.park })) }) })
+  it('does not offer due date editing on another salesperson’s Deal', async () => {
+    await renderAt(ALL_DEALS, { role: 'sales', userId: USER_ID.park })
     const row = await rowOf(/한빛은행 ITDR 도입/)
-    const deal = (await gateway.deals.list({ keyword: '한빛은행 ITDR' })).items.find((item) => item.name === '한빛은행 ITDR 도입')
-    if (!deal?.nextAction) throw new Error('Next Action fixture is missing')
-    const originalDate = deal.nextAction.dueDate
-    const actionId = deal.nextAction.actionId
-    await user.click(within(row).getByRole('button', { name: 'Due Date 수정' }))
-    await user.clear(within(row).getByLabelText('Due Date'))
-    await user.type(within(row).getByLabelText('Due Date'), '20271225')
-    await user.click(within(row).getByRole('button', { name: 'Due Date 저장' }))
-    expect(await within(row).findByRole('alert')).toHaveTextContent('본인 Action 또는 admin만 수정할 수 있습니다.')
-    expect((await gateway.actions.list(deal.code, {})).find((action) => action.id === actionId)?.dueDate).toBe(originalDate)
+    expect(within(row).queryByRole('button', { name: 'Due Date 수정' })).not.toBeInTheDocument()
   })
 })

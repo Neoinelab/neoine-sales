@@ -8,7 +8,6 @@ import { unwrap, unwrapVoid } from './request'
 const SORT = {
   actedAt: { asc: 'acted_at_asc', desc: 'acted_at_desc' },
   dueDate: { asc: 'due_date_asc', desc: 'due_date_desc' },
-  actor: { asc: 'actor_asc', desc: 'actor_desc' },
   type: { asc: 'action_type_asc', desc: 'action_type_desc' },
   nextActionStatus: { asc: 'next_action_status_asc', desc: 'next_action_status_desc' },
 } as const
@@ -17,7 +16,6 @@ const SORT = {
 function toListParams(q: ActionQuery) {
   return {
     ...(q.typeId ? { action_type_id: q.typeId } : {}),
-    ...(q.actorId ? { actor_user_id: q.actorId } : {}),
     ...(q.keyword ? { keyword: q.keyword } : {}),
     ...(q.actedFrom ? { acted_from: q.actedFrom } : {}),
     ...(q.actedTo ? { acted_to: q.actedTo } : {}),

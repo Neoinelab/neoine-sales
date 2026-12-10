@@ -42,7 +42,6 @@ async def _row(
     action = make_deal_action(
         deal_code=action_env.deal.item.deal.id,
         now=action_env.env.clock.now(),
-        actor_user_id=KIM.user_id,
         acted_on=acted_on,
         entity_id=DealActionId(row_id),
         next_action=text,

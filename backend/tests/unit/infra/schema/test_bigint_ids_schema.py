@@ -222,7 +222,7 @@ async def test_deleting_a_deal_removes_its_children(session: AsyncSession) -> No
     await insert_partner_link(session, code, partner)
     await insert_bant(session, code, "need", label)
     await insert_history(session, code, owner)
-    await insert_action(session, code, owner)
+    await insert_action(session, code)
     await insert_attachment(session, code, owner)
     await session.execute(
         text(

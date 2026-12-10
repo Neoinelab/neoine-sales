@@ -29,7 +29,7 @@ from tests.factories_deal import SALES, make_create_input, make_draft, make_patc
 from tests.fakes.deal_code_source import FakeDealCodeSuffixSource
 from tests.fakes.unit_of_work import FixedClock
 from tests.support.expect import raises_with
-from tests.support.user_ids import ACTOR_ID, OWNER_ID
+from tests.support.user_ids import OWNER_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -272,9 +272,7 @@ async def test_a_recent_action_puts_an_old_deal_in_the_period_but_an_edit_does_n
     edited_only = await env.new_deal(name="수정만")
     _clock_to(env, datetime(2026, 3, 10, 12, tzinfo=SEOUL))
     await env.uow.deal_actions.add(
-        make_deal_action(
-            deal_code=with_action.item.deal.id, now=env.clock.now(), actor_user_id=ACTOR_ID
-        )
+        make_deal_action(deal_code=with_action.item.deal.id, now=env.clock.now())
     )
     await env.update.execute(_code(edited_only), make_patch(name="수정됨"), SALES)
     # when: 3월 한 달의 최종 업데이트로 조회한다
@@ -320,7 +318,6 @@ async def _next_action(
     action = make_deal_action(
         deal_code=view.item.deal.id,
         now=later(at_sec),
-        actor_user_id=ACTOR_ID,
         next_action="견적 전달",
         due_date=date(2026, 2, 5),
     )
@@ -347,7 +344,6 @@ async def _status_fixture(env: DealEnv) -> dict[str, DealView]:
         make_deal_action(
             deal_code=deals["progress_only"].item.deal.id,
             now=later(120),
-            actor_user_id=ACTOR_ID,
             next_action="",
         )
     )
@@ -423,7 +419,6 @@ async def _due(env: DealEnv, view: DealView, due: date) -> None:
         make_deal_action(
             deal_code=view.item.deal.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             due_date=due,
         )
     )

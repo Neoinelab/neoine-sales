@@ -14,7 +14,6 @@ from app.application.ports.deal_repository import DealQuery
 from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.deal_action.value_objects import DealActionId
 from tests.factories import make_deal_action
-from tests.support.user_ids import ACTOR_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -45,7 +44,6 @@ async def _act(  # noqa: PLR0913 - 행 하나를 정하는 독립된 값들
     action = make_deal_action(
         deal_code=view.item.deal.id,
         now=env.clock.now(),
-        actor_user_id=ACTOR_ID,
         acted_on=acted_on,
         entity_id=DealActionId(row_id),
         next_action=text,

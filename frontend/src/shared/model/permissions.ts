@@ -5,7 +5,7 @@
  * | 항목                                    | admin  | sales                         | user |
  * | Deal 등록/수정/Inline/Action 등록/업로드/새 Label | O | O                         | X    |
  * | Deal 삭제                                | 모두   | 본인 Deal 중 완료(Won) 아닌 것만 | X    |
- * | Action 수정/삭제                          | 모두   | 본인이 남긴 Action만(P2 Q8)    | X    |
+ * | Action 수정/삭제                          | 모두   | 담당 Deal의 Action만(P2 Q8)    | X    |
  * | 파일 삭제                                | 전체   | 본인 업로드 + 퇴사 sales 업로드 | X    |
  * | 코드·Label 수정/삭제, 사용자, contacts, 설정 | O      | X                             | X    |
  */
@@ -58,9 +58,9 @@ export function canDeleteAttachment(viewer: Viewer, uploadedBy: UserRef): boolea
 }
 
 /** Action 수정·삭제: admin은 모든 Action, sales는 본인이 남긴 Action만, user는 불가. */
-export function canEditAction(viewer: Viewer, actorId: number): boolean {
+export function canEditAction(viewer: Viewer, dealOwnerId: number): boolean {
   if (viewer.role === 'admin') return true
-  return viewer.role === 'sales' && viewer.id === actorId
+  return viewer.role === 'sales' && viewer.id === dealOwnerId
 }
 
 /** 파트너 미팅 기록 수정·삭제: admin은 모두, sales는 본인이 남긴 기록만, user는 불가. */

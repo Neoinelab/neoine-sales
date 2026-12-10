@@ -125,9 +125,7 @@ def test_response_exposes_the_snapshot_and_nullable_plan_fields(schema: dict[str
     props = response["properties"]
 
     # then: 스냅숏·수행 정보가 있고 서버 내부 필드는 없다
-    assert {"status_key", "forecast_key", "acted_on", "actor", "deal_code", "updated_at"} <= set(
-        props
-    )
+    assert {"status_key", "forecast_key", "acted_on", "deal_code", "updated_at"} <= set(props)
     # then: null 허용 다섯 필드는 null을 허용하고 required에 있다
     for name in (
         "action",
@@ -181,7 +179,6 @@ def test_search_documents_the_date_filters_and_the_sorts_without_paging(
     # then: 조건·정렬은 있고 offset·limit·deal_code·action_type은 없으며 정렬 값은 10개다
     assert {
         "action_type_id",
-        "actor_user_id",
         "keyword",
         "acted_from",
         "acted_to",
@@ -197,8 +194,6 @@ def test_search_documents_the_date_filters_and_the_sorts_without_paging(
         "acted_at_asc",
         "due_date_asc",
         "due_date_desc",
-        "actor_asc",
-        "actor_desc",
         "action_type_asc",
         "action_type_desc",
         "next_action_status_asc",

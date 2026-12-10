@@ -83,7 +83,7 @@ describe('Action 추가 등록', () => {
     const previous = screen.getByRole('complementary', { name: '이전 Update' })
     expect(previous).toHaveTextContent('최종 가격 협의')
     expect(previous).toHaveTextContent('계약서 초안 검토')
-    expect(within(form).getByText(/담당자: 김영업/)).toBeVisible()
+    expect(within(form).queryByText(/담당자:/)).not.toBeInTheDocument()
   })
 
   // 이전 Next Action을 진행사항에 채울 수 있다.
@@ -280,7 +280,7 @@ describe('Actions 검색', () => {
     const { form } = await search()
     // then: 정렬 칸은 없고 유형·담당자·키워드·수행일·기한 칸이 있다.
     expect(within(form).queryByLabelText('정렬')).not.toBeInTheDocument()
-    for (const label of ['유형', '담당자', '키워드', '수행일', '기한']) {
+    for (const label of ['유형', '키워드', '수행일', '기한']) {
       expect(within(form).getByLabelText(label)).toBeVisible()
     }
     // then: 수행일·기한은 "전체"이고 날짜 칸은 없다.
@@ -318,18 +318,9 @@ describe('Actions 검색', () => {
     for (const row of bodyRows(table)) expect(within(row).getAllByText('이메일').length).toBeGreaterThan(0)
   })
 
-  // 담당자 선택지에는 퇴사자도 "(퇴사)"로 있고 그 담당자로 검색하면 빈 결과 문구가 나온다.
-  // 테스트 코드: NA-053
-  it('searches by actor including resigned users', async () => {
-    // given: 한빛은행 Deal의 Actions 탭이다.
-    const { user, form } = await search()
-    const actor = within(form).getByLabelText('담당자')
-    await waitFor(() => expect(within(actor).getByRole('option', { name: '강퇴사(퇴사)' })).toBeInTheDocument())
-    // when: 담당자 "강퇴사(퇴사)"로 검색한다.
-    await user.selectOptions(actor, '강퇴사(퇴사)')
-    await user.click(within(form).getByRole('button', { name: '검색' }))
-    // then: "조건에 맞는 Action이 없습니다."가 나온다.
-    expect(await screen.findByText('조건에 맞는 Action이 없습니다.')).toBeVisible()
+  it('omits the assignee from Action search', async () => {
+    const { form } = await search()
+    expect(within(form).queryByLabelText('담당자')).not.toBeInTheDocument()
   })
 
   // Due Date 머리글을 누르면 Due Date 오름차순으로 보인다.

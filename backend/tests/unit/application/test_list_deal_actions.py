@@ -11,9 +11,7 @@ from app.domain.deal.code import DealCode
 from app.domain.deal.errors import DealNotFoundError
 from tests.factories_action_type import type_id
 from tests.support.ids import new_id
-from tests.support.user_ids import uid
-from tests.support.user_seed import ensure_users
-from tests.unit.application.action_env import BOSS, KIM, PARK
+from tests.unit.application.action_env import KIM, PARK
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -115,17 +113,8 @@ async def test_list_filters_combine_with_and(action_env: ActionEnv) -> None:
     await action_env.act(PARK, action="최종 미팅", action_type="미팅")
     meeting = type_id("미팅")
     # when: 유형 미팅 + 담당자 park으로 조회한다
-    by_type_and_actor = await _names(action_env, action_type_id=meeting, actor_user_id=uid("park"))
-    # then: "최종 미팅"만 나온다
-    assert by_type_and_actor == ["최종 미팅"]
-    # when: 담당자 park + 검색어 "견적"으로 조회한다
-    by_actor_and_keyword = await _names(action_env, actor_user_id=uid("park"), keyword="견적")
-    # then: "견적 발송"만 나온다
-    assert by_actor_and_keyword == ["견적 발송"]
-    # when: Action이 없는 담당자 admin으로 조회한다
-    by_idle_actor = await _names(action_env, actor_user_id=BOSS.user_id)
-    # then: 0건이다
-    assert by_idle_actor == []
+    assert await _names(action_env, action_type_id=meeting, keyword="최종") == ["최종 미팅"]
+    assert await _names(action_env, action_type_id=meeting, keyword="견적") == []
 
 
 async def test_filters_by_action_type_id(action_env: ActionEnv) -> None:
@@ -306,14 +295,11 @@ async def test_acted_date_range_covers_whole_local_days_on_both_ends(
 
 
 async def test_list_passes_the_requested_sort_to_the_repository(action_env: ActionEnv) -> None:
-    """담당자 정렬을 요청하면 로그인 아이디 순으로 양방향 정렬된다."""
-    # given: 로그인 아이디 kim·park 사용자의 Action
-    await ensure_users(action_env.env.uow.users, KIM.user_id, PARK.user_id)
-    await action_env.act(PARK, action="박 먼저")
-    await action_env.act(KIM, action="김 나중")
-    # when: actor_asc, actor_desc로 조회한다
-    asc = await _names(action_env, sort=DealActionSort.ACTOR_ASC)
-    desc = await _names(action_env, sort=DealActionSort.ACTOR_DESC)
-    # then: 아이디 오름차순과 그 반대다
-    assert asc == ["김 나중", "박 먼저"]
-    assert desc == ["박 먼저", "김 나중"]
+    await action_env.act(action="첫 Action")
+    await action_env.act(action="둘째 Action")
+
+    asc = await _names(action_env, sort=DealActionSort.ACTED_AT_ASC)
+    desc = await _names(action_env, sort=DealActionSort.ACTED_AT_DESC)
+
+    assert asc == ["첫 Action", "둘째 Action"]
+    assert desc == ["둘째 Action", "첫 Action"]

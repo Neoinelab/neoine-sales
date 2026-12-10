@@ -86,15 +86,14 @@ def test_revise_acted_on_keeps_the_closed_next_action_state_and_actor() -> None:
     action = make_deal_action()
     action.change_next_action_status(NextActionStatus.DONE, "", later(10))
     state: NextActionState | None = action.next_action_state
-    actor, snapshot, created_at = action.actor_user_id, action.snapshot, action.created_at
+    snapshot, created_at = action.snapshot, action.created_at
 
     # when: 종료일보다 앞선 수행일로 고친다
     action.revise(make_action_content(), later(30), acted_on=NEW_DAY)
 
     # then: 상태·종료일·담당자·스냅숏·등록 시각이 그대로다
     assert action.next_action_state == state
-    assert (action.actor_user_id, action.snapshot, action.created_at) == (
-        actor,
+    assert (action.snapshot, action.created_at) == (
         snapshot,
         created_at,
     )

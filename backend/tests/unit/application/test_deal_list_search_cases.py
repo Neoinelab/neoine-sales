@@ -19,7 +19,6 @@ from tests.factories import NOW, later, make_deal_action
 from tests.factories_auth import make_user
 from tests.factories_deal import SALES, make_draft, make_patch, seed_deal
 from tests.support.ids import new_id
-from tests.support.user_ids import ACTOR_ID
 
 if TYPE_CHECKING:
     from app.application.deal.dto import DealPage, DealView
@@ -76,7 +75,7 @@ async def test_a_recent_action_moves_an_older_deal_to_the_top_of_the_default_ord
     # given: older에 더 늦은 날의 Action이 남는다
     env.clock.advance(86400)
     await env.uow.deal_actions.add(
-        make_deal_action(deal_code=older.item.deal.id, now=env.clock.now(), actor_user_id=ACTOR_ID)
+        make_deal_action(deal_code=older.item.deal.id, now=env.clock.now())
     )
     # when: 기본 정렬로 조회한다
     page = await env.list.execute(DealQuery())

@@ -60,7 +60,8 @@ describe('조건 행', () => {
 
     const names = optionTexts(screen.getByRole('combobox', { name: '조건 1 필드' }))
 
-    expect(names).toHaveLength(43)
+    expect(names).toHaveLength(42)
+    expect(names).not.toContain('수행자')
     expect(names).toEqual(expect.arrayContaining(['고객 담당자', '파트너 담당자', '작성일자', '수정일자', '작성자']))
     expect(names).not.toContain('Action 건수')
   })
@@ -136,7 +137,6 @@ describe('조건 값 선택지', () => {
     ['당시 Status', ['기회발굴', '계약완료']],
     ['BANT Budget', ['단독 예산 확보', '예산 없음', '미확인']],
     ['Action 유형', ['통화', '미팅', '이메일', '데모', '제안', '협상', '계약', '기타']],
-    ['수행자', ['김영업', '강퇴사(퇴사)']],
     ['경고', ['기한초과', '미업데이트']],
     ['Forecast 구분', ['Open', 'Won', 'Lost']],
     ['견적 제출', ['YES', 'NO']],

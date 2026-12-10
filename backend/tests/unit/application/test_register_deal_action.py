@@ -45,7 +45,6 @@ async def test_register_action_sets_now_requester_and_current_snapshot(
     stored = await action_env.stored(action.id)
     assert stored.acted_on == action_env.env.clock.now().astimezone().date()
     assert stored.created_at == stored.updated_at == action_env.env.clock.now()
-    assert stored.actor_user_id == KIM.user_id
     assert stored.snapshot == SyncState("introduction", "best")
     assert stored.deal_code == deal.item.deal.id
     assert stored.content.action_type.name == "미팅"
@@ -206,10 +205,10 @@ async def test_register_action_does_not_need_a_registered_requester_user_row(
     # when: 등록된 사용자가 아닌 요청자가 등록한다
     stranger = Actor(user_id=uid("stranger"), role=Role.SALES)
 
-    action = await action_env.act(stranger)
+    await action_env.act(stranger)
 
     # then: 담당자는 그 요청자다
-    assert (await action_env.stored(action.id)).actor_user_id == stranger.user_id
+    assert (await action_env.action_entries())[-1].changed_by == stranger.user_id
 
 
 async def test_register_progress_only_action(action_env: ActionEnv) -> None:
@@ -311,7 +310,7 @@ async def test_a_sales_who_is_not_the_deal_owner_can_register_an_action(
     assert owner != PARK.user_id
 
     # when: Owner가 아닌 PARK이 Action을 등록한다
-    action = await action_env.act(PARK)
+    await action_env.act(PARK)
 
     # then: 등록되고 담당자는 PARK이다
-    assert (await action_env.stored(action.id)).actor_user_id == PARK.user_id
+    assert (await action_env.action_entries())[-1].changed_by == PARK.user_id

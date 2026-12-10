@@ -43,7 +43,7 @@ describe('팝업에서 Next Action 종료', () => {
     const comments = within(detail()).getByRole('list', { name: 'Comment 목록' })
     expect(within(comments).getAllByRole('listitem')[0]).toHaveTextContent('전달 완료')
     const added = within(comments).getAllByRole('listitem')[0]!
-    expect(within(added).queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument()
+    expect(within(added).queryByRole('button', { name: '확인' })).not.toBeInTheDocument()
     expect(within(detail()).getByRole('heading', { name: 'Comment (1)' })).toBeVisible()
     // then: 표의 그 행 상태 칸도 "종료(수행)"이다
     expect(within(rowWith(view.table, '킥오프 미팅')).getAllByRole('cell')[5]).toHaveTextContent('종료(수행)')
@@ -162,21 +162,24 @@ describe('팝업의 상태 버튼 권한과 Open으로', () => {
     expect(comment).toHaveValue('후속 미팅 필요')
   })
 
-  // 다른 sales의 Next Action은 라벨만 보이고 상태 버튼이 없다.
   // 테스트 코드: AC-145
-  it('shows only the label to another sales', async () => {
-    // given: LEE(박영업)의 Open Action B를 KIM이 본다
+  it('lets the Deal owner close an Action registered by another salesperson', async () => {
     const view = await openActionsTab()
     await addAction(view, { progress: '박영업의 진행', nextAction: '박영업 후속', dueDate: '2027-02-01' }, USER_ID.park)
 
-    // when: B의 상세 팝업을 연다
+    expect(within(rowWith(view.table, '박영업의 진행')).getByRole('button', { name: '종료(수행)' })).toBeEnabled()
     const dialog = await openDetail(view, '박영업의 진행')
+    expect(within(dialog).getByRole('button', { name: '종료(수행)' })).toBeEnabled()
+  })
 
-    // then: 상태 라벨만 있고 상태 버튼이 없다
+  it('shows only status to the registrant of an Action on another owner’s Deal', async () => {
+    const view = await openActionsTab({ userId: USER_ID.park })
+    await addAction(view, { progress: '박영업의 진행', nextAction: '박영업 후속', dueDate: '2027-02-01' }, USER_ID.park, USER_ID.park)
+
+    const dialog = await openDetail(view, '박영업의 진행')
     expect(fieldValue(dialog, 'Next Action 상태')).toHaveTextContent('Open')
-    for (const name of ['종료(수행)', '종료(미수행)', 'Open으로']) {
-      expect(within(dialog).queryByRole('button', { name })).not.toBeInTheDocument()
-    }
+    expect(within(dialog).queryByRole('button', { name: '종료(수행)' })).not.toBeInTheDocument()
+    expect(within(dialog).queryByRole('button', { name: '종료(미수행)' })).not.toBeInTheDocument()
   })
 
   // user는 라벨만 보인다.

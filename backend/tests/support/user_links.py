@@ -13,9 +13,8 @@ from tests.factories import (
     NOW,
     later,
     make_deal,
-    make_deal_action,
 )
-from tests.factories_action_type import attach_catalog_type, make_action_type
+from tests.factories_action_type import make_action_type
 from tests.factories_auth import BASE_DN, make_user
 from tests.factories_catalog import make_label
 
@@ -28,7 +27,6 @@ if TYPE_CHECKING:
 LINK_KINDS: Final = (
     "deal_owner",  # deals.owner_user_id
     "history_author",  # deal_history.changed_by_user_id
-    "action_actor",  # deal_actions.actor_user_id
     "directory_settings",  # directory_settings.updated_by_user_id
     "label_creator",  # bant_labels.created_by_user_id (직접 만든 Label의 생성자)
     "action_type_creator",  # action_types.created_by_user_id (직접 만든 Action 유형의 생성자)
@@ -50,7 +48,6 @@ LINK_KINDS: Final = (
 LINK_COLUMNS: Final = {
     "deal_owner": ("deals", "owner_user_id"),
     "history_author": ("deal_history", "changed_by_user_id"),
-    "action_actor": ("deal_actions", "actor_user_id"),
     "directory_settings": ("directory_settings", "updated_by_user_id"),
     "label_creator": ("bant_labels", "created_by_user_id"),
     "action_type_creator": ("action_types", "created_by_user_id"),
@@ -115,12 +112,6 @@ async def _create_link(uow: UnitOfWork, user: User, kind: str) -> None:
         deal = await _deal(uow, owner=helper.id)
         draft = HistoryDraft(HistoryCategory.CREATED, "Deal 등록", "", "Deal 등록")
         await uow.deal_history.add_many([DealHistoryEntry(None, deal.id, later(5), user.id, draft)])
-    elif kind == "action_actor":
-        helper = await _helper_user(uow)
-        deal = await _deal(uow, owner=helper.id)
-        action = make_deal_action(deal_code=deal.id, actor_user_id=user.id)
-        await attach_catalog_type(uow.action_types, action)  # 실제 DB 시드 유형으로 맞춘다
-        await uow.deal_actions.add(action)
     elif kind == "directory_settings":
         # 이미 설정이 있는 환경(e2e admin 앱)에서는 현재 revision으로 갱신한다.
         from app.application.ports.directory_settings_repository import (  # noqa: PLC0415

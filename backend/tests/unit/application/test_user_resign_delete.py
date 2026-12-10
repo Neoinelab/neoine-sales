@@ -98,16 +98,17 @@ async def test_resigning_still_deletes_the_users_session_rows(
         assert await uow.sessions.get_by_token_hash(hash_token(token)) is None
 
 
-def test_registering_another_user_is_not_one_of_the_seventeen_links() -> None:
-    """연결 종류는 17종(Comment 작성자 포함)이고 사용자 등록자는 그 안에 없다
+def test_retired_user_links_are_absent() -> None:
+    """연결 종류는 16종(Comment 작성자 포함)이고 사용자 등록자는 그 안에 없다
 
     테스트 코드: US-058
     """
     # when: 테스트 지원 코드의 연결 종류 목록을 본다
-    # then: 17종이며 Comment 작성자는 있고 사용자 등록자(created_user)는 없다
-    assert len(LINK_KINDS) == 17
+    # then: 16종이며 Comment 작성자는 있고 사용자 등록자(created_user)는 없다
+    assert len(LINK_KINDS) == 16
     assert "comment_author" in LINK_KINDS
     assert "created_user" not in LINK_KINDS
+    assert "action_actor" not in LINK_KINDS
 
 
 async def test_an_admin_who_only_registered_another_user_is_deleted_physically(

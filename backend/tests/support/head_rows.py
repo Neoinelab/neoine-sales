@@ -62,10 +62,10 @@ INSERT_HISTORY = (
 # 유형은 시드된 기본 유형을 이름으로 고른다(`type_name`, 기본 미팅).
 INSERT_ACTION = (
     "insert into deal_actions (id, deal_id, action_type_id, action, next_action,"
-    " due_date, acted_on, actor_user_id, status_key, forecast_key, next_action_status,"
+    " due_date, acted_on, status_key, forecast_key, next_action_status,"
     " created_at, updated_at)"
     " values (:id, :deal_id, (select id from action_types where name = :type_name), 'a',"
-    " 'n', current_date, current_date, :actor_user_id, :status_key, :forecast_key, 'open',"
+    " 'n', current_date, current_date, :status_key, :forecast_key, 'open',"
     " now(), now())"
 )
 
@@ -195,7 +195,6 @@ async def insert_history(
 async def insert_action(
     session: AsyncSession,
     deal_code: str,
-    actor_user_id: int,
     *,
     status_key: str = "prospecting",
     forecast_key: str = "pipeline",
@@ -208,7 +207,6 @@ async def insert_action(
     """
     params: dict[str, object] = {
         "id": new_id(),
-        "actor_user_id": actor_user_id,
         "status_key": status_key,
         "forecast_key": forecast_key,
         "type_name": "미팅",

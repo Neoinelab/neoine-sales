@@ -231,11 +231,11 @@ export interface ActionsGateway {
   create(dealCode: string, input: ActionInput): Promise<DealAction>
   /**
    * 이전 Action도 수정 가능하나 **담당자 본인(sales)과 admin만** 가능하다.
-   * 다른 sales·user는 403 "본인 Action 또는 admin만 수정할 수 있습니다."(user는 읽기 전용 403 "이 작업을 할 권한이 없습니다(읽기 전용 계정)", PL-R6).
+   * 다른 sales·user는 403 "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다."(user는 읽기 전용 403 "이 작업을 할 권한이 없습니다(읽기 전용 계정)", PL-R6).
    * 등록 시점 Status/Forecast·수행일시·담당자는 유지. 내용이 바뀌었을 때만 History 기록.
    */
   update(actionId: number, input: ActionUpdateInput): Promise<DealAction>
-  /** 담당자 본인(sales)과 admin만. 다른 sales는 403 "본인 Action 또는 admin만 삭제할 수 있습니다.". History 기록. */
+  /** 담당자 본인(sales)과 admin만. 다른 sales는 403 "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.". History 기록. */
   remove(actionId: number): Promise<void>
   /**
    * Next Action 상태 변경(작성자 본인·admin만, 아니면 403). 입력한 comment는 그 Action에 남는다.

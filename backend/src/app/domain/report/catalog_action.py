@@ -10,7 +10,6 @@ from app.domain.report.fields import (
     date_field,
     number_field,
     text_field,
-    user_field,
 )
 from app.domain.report.vocabulary import Aggregate, OptionsSource
 
@@ -29,7 +28,6 @@ ACTION_FIELDS: tuple[FieldSpec, ...] = (
     text_field("action.action", "진행사항"),
     text_field("action.next_action", "Next Action"),
     text_field("action.comment", "Comment(Action)"),
-    user_field("action.actor", "수행자"),
     code_field("action.type", "Action 유형", CodeSource.by_id(OptionsSource.ACTION_TYPES)),
     code_field(
         "action.next_action_status",

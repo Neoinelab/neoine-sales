@@ -14,9 +14,14 @@ from app.domain.deal.errors import DealNotFoundError
 from app.domain.deal.sync import SyncState, finalize_sequence
 from app.domain.deal_action.acted_on import ensure_not_before_basis, resolve_acted_on
 from app.domain.deal_action.entities import DealAction
-from app.domain.deal_action.errors import PREVIOUS_NEXT_ACTION_CHANGED, DealActionNotFoundError
+from app.domain.deal_action.errors import (
+    PREVIOUS_NEXT_ACTION_CHANGED,
+    DealActionNotFoundError,
+    DealActionStatusForbiddenError,
+)
 from app.domain.deal_action.history import action_created_draft, next_action_status_draft
 from app.domain.deal_action.next_action_status import NextActionStatus
+from app.domain.deal_action.policy import can_edit_action
 from app.domain.deal_comment.values import optional_comment
 
 if TYPE_CHECKING:
@@ -44,7 +49,7 @@ class _CloseRequest:
 
 
 class RegisterDealAction:
-    """Deal에 Action을 기록한다. 수행일·수행자는 서버가 정하고 Status/Forecast를 스냅숏한다.
+    """Deal에 Action을 기록한다. 요청한 수행일과 등록 시점 Status/Forecast를 저장한다.
 
     status_changes가 있으면 `ApplyDealChange`와 같은 규칙으로 순서대로 먼저 Deal을 바꾼다(같은
     트랜잭션, 모두 판정한 뒤에만 반영하며 하나라도 실패하면 아무것도 저장하지 않는다).
@@ -72,7 +77,7 @@ class RegisterDealAction:
             comment = optional_comment(data.comment)
             acted_on = resolve_acted_on(data.acted_on, now=now, deal_registered_at=deal.created_at)
             close = _CloseRequest(data.close_previous_next_action_id, actor, now, acted_on)
-            drafts = await self._close_previous(uow, deal_code, close)
+            drafts = await self._close_previous(uow, deal, close)
             before_sync = deal.sync
             if data.status_changes:
                 await self._change_deal(uow, deal, data.status_changes, actor, now)
@@ -88,7 +93,6 @@ class RegisterDealAction:
             action = DealAction.record(
                 deal_code=deal_code,
                 content=content,
-                actor_user_id=actor.user_id,
                 snapshot=deal.sync,
                 now=now,
                 acted_on=acted_on,
@@ -105,7 +109,7 @@ class RegisterDealAction:
     async def _close_previous(
         self,
         uow: UnitOfWork,
-        deal_code: DealCode,
+        deal: Deal,
         close: _CloseRequest,
     ) -> list[HistoryDraft]:
         if close.action_id is None:
@@ -115,15 +119,16 @@ class RegisterDealAction:
         except DealActionNotFoundError:
             raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED) from None
         state = previous.next_action_state
-        if previous.deal_code != deal_code or state is None:
+        if previous.deal_code != deal.id or state is None:
             raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED)
         if state.status is not NextActionStatus.OPEN:
             basis = await uow.deal_actions.next_action_basis(
-                deal_code, today=business_date(close.now)
+                deal.id, today=business_date(close.now)
             )
             if basis is None or basis.id != previous.id:
                 raise InvalidStateError(PREVIOUS_NEXT_ACTION_CHANGED)
-        previous.ensure_status_changeable_by(close.actor.user_id, close.actor.role)
+        if not can_edit_action(close.actor.user_id, close.actor.role, deal.details.owner_user_id):
+            raise DealActionStatusForbiddenError
         ensure_not_before_basis(close.acted_on, previous.acted_on)
         change = previous.close_as_done_for_next_update(close.now)
         if change is None:

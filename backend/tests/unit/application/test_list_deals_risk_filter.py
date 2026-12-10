@@ -15,7 +15,7 @@ from app.domain.deal.risk import Risk
 from app.domain.deal_action.next_action_status import NextActionStatus
 from tests.factories import make_deal_action
 from tests.factories_deal import SALES, make_patch
-from tests.support.user_ids import ACTOR_ID, OWNER_ID
+from tests.support.user_ids import OWNER_ID
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,7 +44,6 @@ async def _act(env: DealEnv, view: DealView, *, due_date: date) -> None:
         make_deal_action(
             deal_code=view.item.deal.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             due_date=due_date,
         )
     )
@@ -228,7 +227,6 @@ async def test_overdue_filter_follows_open_next_actions_not_the_basis_row(env: D
     done = make_deal_action(
         deal_code=closed.item.deal.id,
         now=env.clock.now(),
-        actor_user_id=ACTOR_ID,
         due_date=date(2026, 1, 2),
     )
     await env.uow.deal_actions.add(done)
@@ -238,7 +236,6 @@ async def test_overdue_filter_follows_open_next_actions_not_the_basis_row(env: D
     latest = make_deal_action(
         deal_code=mixed.item.deal.id,
         now=env.clock.now(),
-        actor_user_id=ACTOR_ID,
         due_date=date(2026, 1, 30),
     )
     await env.uow.deal_actions.add(latest)

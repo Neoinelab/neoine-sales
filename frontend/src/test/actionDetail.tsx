@@ -10,8 +10,8 @@ import { renderAt, type TestRole } from './mockApp'
 
 export const DEAL1_TITLE = '한빛은행 ITDR 도입'
 export const DETAIL = 'Action 상세'
-export const NOTICE_EDIT = '본인 Action 또는 admin만 수정·삭제할 수 있습니다.'
-export const NOTICE_DELETE_TITLE = '본인 Action 또는 admin만 삭제할 수 있습니다.'
+export const NOTICE_EDIT = 'Deal 담당자 또는 admin만 수정·삭제할 수 있습니다.'
+export const NOTICE_DELETE_TITLE = 'Deal 담당자 또는 admin만 삭제할 수 있습니다.'
 
 export type DetailView = Awaited<ReturnType<typeof openActionsTab>>
 

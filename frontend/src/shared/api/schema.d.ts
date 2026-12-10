@@ -2165,7 +2165,6 @@ export interface components {
             /** Action */
             action: string | null;
             action_type: components["schemas"]["NamedRefResponse"];
-            actor: components["schemas"]["UserRef"];
             /**
              * Created At
              * Format: date-time
@@ -2196,7 +2195,7 @@ export interface components {
          * DealActionSort
          * @enum {string}
          */
-        DealActionSort: "acted_at_desc" | "acted_at_asc" | "due_date_asc" | "due_date_desc" | "actor_asc" | "actor_desc" | "action_type_asc" | "action_type_desc" | "next_action_status_asc" | "next_action_status_desc";
+        DealActionSort: "acted_at_desc" | "acted_at_asc" | "due_date_asc" | "due_date_desc" | "action_type_asc" | "action_type_desc" | "next_action_status_asc" | "next_action_status_desc";
         /** DealActionUpdateRequest */
         DealActionUpdateRequest: {
             /**
@@ -6820,7 +6819,6 @@ export interface operations {
         parameters: {
             query?: {
                 action_type_id?: number | null;
-                actor_user_id?: number | null;
                 keyword?: string | null;
                 acted_from?: string | null;
                 acted_to?: string | null;

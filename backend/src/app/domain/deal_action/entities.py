@@ -4,51 +4,36 @@ from typing import TYPE_CHECKING, Self
 from app.domain.common.business_date import business_date
 from app.domain.common.entity import AuditedEntity
 from app.domain.common.errors import InvalidStateError, InvalidValueError
-from app.domain.deal_action.errors import (
-    DealActionDeleteForbiddenError,
-    DealActionEditForbiddenError,
-    DealActionStatusForbiddenError,
-)
 from app.domain.deal_action.next_action_status import (
     NextActionState,
     NextActionStatus,
     NextActionStatusChange,
 )
-from app.domain.deal_action.policy import can_edit_action
 from app.domain.deal_action.value_objects import DealActionId
 from app.domain.deal_comment.values import optional_comment
 
 if TYPE_CHECKING:
     from datetime import date, datetime
 
-    from app.domain.auth.principal import Role
     from app.domain.deal.code import DealCode
     from app.domain.deal.sync_state import SyncState
     from app.domain.deal_action.value_objects import ActionContent
-    from app.domain.user.value_objects import UserId
 
 
 @dataclass(eq=False, kw_only=True)
 class DealAction(AuditedEntity[DealActionId]):
-    """Deal에서 일어난 활동 한 건. 수행일·수행자·스냅숏은 기록 때 정해지고 바뀌지 않는다.
-
-    스냅숏은 기록 시점의 Status·Forecast다. 고칠 수 있는 것은 내용(`content`)뿐이다.
-    """
-
     deal_code: DealCode
     content: ActionContent
     acted_on: date
-    actor_user_id: UserId
     snapshot: SyncState
     next_action_state: NextActionState | None  # Next Action이 있는 Action에만 있다
 
     @classmethod
-    def record(  # noqa: PLR0913 - 기록 시점에 정해지는 값이 모두 독립적인 필수 입력
+    def record(  # noqa: PLR0913
         cls,
         *,
         deal_code: DealCode,
         content: ActionContent,
-        actor_user_id: UserId,
         snapshot: SyncState,
         now: datetime,
         entity_id: DealActionId,
@@ -59,7 +44,6 @@ class DealAction(AuditedEntity[DealActionId]):
             deal_code=deal_code,
             content=content,
             acted_on=business_date(now) if acted_on is None else acted_on,
-            actor_user_id=actor_user_id,
             snapshot=snapshot,
             next_action_state=NextActionState.open() if content.has_next_action else None,
             created_at=now,
@@ -121,15 +105,3 @@ class DealAction(AuditedEntity[DealActionId]):
         if current is not None and current.status.is_closed:
             return None
         return self.change_next_action_status(NextActionStatus.DONE, "", now)
-
-    def ensure_status_changeable_by(self, user_id: UserId, role: Role) -> None:
-        if not can_edit_action(user_id, role, self.actor_user_id):
-            raise DealActionStatusForbiddenError
-
-    def ensure_editable_by(self, user_id: UserId, role: Role) -> None:
-        if not can_edit_action(user_id, role, self.actor_user_id):
-            raise DealActionEditForbiddenError
-
-    def ensure_deletable_by(self, user_id: UserId, role: Role) -> None:
-        if not can_edit_action(user_id, role, self.actor_user_id):
-            raise DealActionDeleteForbiddenError

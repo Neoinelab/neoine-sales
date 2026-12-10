@@ -25,7 +25,6 @@ function hasLinks(ctx: MockContext, id: number): boolean {
   const d = ctx.store.data
   return (
     d.deals.some((x) => x.ownerId === id) ||
-    d.actions.some((x) => x.actorId === id) ||
     d.history.some((x) => x.byId === id) ||
     d.attachments.some((x) => x.uploadedById === id) ||
     d.comments.some((x) => x.authorId === id) ||

@@ -186,7 +186,6 @@ class DealCase:
         """
         action = make_deal_action(at, deal_code=deal.id, acted_on=acted_on, **overrides)
         await attach_catalog_type(self.action_types, action)
-        await ensure_users(self.users, action.actor_user_id)
         await self.actions.add(action)
         return action
 

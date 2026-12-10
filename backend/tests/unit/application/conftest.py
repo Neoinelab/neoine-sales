@@ -91,7 +91,7 @@ async def action_env(env: DealEnv) -> ActionEnv:
         await ensure_users(active.users, KIM.user_id, PARK.user_id, BOSS.user_id, VIEWER.user_id)
         await active.commit()
     env.uow.commits = 0
-    return build_action_env(env, await env.new_deal())
+    return build_action_env(env, await env.new_deal(owner_user_id=KIM.user_id))
 
 
 @pytest.fixture

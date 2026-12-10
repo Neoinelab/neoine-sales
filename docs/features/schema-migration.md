@@ -35,7 +35,7 @@
 | 용어 | 뜻 |
 | --- | --- |
 | 기준선(baseline) | 리비전 `00c3126aa926`. 2026-11-05에 과거 리비전 30개를 대체한 최초 리비전. 과거 체인은 커밋 `c4553c0`의 git 이력에만 있다 |
-| head | 리비전 그래프의 마지막 리비전. 지금은 History 구분 CHECK 리비전 `b3a8d1f6c527`(SC-R26, 부모는 Comment 읽음 리비전 `e7c1a5b9d482`) |
+| head | 리비전 그래프의 마지막 리비전. 현재 head는 Action 담당자 제거 리비전 `9e4b73c2a105`이며 부모는 파트너 Activity 댓글 확인 리비전 `c7e9d3b5a806`이다 |
 | 빈 DB | 테이블이 하나도 없고 `alembic_version`도 없는 DB |
 | 퇴역 리비전 | 기준선 통합 전에 쓰던 리비전 id(예: `f2b7c9e4a615`). 현재 그래프에 없다 |
 | 앱 테이블 | `alembic_version`을 뺀 public 스키마 테이블 27개(2.2) |
@@ -73,6 +73,8 @@ PK 분류
 제약 이름 규칙(`app.infra.db.base.NAMING_CONVENTION`): `pk_<테이블>`, `fk_<테이블>_<첫 컬럼>_<참조 테이블>`, `uq_<테이블>_<첫 컬럼>`, `ck_<테이블>_<이름>`, `ix_<첫 컬럼 label>`. 리비전은 `op.f(...)`로 이 이름을 그대로 쓴다. Repository의 제약 위반 매핑은 이 이름에 의존한다.
 
 ### 2.3 비즈니스 규칙
+
+Action 담당자 제거 리비전 `9e4b73c2a105`은 저장 리포트의 `action.actor` 컬럼·조건을 `deal.owner`로 바꾸고 `deal_actions.actor_user_id` 및 관련 FK와 인덱스를 제거한다. Action과 Deal History 행은 보존한다. 스키마를 되돌리면 다시 만든 Action 담당자 컬럼에 당시 Deal 담당자를 채운다. 기존 Action별 담당자 값과 이전 리포트 정의의 복원에는 업그레이드 전 백업이 필요하다.
 
 리비전 그래프와 기준선
 - **SC-R1** 리비전 그래프의 base는 기준선 `00c3126aa926` 하나이고 head도 하나다. 기준선은 `down_revision`이 None이고 `branch_labels`·`depends_on`이 없다. 기준선 파일 이름은 `20261105_00c3126aa926_baseline.py`이고, 새 리비전 파일 이름은 `alembic.ini`의 `file_template`(`YYYYMMDD_d2f6b8a4c931_<slug>.py`)을 따른다. 지금 그래프에는 리비전이 8개 있다: 기준선 → 날짜 전환 리비전 `b4d7e2a9c613`(파일 `20261113_b4d7e2a9c613_business_dates.py`, SC-R20) → 사용자 컬럼 정리 리비전 `c8e3f1a7d295`(파일 `20261113_c8e3f1a7d295_drop_user_creator_and_reason.py`, SC-R21) → Deal Vendor 필수 리비전 `e6b1d4f8a302`(파일 `20261113_e6b1d4f8a302_deal_vendor_required.py`, SC-R22) → Deal Product 이름 변경 리비전 `a9d3f5c7e214`(파일 `20261116_a9d3f5c7e214_deal_solution_to_product.py`, SC-R23) → Deal Comment 리비전 `d2f6b8a4c931`(파일 `20261117_d2f6b8a4c931_deal_comments.py`, SC-R24) → Comment 읽음 리비전 `e7c1a5b9d482`(파일 `20261117_e7c1a5b9d482_deal_comment_read.py`, SC-R25) → History 구분 CHECK 리비전 `b3a8d1f6c527`(파일 `20261118_b3a8d1f6c527_deal_history_comment_category.py`, SC-R26).

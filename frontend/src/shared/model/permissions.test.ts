@@ -72,9 +72,9 @@ describe('permissions', () => {
     ['sales cannot edit the action of another sales', { id: USER_ID.park, role: 'sales' }, USER_ID.kim, false],
     ['user cannot edit even an action with the same id', { id: USER_ID.han, role: 'user' }, USER_ID.han, false],
     ['user cannot edit the action of another user', { id: USER_ID.han, role: 'user' }, USER_ID.kim, false],
-  ] as const)('Action 수정·삭제(Q8): %s', (_name, viewer, actorId, expected) => {
+  ] as const)('Action 수정·삭제(Q8): %s', (_name, viewer, dealOwnerId, expected) => {
     // when: 조회자가 해당 담당자의 Action을 수정할 수 있는지 판단한다
-    const allowed = canEditAction(viewer, actorId)
+    const allowed = canEditAction(viewer, dealOwnerId)
 
     // then: 담당자 본인과 admin만 true다
     expect(allowed).toBe(expected)

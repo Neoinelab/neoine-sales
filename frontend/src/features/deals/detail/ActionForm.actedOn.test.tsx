@@ -68,8 +68,6 @@ describe('Action 추가 팝업의 수행일 칸', () => {
     // when: sales가 추가 팝업을 연다 (전제: 서버 시계의 오늘은 2026-11-13)
     const view = await openRegisterForm(1, TITLE)
 
-    // then: 안내 "담당자: 김영업"이 보이고 23:59 안내는 없다
-    expect(within(view.dialog).getByText(/담당자: 김영업/)).toBeVisible()
     expect(within(view.dialog).queryByText(/23:59/)).not.toBeInTheDocument()
     // then: 수행일 칸이 오늘 날짜로 채워져 있다
     const field = dateField(view.form)

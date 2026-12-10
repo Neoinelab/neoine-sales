@@ -13,7 +13,7 @@
 ## 1. 개요
 
 - 목적: 영업이 Deal에서 한 일(진행사항)과 다음 계획(Next Action·Due Date)을 Action으로 남기고, 필요하면 같은 저장에서 Status·Forecast를 바꾸고 이전 Next Action을 끝냈다고 표시한다. 남긴 Action은 담당자 본인과 admin이 고치거나 지운다.
-- 사용자(역할): 조회는 로그인한 모든 역할(admin·sales·user), 등록은 sales·admin(Deal Owner 여부와 무관), 수정·삭제는 Action 담당자 본인 sales와 admin.
+- 조회는 로그인한 모든 역할이 할 수 있다. 등록은 sales와 admin이 할 수 있다. 수정·삭제·Next Action 상태 변경은 현재 Deal 담당자(sales)와 admin이 할 수 있다.
 - 범위
   - 화면: Deal 상세 Actions 탭(`/deals/:code?tab=actions`)의 "Action 추가" 버튼, Action 목록 표(열·행 열기), Action 상세 팝업(전체 항목, 칸별 인라인 수정, 삭제 — 2026-11-16), Action 추가 팝업(이전 Update 카드, 수행일 칸, Status·Forecast·유형 한 줄, 내용 칸), 삭제 확인
   - API `POST /deals/{code}/actions`(등록), `GET /deals/{code}/actions`(조건 없는 기본 목록), `GET /deal-actions/{action_id}`, `PUT /deal-actions/{action_id}`, `DELETE /deal-actions/{action_id}`
@@ -24,7 +24,7 @@
 - 범위 밖(다른 feature)
   - Actions 탭 틀(탭 이름·주소 `?tab=actions`·알림 위치) → DD(DD-R27). Deal 저장의 동기화 규칙(불변식·계획·답) → DD(DD-R5~R10), Deal 필드 이력 diff와 자르기 → DD(DD-R20·R21)
   - `{id}`/`{name}` 선택 요청 형식과 Action 유형 해석·이름 규칙·새 유형의 속성 → CL(CL-R1, CL-R12, CL-R13, CL-R15, CL-R16), 유형 이름 변경의 효과 → CL(CL-R9)
-  - Next Action 상태 변경 API(`PUT /deal-actions/{id}/next-action-status`), 표의 상태 칸·종료 팝업, Action 목록 검색 조건(유형·담당자·키워드·수행일·Due·상태 필터)·검색 바·정렬 선택(`sort` 파라미터·머리글 정렬) → NA(상태 변경 NA-R1~R9, 조회 조건·필터 NA-R11~R17·R19·R20, 정렬 NA-R18, 상태 칸·종료 팝업 NA-R21~R24, 검색 바·머리글 정렬·빈 결과 문구 NA-R25~R29). "이전 Next Action 종료" 이력의 대상·문구 형식 → NA(NA-R8)
+  - Next Action 상태 변경 API(`PUT /deal-actions/{id}/next-action-status`), 표의 상태 칸·종료 팝업, Action 목록 검색 조건(유형·키워드·수행일·Due·상태 필터)·검색 바·정렬 선택(`sort` 파라미터·머리글 정렬) → NA(상태 변경 NA-R1~R9, 조회 조건·필터 NA-R11~R17·R19·R20, 정렬 NA-R18, 상태 칸·종료 팝업 NA-R21~R24, 검색 바·머리글 정렬·빈 결과 문구 NA-R25~R29). "이전 Next Action 종료" 이력의 대상·문구 형식 → NA(NA-R8)
   - Next Action 기준 행·최종 업데이트·기한초과 판정과 Action 표의 기한초과 배지 → RK(RK-R1, RK-R2, RK-R4, RK-R18), Status 진입일 → RK(RK-R9)
   - Won 진입·이탈 계약 처리와 `delete_license_contracts`, Action 등록 때의 계약 처리 확인 화면 → LC(LC-R6~R9, LC-R36)
   - Deal 삭제 때 Action이 함께 지워지는 것 → DD(DD-R25), 삭제 영향의 Action 건수 → DD(DD-R22)
@@ -43,7 +43,7 @@
 
 | 용어 | 뜻 |
 | --- | --- |
-| Action | Deal에서 일어난 활동 한 건. 유형, 진행사항, Next Action, Due Date, 수행일, 담당자(수행자), 등록 시점 Status·Forecast를 가진다 |
+| Action | Deal에서 일어난 활동 한 건. 유형, 진행사항, Next Action, Due Date, 수행일, 등록 시점 Status·Forecast를 가진다 |
 | Comment | Action에 대한 글은 별도 엔티티 Action Comment다(CM-R2). Action 등록 요청의 `comment`로 함께 남길 수 있다 |
 | 진행사항 | 한 일. API 필드 `action`, 화면 `progress` |
 | Next Action / Due Date | 다음에 할 일과 그 기한. 둘은 함께 있거나 함께 없다 |
@@ -51,7 +51,7 @@
 | 수행일(`acted_on`) | Action을 한 업무 날짜(TM-R4). 날짜만 저장하고 시각은 없다. 등록 때 정하고(AC-R34) 수정에서 고칠 수 있으며(AC-R45) Next Action 상태 변경으로는 바뀌지 않는다. 등록에서 지정하지 않으면 오늘 |
 | 수행일 지정 | 등록·수정 요청의 `acted_on`. 오늘 또는 지난 날짜이고 Deal 등록일 이상(AC-R35, AC-R45). 수정에서 생략·null이면 기존 값 유지 |
 | 요청 시각 | 등록 요청을 처리한 서버 시각. 수행일과 무관하게 `created_at`·`updated_at`·이력·동반 변경·이전 Next Action 종료의 시각이다(AC-R37) |
-| 담당자(`actor`) | 등록한 사용자. 바뀌지 않는다. 수정·삭제 권한의 기준이다 |
+| Deal 담당자 | Deal에 저장한다. Action의 수정·삭제·Next Action 상태 변경 권한의 기준이다 |
 | 스냅숏 | Action에 남는 등록 시점(동반 변경이 있으면 변경 뒤)의 Status·Forecast key. 바뀌지 않는다 |
 | 동반 변경 | Action 등록 요청에 실린 Status·Forecast 변경(`status_change` 또는 `status_changes`) |
 | 기준 행 | 그 Deal의 Next Action 기준 행이다(정의는 RK-R1, 2026-11-20 변경). 지난 Open Next Action이 있으면 그중 Due가 가장 이른 행이고, 없으면 Next Action이 있는 가장 최근 Action이다. Deal 응답 `next_action.action_id`가 이 행의 id다 |
@@ -60,9 +60,9 @@
 
 ### 2.2 데이터 모델
 
-- `deal_actions`(PK `id` BIGINT identity): `deal_id`(deals FK **CASCADE**), `action_type_id`(action_types FK RESTRICT), `action` TEXT NULL, `next_action` TEXT NULL, `due_date` DATE NULL, `next_action_status` VARCHAR(20) NULL(`open`·`done`·`not_done`), `next_action_closed_on` DATE NULL(Next Action 종료일), `acted_on` DATE NOT NULL(수행일, 인덱스 `ix_deal_actions_acted_on`·`ix_deal_actions_deal_id_acted_on`), `actor_user_id`(users FK RESTRICT), `status_key`·`forecast_key`(codes 복합 FK RESTRICT), `created_at`, `updated_at`. 2026-11-17 리비전(SC-R24)이 값을 Action Comment로 옮긴 뒤 `memo` 컬럼을 drop했다(CM-R21~R23). 유니크 `uq_deal_actions_id (id, deal_id)`를 추가한다(Comment 복합 FK의 대상).
+- `deal_actions`(PK `id` BIGINT identity): `deal_id`(deals FK **CASCADE**), `action_type_id`(action_types FK RESTRICT), `action` TEXT NULL, `next_action` TEXT NULL, `due_date` DATE NULL, `next_action_status` VARCHAR(20) NULL(`open`·`done`·`not_done`), `next_action_closed_on` DATE NULL(Next Action 종료일), `acted_on` DATE NOT NULL(수행일, 인덱스 `ix_deal_actions_acted_on`·`ix_deal_actions_deal_id_acted_on`), `status_key`·`forecast_key`(codes 복합 FK RESTRICT), `created_at`, `updated_at`. 2026-11-17 리비전(SC-R24)이 값을 Action Comment로 옮긴 뒤 `memo` 컬럼을 drop했다(CM-R21~R23). 유니크 `uq_deal_actions_id (id, deal_id)`를 추가한다(Comment 복합 FK의 대상).
 - CHECK: `action_or_next`(진행사항·Next Action 중 하나 이상), `next_action_fields`(Next Action·Due Date·상태가 함께 있거나 함께 없음), `next_action_status`(세 값), `next_action_closed_on`(이름 `ck_deal_actions_next_action_closed_on`, 종료 상태일 때만 종료일). 텍스트 길이 상한은 없다. 이 문서에서 Next Action의 "종료 시각"은 종료일(업무 날짜, NA-R4)을 뜻한다. 수행일과 종료일 사이의 선후 CHECK는 없다(AC-R46).
-- 담당자 FK가 RESTRICT라 Action을 남긴 사용자는 물리 삭제 대신 퇴사 처리된다(US-R17). 유형 FK가 RESTRICT라 쓰이는 유형은 지울 수 없다(CL-R10).
+- Action 등록·변경·삭제에는 실제 작업자를 Deal History에 남긴다. 유형 FK가 RESTRICT라 쓰이는 유형은 지울 수 없다(CL-R10).
 - 값 객체: `ActionContent(action_type, action, next_action, due_date)`, `NextActionState(status, closed_on)`, `DealActionId`(int). `StatusChangeInput(field, value, resolution)`, `DealActionInput(content, status_changes, close_previous_next_action_id, delete_license_contracts, acted_on)`에 `comment: str = ""`가 추가된다, `DealActionUpdateInput(content, acted_on)`(수정, 2026-11-13 추가). 수행일 결정 함수 `resolve_acted_on(acted_on, *, now, deal_registered_at) -> date`(domain, AC-R34·R35)와 범위 판정 `ensure_acted_on_in_range(acted_on, *, now, deal_registered_at) -> None`(등록·수정 공통, AC-R35·R45, 2026-11-13 추가). 마이그레이션은 날짜 전환 리비전 `b4d7e2a9c613`(SC-R20)이고, `acted_at`을 `acted_on`으로, `next_action_closed_at`을 `next_action_closed_on`으로 바꾼다(AC-R44, NA-R32). 수정 때 수행일 변경은 스키마 변경이 없다.
 
 ### 2.3 비즈니스 규칙
@@ -77,7 +77,7 @@
   4. Next Action이 없는데 Due Date가 있으면 422 `invalid-value` "Next Action 없이 Due Date를 입력할 수 없습니다."
   
   통과하면 두 텍스트의 앞뒤 공백을 지워 저장하고, 빈 진행사항·Next Action은 null로 저장한다. 길이 상한이 없다(예: 5,000·5,000자). 길이 상한이 없어 자르지 않는다. 지난 Due Date도 받는다.
-- **AC-R4** 서버가 정하는 값: `acted_on` = AC-R34로 정한 수행일(지정이 없으면 오늘), `created_at` = `updated_at` = 요청 시각, 담당자 = 요청자, 스냅숏 = 동반 변경을 모두 적용한 뒤의 Deal Status·Forecast key(동반 변경이 없으면 현재 값). Next Action이 있으면 상태 `open`·종료 시각 null, 없으면 상태·종료 시각 모두 null.
+- **AC-R4** 서버가 정하는 값: `acted_on` = AC-R34로 정한 수행일(지정이 없으면 오늘), `created_at` = `updated_at` = 요청 시각, 스냅숏 = 동반 변경을 모두 적용한 뒤의 Deal Status·Forecast key(동반 변경이 없으면 현재 값). Next Action이 있으면 상태 `open`·종료 시각 null, 없으면 상태·종료 시각 모두 null.
 - **AC-R5** 유형: `action_type`은 CL-R13으로 해석한다(없는 id 422 "선택한 유형이 없습니다. 목록에서 다시 선택하세요.", 이름 규칙 CL-R1, 없는 이름은 새 유형 CL-R15). 새 유형은 Action 저장과 같은 작업 단위에서 만들어지므로 등록이 어떤 이유로든 거절되면(입력·이전 Next Action·동반 변경·계약 판정) 새 유형도 남지 않는다. 같은 이름으로 다시 등록하면 만든 유형을 재사용한다.
 - **AC-R6** 동반 변경
   - 형식(위반은 422 `request-validation`): 항목은 `{change: {field, value}, resolution?}`, `field`는 `status_key`·`forecast_key`만(`revenue_amount`·`revenue_date`·`name` 등 거부), `value`는 문자열, `resolution`은 DD-R11과 같다. `status_changes`는 최대 2건이고 같은 `field`가 두 번 오면 거부한다. `status_change`와 `status_changes`를 함께 보내면(빈 배열이어도) 거부하고, 둘 다 null이면 변경 없음이다. 빈 배열도 변경 없음이다. 단건 `status_change`는 1건짜리 `status_changes`와 같다. 화면은 `status_changes`만 보내지만 단건 `status_change`는 하위 호환으로 유지한다(현행 유지, 2026-11-10 결정).
@@ -85,7 +85,7 @@
   - 결과: 단계마다 Deal의 Status·Forecast(종결이면 금액·Expected Close)를 바꾸고 단계마다 DD-R20·R21 이력을 남긴다(함께 바뀐 쪽에 "함께 변경" 표기). 값이 실제로 바뀌면 Deal `updated_at` = 요청 시각, Status 진입일은 RK-R9. 같은 값으로 바꾸는 항목은 아무것도 바꾸지 않는다(Deal 이력·`updated_at` 그대로, Action만 남음). Won 진입·이탈은 처음과 끝만 견줘 LC-R6~R9로 처리한다.
 - **AC-R7** 이전 Next Action 종료: `close_previous_next_action_id`가 null이거나 없으면 이전 Action을 건드리지 않는다. 값이 있으면
   1. 같은 Deal의 Open Next Action이면 선택할 수 있다. 다른 Deal의 Action, 없는 id, 진행사항만 있는 Action, 이미 종료된 비기준 행이면 409 `invalid-state` "이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요."다.
-  2. 요청자가 선택한 행을 바꿀 권한(AC-R17, 담당자 본인 sales 또는 admin)이 없으면 403 `forbidden` "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다." — 기준 행이 이미 종료여도 이 판정을 한다
+  2. 요청자가 선택한 행을 바꿀 권한(AC-R17, 담당자 본인 sales 또는 admin)이 없으면 403 `forbidden` "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다." — 기준 행이 이미 종료여도 이 판정을 한다
   3. 기준 행이 이미 종료(`done`·`not_done`)면 상태·종료 시각을 바꾸지 않고 이력도 남기지 않는다
   4. Open이면 상태 `done`, 종료일 = 오늘(요청의 업무 날짜), `updated_at` = 요청 시각으로 바꾼다. Comment를 만들지 않는다(CM-R15)
   
@@ -117,18 +117,18 @@ Deal History
 
 수정 API
 - **AC-R13** `PUT /deal-actions/{action_id}`는 업무 쓰기다. 본문은 AC-R2의 내용 칸(`action_type`·`action`·`next_action`·`due_date`)과 `acted_on`(선택, 형식은 AC-R2의 등록과 같음 — `YYYY-MM-DD` 또는 null, 달력 날짜가 아니거나 시각이 붙은 값·숫자는 422 `request-validation`, 2026-11-13 추가)이다. `status_change`·`status_changes`·`close_previous_next_action_id`·`memo`·`comment`(CM-R17)·서버 필드(`acted_at`·`actor_user_id`·`actor`·`deal_code`)를 보내면 422 `request-validation`이다. `action_id`는 PL-R15. 성공은 200 `DealActionResponse`.
-- **AC-R14** 수정 결과: 내용과 (보냈으면) 수행일을 바꾼다(AC-R45). 담당자·스냅숏·`created_at`·소속 Deal은 그대로이고 내용이나 수행일이 바뀌면 `updated_at` = 서버 시각이다. 유형·두 텍스트·Due Date(정규화 뒤)가 모두 같고(앞뒤 공백만 다름, 같은 유형 id, 대소문자만 다른 같은 유형 이름) 수행일도 그대로면(`acted_on` 생략·null·지금과 같은 날짜) 200이지만 저장·이력·`updated_at` 변경이 없고 새 유형도 생기지 않는다. Next Action 상태: Next Action을 비우면 상태·종료 시각이 null(종료였어도), 없던 Next Action을 채우면 `open`, 있던 Next Action의 텍스트·Due Date나 다른 칸·수행일만 고치면 상태·종료 시각 그대로(종료여도). 유형만 바꿔도 이력 1건이며 새 이름이면 새 유형이 생긴다(실패하면 남지 않음).
-- **AC-R15** 수정 판정 순서: 401 → CSRF 403 → user 403(PL-R6, 없는 id여도 먼저) → 요청 형식 422(`acted_on` 형식 포함) → 없는 Action 404 `not-found` "Action을 찾을 수 없습니다." → 담당자가 아님 403 `forbidden` "본인 Action 또는 admin만 수정할 수 있습니다."(본문이 잘못돼도 403) → 유형 422(AC-R5) → 내용 422(AC-R3) → 수행일 422(AC-R45: 오늘 이후 → Deal 등록일 이전). 거절되면 Action·이력·유형 목록이 그대로다.
+- **AC-R14** 수정 결과: 내용과 (보냈으면) 수행일을 바꾼다(AC-R45). 스냅숏·`created_at`·소속 Deal은 그대로이고 내용이나 수행일이 바뀌면 `updated_at` = 서버 시각이다. 유형·두 텍스트·Due Date(정규화 뒤)가 모두 같고(앞뒤 공백만 다름, 같은 유형 id, 대소문자만 다른 같은 유형 이름) 수행일도 그대로면(`acted_on` 생략·null·지금과 같은 날짜) 200이지만 저장·이력·`updated_at` 변경이 없고 새 유형도 생기지 않는다. Next Action 상태: Next Action을 비우면 상태·종료 시각이 null(종료였어도), 없던 Next Action을 채우면 `open`, 있던 Next Action의 텍스트·Due Date나 다른 칸·수행일만 고치면 상태·종료 시각 그대로(종료여도). 유형만 바꿔도 이력 1건이며 새 이름이면 새 유형이 생긴다(실패하면 남지 않음).
+- **AC-R15** 수정 판정 순서: 401 → CSRF 403 → user 403(PL-R6, 없는 id여도 먼저) → 요청 형식 422(`acted_on` 형식 포함) → 없는 Action 404 `not-found` "Action을 찾을 수 없습니다." → 담당자가 아님 403 `forbidden` "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다."(본문이 잘못돼도 403) → 유형 422(AC-R5) → 내용 422(AC-R3) → 수행일 422(AC-R45: 오늘 이후 → Deal 등록일 이전). 거절되면 Action·이력·유형 목록이 그대로다.
 
 수정 때 수행일 변경(2026-11-13 추가)
-- **AC-R45** 수정의 수행일: `acted_on`이 없거나 null이거나 지금 수행일과 같은 날짜면 수행일을 바꾸지 않고 범위 판정도 하지 않는다. 다른 날짜면 AC-R35와 같은 범위·문구로 판정한다(오늘 = 요청 시각의 업무 날짜, Deal 등록일 = 그 Action이 속한 Deal `created_at`의 업무 날짜): 오늘보다 뒤면 422 `invalid-value` "수행일은 오늘 이후로 지정할 수 없습니다.", Deal 등록일보다 앞이면 422 `invalid-value` "수행일은 Deal 등록일(<YYYY-MM-DD>) 이전으로 지정할 수 없습니다."(오늘·등록일 당일은 허용). 통과하면 수행일을 그 날짜로 바꾼다. 수행일 변경은 내용 변경과 같이 다룬다: 수행일만 바뀌어도 저장하고 `updated_at` = 요청 시각, 이력 1건(AC-R11, 수행일 부분을 덧붙임). 바뀌지 않는 것: 담당자·스냅숏·`created_at`·Next Action 상태와 종료일·Deal 값과 Deal `updated_at`.
+- **AC-R45** 수정의 수행일: `acted_on`이 없거나 null이거나 지금 수행일과 같은 날짜면 수행일을 바꾸지 않고 범위 판정도 하지 않는다. 다른 날짜면 AC-R35와 같은 범위·문구로 판정한다(오늘 = 요청 시각의 업무 날짜, Deal 등록일 = 그 Action이 속한 Deal `created_at`의 업무 날짜): 오늘보다 뒤면 422 `invalid-value` "수행일은 오늘 이후로 지정할 수 없습니다.", Deal 등록일보다 앞이면 422 `invalid-value` "수행일은 Deal 등록일(<YYYY-MM-DD>) 이전으로 지정할 수 없습니다."(오늘·등록일 당일은 허용). 통과하면 수행일을 그 날짜로 바꾼다. 수행일 변경은 내용 변경과 같이 다룬다: 수행일만 바뀌어도 저장하고 `updated_at` = 요청 시각, 이력 1건(AC-R11, 수행일 부분을 덧붙임). 바뀌지 않는 것: 스냅숏·`created_at`·Next Action 상태와 종료일·Deal 값과 Deal `updated_at`.
 - **AC-R46** 수정 수행일에 없는 제약과 파생 값: 등록의 AC-R36(이전 Next Action 기준 행보다 앞 금지)은 수정에 적용하지 않는다(수정에는 이전 Next Action 종료가 없다). 이 Action의 Next Action 종료일, 이 Action이 등록 때 닫은 이전 Action의 수행일, 같은 Deal의 다른 Action 수행일과의 선후도 판정하지 않는다. 그래서 수정 뒤에는 '종료일이 수행일보다 앞인 Action'이나 '자기가 닫은 Action보다 앞선 수행일의 Action'이 있을 수 있다. 기준 행(RK-R1)·최종 업데이트일(RK-R2)·기본 목록 순서(AC-R18)·수행일 정렬(NA-R18)·수행일 검색(NA-R15)은 바뀐 수행일로 다시 계산된다. 같은 수행일 안의 순서는 계속 id(등록 순서, AC-R43)이고 수정해도 id는 바뀌지 않는다.
 
 삭제 API
-- **AC-R16** `DELETE /deal-actions/{action_id}`는 업무 쓰기다. 성공은 204(본문 없음)이고 행을 물리 삭제하며 그 Action의 Action Comment도 함께 지우고(CM-R16) 이력(AC-R11)을 남긴다. 판정 순서: 401 → CSRF 403 → user 403(없는 id여도 먼저) → id 형식 422(PL-R15) → 없는 Action·이미 지운 Action 404 "Action을 찾을 수 없습니다." → 담당자가 아님 403 `forbidden` "본인 Action 또는 admin만 삭제할 수 있습니다.". 거절되면 Action·이력이 그대로다.
+- **AC-R16** `DELETE /deal-actions/{action_id}`는 업무 쓰기다. 성공은 204(본문 없음)이고 행을 물리 삭제하며 그 Action의 Action Comment도 함께 지우고(CM-R16) 이력(AC-R11)을 남긴다. 판정 순서: 401 → CSRF 403 → user 403(없는 id여도 먼저) → id 형식 422(PL-R15) → 없는 Action·이미 지운 Action 404 "Action을 찾을 수 없습니다." → 담당자가 아님 403 `forbidden` "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.". 거절되면 Action·이력이 그대로다.
 
 권한
-- **AC-R17** 등록은 sales·admin 누구나 모든 Deal에 한다. 수정(수행일 변경 포함)·삭제·등록 때 이전 Next Action 종료는 `can_edit_action`: admin은 모든 Action, sales는 자기가 담당자인 Action만(Deal Owner와 무관), user는 자기 id여도 불가. admin이 남의 Action을 고치거나 지워도 담당자는 바뀌지 않고 이력 변경자는 admin이다.
+- **AC-R17** 등록은 sales·admin 누구나 모든 Deal에 한다. admin은 모든 Action을 관리할 수 있다. sales는 현재 담당하는 Deal의 Action을 수정·삭제하고 상태를 변경할 수 있다. 등록하면서 이전 Next Action을 종료할 때도 같은 권한을 적용한다.
 
 조회 API
 - **AC-R18** `GET /deals/{code}/actions`(검색 조건 없이 부를 때)는 로그인한 모든 역할이 부른다. 없는 Deal·형식이 틀린 code는 404 "Deal을 찾을 수 없습니다.". 응답은 `{items: DealActionResponse[]}`(키 `items`뿐)이고 페이지가 없어 그 Deal의 Action 전부를 돌려주며 다른 Deal의 Action은 섞이지 않는다. 기본 순서는 수행일 내림차순이고, 수행일이 같으면 id 내림차순(나중에 등록한 것이 앞, AC-R43)이다. 조건 없는 기본 순서와 표 열 구성(AC-R21)은 AC, 조회 조건·필터는 NA(NA-R11~R17, NA-R19, NA-R20), 정렬 선택은 NA-R18이 정한다(NA-R18의 기본값 `acted_at_desc`가 이 순서, 2026-11-10 결정). 전역 Action 검색 경로(`GET /deal-actions`)는 없다.
@@ -147,7 +147,7 @@ Deal History
 - **AC-R29** 닫기·포커스(추가 팝업): "취소"·Esc는 저장 없이 닫고 입력을 버린다. 닫으면 포커스는 "Action 추가" 버튼으로 돌아간다. 저장 중에는 "취소"가 꺼지고 Esc를 무시하며, 끝나면(실패면 다시 켜짐) 정상 동작한다. 겹친 팝업(동기화·계약 확인)이 열려 있으면 Esc는 맨 위 팝업만 닫고 Tab 포커스는 맨 위 팝업 안에서만 돈다. 유형 후보 목록이 열려 있을 때 Esc는 후보만 닫는다. 상세 팝업의 닫기·포커스는 AC-R48~R50. (2026-11-16 변경: 수정 팝업 부분 삭제)
 - **AC-R30** 폐지(2026-11-16): "Action 수정" 팝업(값을 채운 수정 폼, "저장"·"취소")은 없다. Action 수정은 상세 팝업의 칸별 인라인 편집(AC-R50·R51)으로 한다. 예전 이 규칙의 "건드리지 않은 유형은 이름이 바뀌어도 원래 id로 보낸다"는 AC-R50으로 옮겼다.
 - **AC-R31** 삭제 확인(제목 "Action 삭제", 상세 팝업의 "삭제" 버튼으로 연다 — AC-R52): 문구 "\"<진행사항, 없으면 Next Action>\" Action을 삭제합니다. 삭제는 Deal History에 기록됩니다."(그 Action에 Comment가 N(≥1)건 있으면 끝에 " 연결된 Comment <N>건도 함께 삭제됩니다." — 건수는 화면의 Comment 목록 기준, CM-R16·CM-080), 버튼 "취소"·위험 버튼 "삭제". 상세 팝업 위에 겹친 대화상자다(UI-R27·R28). 확인해야 삭제 요청을 보낸다. 성공하면 확인 대화상자와 상세 팝업을 모두 닫고 알림 "Action이 삭제되었습니다.", 목록과 요약 바 Next Action이 새로 읽힌다. "취소"·Esc는 확인 대화상자만 닫고 상세 팝업은 그대로다. 실패하면 확인 대화상자를 닫고 상세 팝업 안 오류 배너(서버 문구)를 보이며 상세 팝업은 열린 채다. (2026-11-16 변경: 표의 "삭제" 버튼 → 상세 팝업, 실패 표시는 탭 위 배너 → 상세 팝업 안 배너 — 확정 Q8)
-- **AC-R32** 게이트웨이(`gateway/http`): `actions.create` = `POST /deals/{code}/actions` 본문 snake_case(`action` ← 진행사항, `next_action`, `due_date`(빈 값은 null), `comment`(입력 그대로, 빈 값 "" — CM-R14), `action_type` 선택 객체 하나 — id와 name을 함께 보내지 않음), 텍스트를 다듬거나 자르지 않음, `acted_at`·담당자 없음, `status_changes`는 있을 때만(각 항목에 자기 resolution만), `close_previous_next_action_id`·`delete_license_contracts`·`acted_on`(ISO 날짜)은 값이 있을 때만. `actions.update` = `PUT /deal-actions/{id}` 내용 칸과 `acted_on`(값이 있을 때만, ISO 날짜, 2026-11-13 추가)(memo·comment 없음, CM-R17). `actions.remove` = `DELETE /deal-actions/{id}`(204면 값 없이 끝). `actions.list`(조건 없음) = `GET /deals/{code}/actions` 쿼리 없이, `offset`·`limit` 없음, 응답 `items`를 매핑. 응답 매핑: `action` → 진행사항, `action_type` → 유형 이름·`typeId`, null 값은 null 그대로, 담당자는 역할·퇴사 표기 포함, 텍스트 가공 없음. `memo`는 없다. 오류는 서버 문구 그대로(PL-R39).
+- **AC-R32** 게이트웨이(`gateway/http`): `actions.create` = `POST /deals/{code}/actions` 본문 snake_case(`action` ← 진행사항, `next_action`, `due_date`(빈 값은 null), `comment`(입력 그대로, 빈 값 "" — CM-R14), `action_type` 선택 객체 하나 — id와 name을 함께 보내지 않음), 텍스트를 다듬거나 자르지 않음, `acted_at`·담당자 없음, `status_changes`는 있을 때만(각 항목에 자기 resolution만), `close_previous_next_action_id`·`delete_license_contracts`·`acted_on`(ISO 날짜)은 값이 있을 때만. `actions.update` = `PUT /deal-actions/{id}` 내용 칸과 `acted_on`(값이 있을 때만, ISO 날짜, 2026-11-13 추가)(memo·comment 없음, CM-R17). `actions.remove` = `DELETE /deal-actions/{id}`(204면 값 없이 끝). `actions.list`(조건 없음) = `GET /deals/{code}/actions` 쿼리 없이, `offset`·`limit` 없음, 응답 `items`를 매핑. 응답 매핑: `action` → 진행사항, `action_type` → 유형 이름·`typeId`, null 값은 null 그대로, 텍스트 가공 없음. `memo`는 없다. 오류는 서버 문구 그대로(PL-R39).
 - **AC-R33** Fake 게이트웨이(`test/fake/gateway/actions.ts`)는 등록·수정·삭제에서 서버와 같은 규칙·판정 순서·이력을 따른다. 서버와 달랐던 두 곳은 **Fake를 서버 동작에 맞춘다(2026-11-10 결정)**: 진행사항·Next Action에 NUL 문자가 있으면 AC-R3 ①의 422 `invalid-value` "<진행사항|Next Action>에는 NUL 문자를 쓸 수 없습니다", 달력 날짜가 아닌 Due Date는 AC-R2의 422 `request-validation`이다("Due Date를 입력하세요."가 아님). 화면은 이런 값을 보내지 않는다. 수행일(등록 AC-R34~R36, 수정 AC-R45·R46)도 서버와 같은 결정·판정 순서·문구·이력을 따른다(Fake 시계의 업무 날짜 기준).
 - **AC-R40** 수행일 칸(추가 팝업): 라벨 "수행일", 공통 `DateInput`(UI-R1~R11). 처음 값은 팝업을 연 때의 오늘(`useToday`, TM-R12)이다. 안내 문단 바로 아래, "Status · Forecast · 유형" 줄 위에 둔다. 시각 입력 칸은 없다. 상세 팝업의 수행일 인라인 편집은 AC-R47·R51. (2026-11-13 변경: 수정 팝업에도 있었다. 2026-11-16 변경: 수정 팝업 폐지)
 - **AC-R41** 수행일 화면 검증(추가 팝업, AC-R24의 첫 단계, 위에서부터 첫 위반만): 비면 "수행일을 입력하세요.", 덜 쳤거나 틀린 날짜는 `DateInput` 문구(UI-R7), 제출 때 오늘(`useToday`)보다 뒤면 "수행일은 오늘 이후로 지정할 수 없습니다.", Deal 등록일(Deal `createdAt` 앞 10자, 서버 오프셋 벽시계 날짜 TM-R14)보다 앞이면 "수행일은 Deal 등록일(<YYYY-MM-DD>) 이전으로 지정할 수 없습니다.", 이전 Next Action 종료를 실제로 보낼 상태(AC-R26 체크가 켜져 있고 유효)에서 기준 행 수행일보다 앞이면 "이전 Next Action의 수행일(<YYYY-MM-DD>)보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다.". 문구는 칸 아래, 포커스는 수행일 칸, 요청하지 않는다. 체크를 끄면 마지막 문구 없이 저장할 수 있다. 서버 422(AC-R35·R36)는 AC-R28처럼 팝업 안 오류 배너다. 상세 팝업 인라인 편집은 AC-R47.
@@ -156,8 +156,8 @@ Deal History
 - **AC-R44** 기존 데이터 변환(리비전 `b4d7e2a9c613`, SC-R20): 기존 Action의 수행일은 저장된 수행 일시를 업무 시간대(서버 OS 로컬, TM-R4)로 바꾼 날짜다. 예(Asia/Seoul): `2026-11-10T23:59:59+09:00` → 2026-11-10, `2026-11-10T15:30:00Z` → 2026-11-11. 행 수는 그대로이고 시각만 버린다(2026-11-13 사용자 승인). downgrade는 `acted_at`을 수행일의 업무 시간대 00:00으로 되살리며, 원래 시각은 복원되지 않는다.
 - **AC-R47** 상세 팝업 수행일 인라인 편집의 검증·보내기(2026-11-13 추가, 2026-11-16 수정 팝업 → 상세 팝업 인라인으로 변경): 검증은 AC-R41에서 이전 Next Action 비교를 뺀 단계만 위에서부터 한다 — 빈 값 "수행일을 입력하세요." → 덜 쳤거나 틀린 날짜는 `DateInput` 문구(UI-R7)이고 저장하지 않음(DD-R31) → 저장 때 오늘(`useToday`)보다 뒤 "수행일은 오늘 이후로 지정할 수 없습니다." → Deal 등록일(Deal `createdAt` 앞 10자, TM-R14)보다 앞 "수행일은 Deal 등록일(<YYYY-MM-DD>) 이전으로 지정할 수 없습니다.". 기준 행·다른 Action·종료일과의 비교는 하지 않는다(AC-R46). 문구는 그 칸 아래에 보이고 편집이 열린 채이며 요청을 보내지 않는다. 그 Action의 원래 수행일과 같으면 요청 없이 편집을 닫고(DD-R31), 다르면 `acted_on`(ISO 날짜)을 실어 보낸다(AC-R50). 성공하면 알림 "Action이 수정되었습니다."(AC-R28), 팝업 수행일이 새 날짜이고, 목록·요약 바 Next Action을 다시 읽어 그 행이 바뀐 수행일 자리(서버 순서)에 보인다. 서버 422(AC-R45)는 그 칸 아래 오류 배너다.
 - **AC-R48** 수행일 링크 열기: 수행일 링크를 누르거나 링크에 포커스를 두고 Enter를 누르면 그 Action의 상세 팝업(AC-R49)이 열린다. 행 자체·유형·빈 칸의 클릭과 행의 Enter·Space는 팝업을 열지 않는다. 진행사항·Next Action·Due Date는 인라인 수정한다. 팝업을 닫으면 수행일 링크로 포커스가 돌아온다. 상태 버튼은 상태 변경만 처리하며, Comment 아이콘(CM-R40)은 별도로 Comment 영역에 포커스를 둔 상세 팝업을 연다. 주소 `?tab=actions&action=<id>`로도 그 Action 팝업을 연다(CM-R37).
-- **AC-R49** 상세 팝업(2026-11-16, 모달 `wide` + 전용 폭 클래스 AC-R55(2026-11-21), 제목 "Action 상세"): 키·값 줄로 위에서부터 수행일(`YYYY-MM-DD`), 담당자(사용자 표기, 퇴사자 "<이름>(퇴사)"), 등록 시점 Status·Forecast(스냅숏 배지 둘, 현재 Deal 값과 다를 수 있음), 유형(현재 이름), 진행사항(줄바꿈 그대로), Next Action, Due Date(표와 같은 판정으로 기한초과면 RK-R18 배지), Next Action 상태(라벨 Open·종료(수행)·종료(미수행), 종료면 뒤에 " · 종료일 <YYYY-MM-DD>", Next Action이 없으면 "—")를 보이고, 맨 아래에 Comment 영역(CM-R41)이 있다. 빈 값은 "—". 담당자·등록 시점 Status·Forecast는 누구에게나 읽기 전용이다. Next Action 상태는 팝업의 상태 변경 버튼으로 바꿀 수 있다(AC-R54). 아래 버튼: 수정 권한(AC-R50)이 있으면 위험 스타일 "삭제"(AC-R52)와 "닫기". `canWrite`이지만 그 Action을 바꿀 수 없는 사람(다른 sales)에게는 "삭제"가 꺼진 채 title "본인 Action 또는 admin만 삭제할 수 있습니다."이고 팝업 위쪽에 안내 "본인 Action 또는 admin만 수정·삭제할 수 있습니다."가 보인다(확정 Q6). user에게는 "삭제"와 안내가 없고 "닫기"만 있다. 열면 포커스는 UI-R26대로 간다. "닫기"·Esc는 팝업을 닫는다(편집 중인 칸이 있으면 Esc는 그 칸만 닫음, AC-R50). 팝업이 보이는 값은 연 Action의 최신 서버 값(인라인 저장 응답 또는 목록 재조회)이고, 저장 뒤 그 Action이 검색 조건에서 빠져도 팝업은 닫히지 않는다. (2026-11-17 Memo 줄 → Comment 영역)
-- **AC-R50** 상세 팝업 인라인 수정 공통(2026-11-16): 수정 권한 = `canWrite`이고 `canEditAction`(AC-R17: admin은 모든 Action, sales는 본인 Action)이다. 권한이 있으면 수행일·유형·진행사항·Next Action·Due Date 값이 Deal 상세 인라인 편집(DD-R31)처럼 누를 수 있는 값 버튼(접근 이름 "<칸 이름> 수정", Next Action 묶음은 "Next Action · Due Date 수정", Due Date 단독 편집은 "Due Date 수정")이고, 권한이 없으면 값만 보인다. 편집 열기(누름·Enter·Space)·입력기 포커스·값이 그대로면 요청 없음·실패 시 칸 아래 오류 배너와 편집 유지는 DD-R31을 따른다. 저장 방식은 수행일·유형이 DD-R31(Enter와 포커스 이동 저장)이고, 진행사항·Next Action 묶음·Due Date 단독 편집은 포커스 이동으로 저장하고 Esc로 취소한다(AC-R56). 칸 하나를 저장하면 `PUT /deal-actions/{id}`(AC-R13)를 한 번 보낸다: 바꾼 칸만 새 값이고 나머지 내용 칸(`action`·`next_action`·`due_date`)은 팝업이 보이는 현재 값 그대로, `action_type`은 유형 칸을 저장할 때가 아니면 그 Action의 원래 유형 `{id}`다(팝업을 연 뒤 admin이 유형 이름을 바꿔도 원래 id라 새 유형이 생기지 않음 — 예전 AC-R30에서 옮김). `acted_on`은 수행일 칸을 다른 날짜로 저장할 때만 싣는다(AC-R47). 내용이 바뀐 저장마다 Deal History "수정" 이력이 1건씩 남는다(AC-R11). 성공하면 그 칸 편집을 닫고 팝업에 서버 응답 값을 보이며, 탭 알림 "Action이 수정되었습니다."(AC-R28)와 함께 목록·요약 바 Next Action·Deal History를 다시 읽는다. 팝업은 열린 채다. 저장 중(요청 진행 중)에는 "닫기"·"삭제"가 꺼지고 Esc를 무시한다. 편집 중인 칸이 있을 때 Esc는 그 칸 입력을 버리고 편집만 닫으며 팝업은 열려 있다(다음 Esc가 팝업을 닫음). 서버 거절(403 남의 Action, 404 "Action을 찾을 수 없습니다.", 422)은 그 칸 아래 오류 배너(서버 문구)이고 입력을 유지한다. (2026-11-17 Memo 칸 삭제)
+- **AC-R49** 상세 팝업(2026-11-16, 모달 `wide` + 전용 폭 클래스 AC-R55(2026-11-21), 제목 "Action 상세"): 키·값 줄로 위에서부터 수행일(`YYYY-MM-DD`), 등록 시점 Status·Forecast(스냅숏 배지 둘, 현재 Deal 값과 다를 수 있음), 유형(현재 이름), 진행사항(줄바꿈 그대로), Next Action, Due Date(표와 같은 판정으로 기한초과면 RK-R18 배지), Next Action 상태(라벨 Open·종료(수행)·종료(미수행), 종료면 뒤에 " · 종료일 <YYYY-MM-DD>", Next Action이 없으면 "—")를 보이고, 맨 아래에 Comment 영역(CM-R41)이 있다. 빈 값은 "—". 등록 시점 Status·Forecast는 읽기 전용이다. Next Action 상태는 팝업의 상태 변경 버튼으로 바꿀 수 있다(AC-R54). 아래 버튼: 수정 권한(AC-R50)이 있으면 위험 스타일 "삭제"(AC-R52)와 "닫기". `canWrite`이지만 그 Action을 바꿀 수 없는 사람(다른 sales)에게는 "삭제"가 꺼진 채 title "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다."이고 팝업 위쪽에 안내 "Deal 담당자 또는 admin만 수정·삭제할 수 있습니다."가 보인다(확정 Q6). user에게는 "삭제"와 안내가 없고 "닫기"만 있다. 열면 포커스는 UI-R26대로 간다. "닫기"·Esc는 팝업을 닫는다(편집 중인 칸이 있으면 Esc는 그 칸만 닫음, AC-R50). 팝업이 보이는 값은 연 Action의 최신 서버 값(인라인 저장 응답 또는 목록 재조회)이고, 저장 뒤 그 Action이 검색 조건에서 빠져도 팝업은 닫히지 않는다. (2026-11-17 Memo 줄 → Comment 영역)
+- **AC-R50** 상세 팝업 인라인 수정 공통(2026-11-16): 수정 권한 = `canWrite`이고 `canEditAction`(AC-R17: admin은 모든 Action, sales는 담당 Deal의 Action)이다. 권한이 있으면 수행일·유형·진행사항·Next Action·Due Date 값이 Deal 상세 인라인 편집(DD-R31)처럼 누를 수 있는 값 버튼(접근 이름 "<칸 이름> 수정", Next Action 묶음은 "Next Action · Due Date 수정", Due Date 단독 편집은 "Due Date 수정")이고, 권한이 없으면 값만 보인다. 편집 열기(누름·Enter·Space)·입력기 포커스·값이 그대로면 요청 없음·실패 시 칸 아래 오류 배너와 편집 유지는 DD-R31을 따른다. 저장 방식은 수행일·유형이 DD-R31(Enter와 포커스 이동 저장)이고, 진행사항·Next Action 묶음·Due Date 단독 편집은 포커스 이동으로 저장하고 Esc로 취소한다(AC-R56). 칸 하나를 저장하면 `PUT /deal-actions/{id}`(AC-R13)를 한 번 보낸다: 바꾼 칸만 새 값이고 나머지 내용 칸(`action`·`next_action`·`due_date`)은 팝업이 보이는 현재 값 그대로, `action_type`은 유형 칸을 저장할 때가 아니면 그 Action의 원래 유형 `{id}`다(팝업을 연 뒤 admin이 유형 이름을 바꿔도 원래 id라 새 유형이 생기지 않음 — 예전 AC-R30에서 옮김). `acted_on`은 수행일 칸을 다른 날짜로 저장할 때만 싣는다(AC-R47). 내용이 바뀐 저장마다 Deal History "수정" 이력이 1건씩 남는다(AC-R11). 성공하면 그 칸 편집을 닫고 팝업에 서버 응답 값을 보이며, 탭 알림 "Action이 수정되었습니다."(AC-R28)와 함께 목록·요약 바 Next Action·Deal History를 다시 읽는다. 팝업은 열린 채다. 저장 중(요청 진행 중)에는 "닫기"·"삭제"가 꺼지고 Esc를 무시한다. 편집 중인 칸이 있을 때 Esc는 그 칸 입력을 버리고 편집만 닫으며 팝업은 열려 있다(다음 Esc가 팝업을 닫음). 서버 거절(403 남의 Action, 404 "Action을 찾을 수 없습니다.", 422)은 그 칸 아래 오류 배너(서버 문구)이고 입력을 유지한다. (2026-11-17 Memo 칸 삭제)
 - **AC-R51** 칸별 편집기와 화면 검증(2026-11-16, 걸리면 그 칸 아래 문구, 편집 유지, 요청 없음): (2026-11-17 Memo 칸 삭제)
   - Due Date 단독 편집: Next Action이 있을 때만 목록과 상세 팝업에 "Due Date 수정" 버튼을 제공한다. Next Action이 없으면 Due Date는 읽기 전용이며 클릭해도 입력기나 상세 팝업을 열지 않는다. 기존 Next Action·진행사항·유형은 유지한다. 날짜 입력 후 "Due Date 저장"·"Due Date 취소"로 처리하고, 빈 날짜는 "Due Date를 입력하세요."로 거절한다. Next Action 묶음 편집을 열 필요는 없다.
   - 수행일: `DateInput`(UI-R1~R11, 처음 값 그 Action의 수행일). 검증·보내기는 AC-R47.
@@ -166,7 +166,7 @@ Deal History
   - Next Action·Due Date(한 묶음): Next Action 여러 줄 칸과 Due Date `DateInput`을 함께 열고 Next Action 칸에 포커스를 둔다. Next Action에서 Enter와 Shift+Enter는 줄바꿈이다. Due Date에서 Enter나 달력 선택은 날짜 값만 확정한다. 그룹 밖으로 포커스가 이동하면 두 값을 한 요청으로 저장하고 Esc로 두 입력을 버린다(AC-R56). Next Action을 지우면 Due Date도 비운다. 저장할 때 진행사항·Next Action 중 하나가 있는지, Next Action과 Due Date가 짝을 이루고 날짜가 유효한지 검증한다.
 - **AC-R52** 상세 팝업 삭제(2026-11-16): "삭제" 버튼은 상세 팝업 아래쪽에만 있다(표에는 없음). 수정 권한(AC-R50)이 있을 때만 켜지고 다른 sales에게는 꺼진 채 보이며 user에게는 없다(AC-R49). 누르면 삭제 확인(AC-R31)이 상세 팝업 위에 열리고, 확인해야 `DELETE /deal-actions/{id}`(AC-R16)를 보낸다.
 - **AC-R53** 표 칸 폭(2026-11-16): Action 목록 표의 진행사항·Next Action 칸은 최소 폭 `40em`(한글 약 40자가 한 줄에 들어가는 폭)이고 최대 폭 제한이 없으며(공통 `.dd-table td.wrap`의 280px 제한을 받지 않음) 긴 글은 칸 안에서 줄을 바꾼다. 수행일·유형·Due Date·상태 칸은 줄바꿈하지 않는다(`white-space: nowrap`). 화면이 좁으면 표 전체가 가로로 스크롤된다(`dd-scroll`). 다른 표(Deal History 등)의 칸 폭은 바뀌지 않는다. (확정 Q7: 40em, 사용자 변경)
-- **AC-R54** 상세 팝업의 Next Action 상태 변경(2026-11-16, 확정 Q4): 상세 팝업의 Next Action 상태 줄은 라벨(AC-R49)과 함께 현재 상태를 제외한 상태 변경 버튼("종료(수행)"·"종료(미수행)"·"Open으로")을 표시한다. 버튼은 표의 상태 칸과 같은 사람(쓰기 권한이 있고 admin이거나 본인 Action의 sales)에게만 보이고 다른 sales와 `user`는 라벨만 본다. 동작·요청·오류·캐시 무효화는 표와 같다(NA-R22~R24): 모든 상태 변경 버튼은 `NextActionStatusDialog`를 열고, 확인하면 입력한 Comment(빈 값 가능, NA-R22·R23·CM-R43)로 `PUT /deal-actions/{id}/next-action-status`를 보낸다. 성공하면 대화상자만 닫고 상세 팝업은 열린 채 새 상태·종료일과 Comment 영역의 새 Comment를 보이며 표의 상태 칸도 같은 값이다. 실패하면 상태 변경 대화상자에서 오류를 표시하고 입력한 Comment를 유지한다. 요청이 진행 중이면 표·팝업의 모든 상태 버튼과 "닫기"·"삭제"가 꺼진다. Next Action이 없는 Action은 상태 줄이 "—"이고 버튼이 없다. 상태 변경 대화상자의 "취소"·Esc는 그 대화상자만 닫는다.
+- **AC-R54** 상세 팝업의 Next Action 상태 변경(2026-11-16, 확정 Q4): 상세 팝업의 Next Action 상태 줄은 라벨(AC-R49)과 함께 현재 상태를 제외한 상태 변경 버튼("종료(수행)"·"종료(미수행)"·"Open으로")을 표시한다. 버튼은 표의 상태 칸과 같은 사람(쓰기 권한이 있고 admin이거나 Deal 담당자인 sales)에게만 보이고 다른 sales와 `user`는 라벨만 본다. 동작·요청·오류·캐시 무효화는 표와 같다(NA-R22~R24): 모든 상태 변경 버튼은 `NextActionStatusDialog`를 열고, 확인하면 입력한 Comment(빈 값 가능, NA-R22·R23·CM-R43)로 `PUT /deal-actions/{id}/next-action-status`를 보낸다. 성공하면 대화상자만 닫고 상세 팝업은 열린 채 새 상태·종료일과 Comment 영역의 새 Comment를 보이며 표의 상태 칸도 같은 값이다. 실패하면 상태 변경 대화상자에서 오류를 표시하고 입력한 Comment를 유지한다. 요청이 진행 중이면 표·팝업의 모든 상태 버튼과 "닫기"·"삭제"가 꺼진다. Next Action이 없는 Action은 상태 줄이 "—"이고 버튼이 없다. 상태 변경 대화상자의 "취소"·Esc는 그 대화상자만 닫는다.
 - **AC-R55** 상세 팝업 폭과 긴 글 편집 칸 크기(2026-11-21):
   - 팝업 폭: "Action 상세" 대화상자 요소의 클래스는 `modal wide dd-action-detail-modal`이다(공통 `Modal`의 `className`, UI-R25). `detail.css`의 `.modal.wide.dd-action-detail-modal` 규칙이 `width: min(max(640px, 80vw), 100%)`를 선언하고 `max-width`는 없다 — 화면(뷰포트) 폭이 800px 이상이면 화면 폭의 80%, 그보다 좁으면 기존 `wide` 폭 640px, 그것도 들어가지 않으면 배경 안쪽 폭 전체(100%)다. 최대 폭 상한은 없다(사용자 결정 2026-11-21). 높이 규칙(`max-height: calc(100vh - 32px)`, 넘치면 팝업 안 스크롤)은 그대로다. 공통 `.modal`(480px)·`.modal.wide`(640px) 규칙과 다른 대화상자(Action 추가 팝업, 상세 팝업 위에 겹치는 Next Action 종료 대화상자·삭제 확인 등)의 폭은 바뀌지 않는다.
   - 읽기 상자: 수정 권한(AC-R50)이 있을 때 진행사항·Next Action의 값 버튼(`button.dd-click`)은 클래스 `dd-click-fill`을 더 가져 값 칸 폭 전체를 차지한다(`display: block`, `width: 100%`). 따라서 마우스를 올렸을 때(hover) 강조되는 상자는 값 칸 폭 × 글이 차지하는 높이다. 수행일·유형 값 버튼과 Deal 상세의 다른 인라인 편집(DD-R31)은 바뀌지 않는다. 권한이 없으면 값만 보이는 것은 그대로다.
@@ -198,8 +198,8 @@ Action의 Next Action 상태(이 문서가 정하는 전이만, 상태 변경 AP
 | `GET /deals/{code}/actions`, `GET /deal-actions/{action_id}` | 401 | 가능 | 가능 | 가능 |
 | `POST /deals/{code}/actions` | 401 | 403 읽기 전용 문구 | 모든 Deal 가능 | 모든 Deal 가능 |
 | 등록 때 이전 Next Action 종료 | — | — | 기준 행 담당자 본인만(아니면 403) | 모두 |
-| `PUT /deal-actions/{action_id}`(수행일 변경 포함) | 401 | 403 읽기 전용 문구 | 본인 Action만(아니면 403) | 모두 |
-| `DELETE /deal-actions/{action_id}` | 401 | 403 읽기 전용 문구 | 본인 Action만(아니면 403) | 모두 |
+| `PUT /deal-actions/{action_id}`(수행일 변경 포함) | 401 | 403 읽기 전용 문구 | 담당 Deal의 Action만(아니면 403) | 모두 |
+| `DELETE /deal-actions/{action_id}` | 401 | 403 읽기 전용 문구 | 담당 Deal의 Action만(아니면 403) | 모두 |
 | 화면 Actions 탭 | `/login`으로 | 표·상세 팝업 보기만(추가 버튼·인라인 편집·삭제 버튼 없음) | 추가, 상세 팝업에서 본인 Action 인라인 수정·삭제(남의 Action은 보기만, 삭제 꺼짐) | 추가, 상세 팝업에서 모든 Action 인라인 수정·삭제 |
 
 조회는 업무 조회, 등록·수정·삭제는 업무 쓰기(PL-R2, PL-R6, CSRF PL-R9)다.
@@ -241,11 +241,11 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 | 이전 Next Action보다 앞선 수행일로 종료(등록만) | 422 `invalid-value` | 이전 Next Action의 수행일(<YYYY-MM-DD>)보다 앞선 날짜로는 이전 Next Action을 종료할 수 없습니다. |
 | 수행일 빈 값(화면, 추가·수정) | — | 수행일을 입력하세요. |
 | 이전 Next Action이 기준 행이 아님 | 409 `invalid-state` | 이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요. |
-| 남의 기준 행 종료 | 403 `forbidden` | 본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다. |
-| 남의 Action 수정 / 삭제 | 403 `forbidden` | 본인 Action 또는 admin만 수정할 수 있습니다. / 본인 Action 또는 admin만 삭제할 수 있습니다. |
+| 남의 기준 행 종료 | 403 `forbidden` | Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다. |
+| 남의 Action 수정 / 삭제 | 403 `forbidden` | Deal 담당자 또는 admin만 Action을 수정할 수 있습니다. / Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다. |
 | user의 등록·수정·삭제 | 403 `forbidden` | 이 작업을 할 권한이 없습니다(읽기 전용 계정) |
 | 발급 계약 있는 Deal의 Won 이탈 | 409 `invalid-state` | LC-R8 문구 |
-| 상세 팝업: 바꿀 수 없는 Action(화면, 다른 sales) | — | 본인 Action 또는 admin만 수정·삭제할 수 있습니다. |
+| 상세 팝업: 바꿀 수 없는 Action(화면, 다른 sales) | — | Deal 담당자 또는 admin만 수정·삭제할 수 있습니다. |
 
 화면 문구: AC-R21~AC-R29, AC-R31, AC-R41, AC-R47, AC-R49~AC-R52, AC-R56. 서버 문구 표시는 PL-R37.
 
@@ -265,7 +265,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 - 기본 흐름: 고칠 값(수행일·유형·진행사항·Next Action · Due Date)을 누름 → 그 자리 입력기에서 고침 → 수행일·유형은 Enter 또는 포커스 이동, 진행사항·Next Action · Due Date는 "저장" 버튼(AC-R56) → `PUT /deal-actions/{id}`(그 칸만 바뀐 내용) → 200, 팝업에 새 값, 알림 "Action이 수정되었습니다."(AC-R13~R15, AC-R50·R51)
 - 대안: 값이 그대로면 요청 없음(DD-R31), 공백만 다른 값은 서버가 변경 없음으로 처리(AC-R14). Esc(진행사항·Next Action은 "취소" 버튼도)로 그 칸 편집만 취소. 진행사항·Next Action은 포커스가 나가도 저장되지 않고 편집이 유지됨(AC-R56). 수행일을 고침(AC-UC6)
 - 예외: 화면 검증(AC-R51), 남의 Action 403, 없는 Action 404, 입력 422, 수행일 범위 422(AC-R45), user 403 — 칸 아래 오류, 편집 유지
-- 결과: 그 칸(묶음이면 Next Action·Due Date)만 바뀌고 담당자·스냅숏 그대로, 이력 1건, 팝업은 열린 채
+- 결과: 그 칸(묶음이면 Next Action·Due Date)만 바뀌고 스냅숏 그대로, 이력 1건, 팝업은 열린 채
 
 ### AC-UC2b 상세 팝업에서 Next Action 상태 변경
 - 행위자: Action 담당자 sales, admin
@@ -302,7 +302,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 - 기본 흐름: 상세 팝업의 수행일 값을 누름 → 편집 칸(그 Action의 수행일)을 다른 날짜로 바꿈 → Enter 또는 포커스 이동 → `PUT /deal-actions/{id}`(`acted_on`) → 200, "Action이 수정되었습니다.", 목록에서 바뀐 날짜 자리에 보이고 요약 바 Next Action·최종 업데이트가 다시 계산됨(AC-R45~R47)
 - 대안: 수행일을 원래 날짜로 두면 요청 없이 편집만 닫힘(AC-R47). 다른 칸 저장에는 `acted_on`이 없음(AC-R50). 기준 행보다 앞선 날짜도 허용(AC-R46)
 - 예외: 빈·틀린·미래·등록일 이전 수행일(화면 AC-R47, 서버 422 AC-R45), 남의 Action 403, 없는 Action 404 — 아무것도 저장 안 됨
-- 결과: 그 Action의 `acted_on`과 `updated_at`만 (내용을 고쳤으면 내용도) 바뀌고, 이력 1건(수행일 부분 포함), 담당자·스냅숏·Next Action 상태·종료일·Deal `updated_at`은 그대로
+- 결과: 그 Action의 `acted_on`과 `updated_at`만 (내용을 고쳤으면 내용도) 바뀌고, 이력 1건(수행일 부분 포함), 스냅숏·Next Action 상태·종료일·Deal `updated_at`은 그대로
 
 ## 4. BDD 테스트 케이스
 
@@ -310,7 +310,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 
 | 코드 | 케이스 | 규칙·UC | 층 | 테스트 위치 |
 | --- | --- | --- | --- | --- |
-| AC-001 | sales가 Action을 등록하면 201과 Location이고 수행일·담당자·스냅숏을 서버가 정한다 | AC-R1, AC-R4, AC-UC1 | backend | `application/test_register_deal_action.py`, `domain/test_action_content.py`, `domain/test_deal_action_entity.py`, `web/test_deal_action_routes.py` |
+| AC-001 | sales가 Action을 등록하면 201과 Location이고 수행일·스냅숏을 서버가 정한다 | AC-R1, AC-R4, AC-UC1 | backend | `application/test_register_deal_action.py`, `domain/test_action_content.py`, `domain/test_deal_action_entity.py`, `web/test_deal_action_routes.py` |
 | AC-002 | 등록 응답은 문서화된 14개 키를 가지고(`memo` 없음) 유형은 {id, name}이다 | AC-R20, AC-UC1 | backend | `web/test_deal_action_response_nullable.py`, `web/test_deal_action_routes.py` |
 | AC-003 | 텍스트 앞뒤 공백을 지워 저장하고 지난 Due Date도 받는다 | AC-R3, AC-UC1 | backend | `application/test_register_deal_action.py`, `domain/test_action_content.py` |
 | AC-004 | 진행사항·Next Action은 길이 상한 없이 그대로 저장된다 | AC-R2, AC-R3, AC-UC1 | backend | `application/test_register_deal_action.py`, `domain/test_action_content.py`, `web/test_deal_action_requests.py` |
@@ -355,7 +355,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 | AC-043 | 내용 오류나 동반 변경 실패면 이전 Next Action은 Open 그대로다 | AC-R7, AC-R9, AC-UC1 | backend | `application/test_register_action_closes_previous.py` |
 | AC-044 | 새 Action이 진행사항만이어도 이전 행을 닫을 수 있고 기준 행만 닫힌다 | AC-R7, AC-UC1 | backend | `application/test_register_action_closes_previous.py` |
 | AC-045 | 이전 Next Action id 형식이 틀리면 422 request-validation이다 | AC-R2, AC-R7, AC-UC1 | backend | `web/test_deal_action_close_previous_request.py` |
-| AC-046 | 담당자가 고치면 내용만 바뀌고 수행일·담당자·스냅숏은 그대로이며 이력 1건이 남는다 | AC-R13, AC-R14, AC-R11, AC-UC2 | backend | `application/test_update_deal_action.py`, `domain/test_action_history.py`, `domain/test_deal_action_entity.py` |
+| AC-046 | 담당자가 고치면 내용만 바뀌고 수행일·스냅숏은 그대로이며 이력 1건이 남는다 | AC-R13, AC-R14, AC-R11, AC-UC2 | backend | `application/test_update_deal_action.py`, `domain/test_action_history.py`, `domain/test_deal_action_entity.py` |
 | AC-047 | 내용이 같은 수정은 200이지만 이력·수정 시각이 그대로이고 새 유형도 없다 | AC-R14, AC-UC2 | backend | `application/test_update_action_type_choice.py`, `application/test_update_deal_action.py`, `domain/test_deal_action_entity.py` |
 | AC-048 | 수정 내용 규칙을 어기면 422이고 Action은 그대로다 | AC-R3, AC-R15, AC-UC2 | backend | `application/test_update_deal_action.py` |
 | AC-049 | 수정도 길이 상한이 없고 1,000자 뒤에서만 달라진 수정도 이력 1건이다 | AC-R11, AC-R14, AC-UC2 | backend | `application/test_update_deal_action.py`, `domain/test_action_history.py` |
@@ -473,14 +473,14 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 | AC-162 | 화면: 저장 중에 다른 칸을 열지 않으며 다음 저장에 갱신된 값을 사용한다 | AC-R56, AC-R50 | frontend | `features/deals/detail/ActionDetailDialog.blurSave.test.tsx` |
 | AC-163 | 화면: Actions 표에서 포커스를 옮기면 저장하고 Esc는 입력을 취소한다 | AC-R56, AC-UC2 | frontend | `features/deals/detail/ActionsTab.inline.test.tsx` |
 
-### AC-001 sales가 Action을 등록하면 201과 Location이고 수행일·담당자·스냅숏을 서버가 정한다
+### AC-001 sales가 Action을 등록하면 201과 Location이고 수행일·스냅숏을 서버가 정한다
 - Given KIM이 Status 제품소개(introduction)·Forecast Best인 Deal을 연 상태이고 서버 시계가 T다
 - When KIM이 기본 Action 입력으로 등록한다
 - Then 201이고 `Location`은 `/api/v1/deal-actions/<id>`다. `acted_on` = T의 업무 날짜, `created_at` = `updated_at` = T, 담당자는 KIM(역할 sales), `status_key` introduction·`forecast_key` best, `next_action_status` open·`next_action_closed_on` null, 유형 `{id: <미팅 id>, name: "미팅"}`이다. 같은 id로 다시 읽어도 같은 값이다
 
 ### AC-002 등록 응답은 문서화된 14개 키를 가지고(`memo` 없음) 유형은 {id, name}이다
 - When KIM이 기본 Action을 등록한다
-- Then 응답 키는 정확히 `id`, `deal_code`, `action_type`, `action`, `next_action`, `due_date`, `next_action_status`, `next_action_closed_on`, `acted_on`, `actor`, `status_key`, `forecast_key`, `created_at`, `updated_at`이고 `action_type`의 키는 `id`·`name`이며 id는 JSON 정수다
+- Then 응답 키는 정확히 `id`, `deal_code`, `action_type`, `action`, `next_action`, `due_date`, `next_action_status`, `next_action_closed_on`, `acted_on`, `status_key`, `forecast_key`, `created_at`, `updated_at`이고 `action_type`의 키는 `id`·`name`이며 id는 JSON 정수다
 
 ### AC-003 텍스트 앞뒤 공백을 지워 저장하고 지난 Due Date도 받는다
 - When 진행사항 "  킥오프  ", Next Action " 견적 ", Due 2000-01-01로 등록한다
@@ -648,7 +648,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 ### AC-041 남의 기준 행이면 sales는 403, admin은 닫을 수 있다
 - Given KIM이 남긴 Open 기준 행 P다
 - When LEE가 P.id로 닫으며 등록하고, ROOT가 같은 요청을 보낸다
-- Then LEE는 403 "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."이고 Action 1건·P Open 그대로다. ROOT는 201이고 P는 종료(수행), 종료 줄의 변경자는 ROOT다. 다른 사람의 진행사항만 Action이 뒤에 있어도 KIM은 자기 P를 닫을 수 있다
+- Then LEE는 403 "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."이고 Action 1건·P Open 그대로다. ROOT는 201이고 P는 종료(수행), 종료 줄의 변경자는 ROOT다. 다른 사람의 진행사항만 Action이 뒤에 있어도 KIM은 자기 P를 닫을 수 있다
 
 ### AC-042 이전 Next Action 409 판정이 권한 403보다 먼저다
 - Given KIM의 P 뒤에 KIM의 Q가 더 생겼다
@@ -668,10 +668,10 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 - When `close_previous_next_action_id`를 "7", 0, -1, 1.5, true, [1], 2^53으로 보낸다
 - Then 모두 422 `request-validation`이고 이전 행은 Open이다
 
-### AC-046 담당자가 고치면 내용만 바뀌고 수행일·담당자·스냅숏은 그대로이며 이력 1건이 남는다
+### AC-046 담당자가 고치면 내용만 바뀌고 수행일·스냅숏은 그대로이며 이력 1건이 남는다
 - Given KIM이 기본 Action을 남겼다
 - When KIM이 유형 "제안", 진행사항 "제안 발표", Next Action "견적 회신", Due 2027-02-01로 고친다
-- Then 200이고 값이 바뀌며 `acted_on`·`created_at`·담당자·스냅숏은 그대로, `updated_at`은 서버 시각이다. 이력 최신 줄은 (action, Action, "<기본 요약>", "수정: 제안 · 제안 발표 / Next Action: 견적 회신 (Due 2027-02-01)")·변경자 KIM이고 Deal `updated_at`·`last_updated_on`은 그대로다
+- Then 200이고 값이 바뀌며 `acted_on`·`created_at`·스냅숏은 그대로, `updated_at`은 서버 시각이다. 이력 최신 줄은 (action, Action, "<기본 요약>", "수정: 제안 · 제안 발표 / Next Action: 견적 회신 (Due 2027-02-01)")·변경자 KIM이고 Deal `updated_at`·`last_updated_on`은 그대로다
 
 ### AC-047 내용이 같은 수정은 200이지만 이력·수정 시각이 그대로이고 새 유형도 없다
 - When 같은 내용, 앞뒤 공백만 다른 내용, 같은 유형 id, 대소문자만 다른 같은 유형 이름(" DEMO2 ")으로 각각 고친다
@@ -717,7 +717,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 ### AC-056 다른 sales의 수정은 본문이 잘못돼도 403이고 Action·이력이 그대로다
 - Given KIM의 Action이다
 - When LEE가 정상 본문으로, 또 진행사항 "   "·Due null인 본문으로 고친다
-- Then 둘 다 403 "본인 Action 또는 admin만 수정할 수 있습니다."이고 Action·이력이 그대로다
+- Then 둘 다 403 "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다."이고 Action·이력이 그대로다
 
 ### AC-057 없는 Action의 수정은 담당자·유형 확인보다 먼저 404다
 - When LEE가 없는 id를, 잘못된 유형 이름과 함께 고친다
@@ -743,7 +743,7 @@ AC-R21~AC-R29, AC-R31~AC-R33, AC-R40~AC-R43, AC-R47~AC-R56(AC-R30 폐지).
 
 ### AC-062 다른 sales의 삭제는 403이고 Action·이력이 그대로다
 - When LEE가 KIM의 Action을 지운다
-- Then 403 "본인 Action 또는 admin만 삭제할 수 있습니다."이고 Action·이력이 그대로다
+- Then 403 "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다."이고 Action·이력이 그대로다
 
 ### AC-063 없는 Action·이미 지운 Action의 삭제는 404다
 - When LEE가 없는 id를 지우고, KIM이 이미 지운 자기 Action을 다시 지운다
@@ -1022,7 +1022,7 @@ AC-118~AC-127 공통: KIM의 기본 Action X(수행일 2026-11-12, `created_at` 
 ### AC-123 수정 판정은 404 → 403 → 유형 → 내용 → 수행일 순이고 수행일로 거절돼도 새 유형이 남지 않는다
 - Given X가 있고 유형은 기본 8개다. 아래 요청은 모두 `acted_on: "2026-11-14"`(내일)를 싣는다
 - When ① LEE가 없는 id를, ② LEE가 X를, ③ KIM이 유형 `{name: "   "}`로 X를, ④ KIM이 진행사항·Next Action을 비워 X를, ⑤ KIM이 유형 `{name: "웨비나"}`와 올바른 내용으로 X를 각각 고친다
-- Then ① 404 "Action을 찾을 수 없습니다.", ② 403 "본인 Action 또는 admin만 수정할 수 있습니다.", ③ 422 "유형을 입력하세요.", ④ 422 "진행사항 또는 Next Action을 입력하세요.", ⑤ 422 "수행일은 오늘 이후로 지정할 수 없습니다."다. 모두 X·이력이 그대로이고 유형은 8개 그대로("웨비나" 없음)다
+- Then ① 404 "Action을 찾을 수 없습니다.", ② 403 "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.", ③ 422 "유형을 입력하세요.", ④ 422 "진행사항 또는 Next Action을 입력하세요.", ⑤ 422 "수행일은 오늘 이후로 지정할 수 없습니다."다. 모두 X·이력이 그대로이고 유형은 8개 그대로("웨비나" 없음)다
 
 ### AC-124 수정 수행일 형식이 틀리거나 시각이 붙으면 422 request-validation이다
 - Given X가 있다
@@ -1042,7 +1042,7 @@ AC-118~AC-127 공통: KIM의 기본 Action X(수행일 2026-11-12, `created_at` 
 ### AC-127 Repository의 Action 수정은 수행일도 저장한다
 - Given 저장된 Action(수행일 2026-11-12)이 있다
 - When 수행일을 2026-11-10으로 바꾼 엔티티로 `update`를 부르고 다시 읽는다
-- Then `acted_on`은 2026-11-10이고 `created_at`·담당자·스냅숏은 그대로이며, 그 Deal의 기준 행·최종 업데이트일·목록 순서가 새 수행일을 따른다
+- Then `acted_on`은 2026-11-10이고 `created_at`·스냅숏은 그대로이며, 그 Deal의 기준 행·최종 업데이트일·목록 순서가 새 수행일을 따른다
 
 ### AC-128 (폐기 2026-11-16)
 - 폐기: 수정 팝업이 없어졌다(AC-R30). 상세 팝업 수행일 표시는 AC-132, 편집 칸 값은 AC-116.
@@ -1080,7 +1080,7 @@ AC-118~AC-127 공통: KIM의 기본 Action X(수행일 2026-11-12, `created_at` 
 ### AC-135 화면: 상세 팝업의 편집·삭제는 본인 Action과 admin에게만 켜지고 다른 sales는 보기만 한다
 - Given KIM의 Action A와 LEE의 Action B가 있다
 - When KIM이 A와 B의 상세 팝업을 차례로 열고, ROOT가 B의 상세 팝업을 연다
-- Then KIM의 A 팝업은 수행일·유형·진행사항·Next Action · Due Date 값이 편집 버튼("수행일 수정" 등)이고 "삭제"가 켜져 있으며 권한 안내가 없다. KIM의 B 팝업은 값만 보이고(편집 버튼 없음) "삭제"가 꺼진 채 title "본인 Action 또는 admin만 삭제할 수 있습니다."이며 안내 "본인 Action 또는 admin만 수정·삭제할 수 있습니다."가 보인다. 담당자·등록 시점 Status·Forecast는 누구에게도 편집 버튼이 없다(Next Action 상태 버튼은 AC-145). ROOT의 B 팝업은 편집 버튼과 켜진 "삭제"가 있다
+- Then KIM의 A 팝업은 수행일·유형·진행사항·Next Action · Due Date 값이 편집 버튼("수행일 수정" 등)이고 "삭제"가 켜져 있으며 권한 안내가 없다. KIM의 B 팝업은 값만 보이고(편집 버튼 없음) "삭제"가 꺼진 채 title "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다."이며 안내 "Deal 담당자 또는 admin만 수정·삭제할 수 있습니다."가 보인다. 담당자·등록 시점 Status·Forecast는 누구에게도 편집 버튼이 없다(Next Action 상태 버튼은 AC-145). ROOT의 B 팝업은 편집 버튼과 켜진 "삭제"가 있다
 
 ### AC-136 화면: 진행사항을 인라인으로 고치면 그 칸만 바꾼 수정 요청을 보내고 팝업은 열린 채 새 값을 보인다
 - Given KIM의 Action A 상세 팝업이 열려 있다

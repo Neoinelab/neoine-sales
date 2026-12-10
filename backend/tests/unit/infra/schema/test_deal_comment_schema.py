@@ -54,7 +54,7 @@ async def _two_deals_with_an_action(session: AsyncSession, author: int) -> tuple
     customer = await insert_contact(session)
     first = await insert_deal(session, customer, author, code="20261117-A001")
     second = await insert_deal(session, customer, author, code="20261117-A002")
-    action_id = await insert_action(session, second, author)
+    action_id = await insert_action(session, second)
     return (
         int(str(await deal_id_of(session, first))),
         int(str(await deal_id_of(session, second))),

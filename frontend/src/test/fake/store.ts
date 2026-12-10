@@ -35,7 +35,6 @@ export interface ActionRecord {
   id: number
   dealCode: string
   actedOn: string
-  actorId: number
   /** Action 유형(`ActionTypeRecord.id`). 이름은 읽을 때 조인한다. */
   typeId: number
   /** 진행사항·Next Action은 각각 비울 수 있다(둘 다 비면 안 된다). Due Date는 Next Action이 있을 때만 있다. */

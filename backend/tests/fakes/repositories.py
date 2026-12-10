@@ -46,7 +46,6 @@ def _matches(
     return (
         action.deal_code == query.deal_code
         and (query.action_type_id is None or content.action_type.id == query.action_type_id)
-        and (query.actor_user_id is None or action.actor_user_id == query.actor_user_id)
         and (query.acted_from is None or action.acted_on >= query.acted_from)
         and (query.acted_to is None or action.acted_on <= query.acted_to)
         and (query.due_from is None or (due is not None and due >= query.due_from))
@@ -68,7 +67,6 @@ def _status_matches(action: DealAction, query: DealActionQuery) -> bool:
 def _sorted(
     found: list[DealAction],
     sort: str,
-    actor_name: Callable[[DealAction], str],
 ) -> list[DealAction]:
     """Port 정렬 규칙(AC-R43): 수행일 정렬은 (수행일, id) 방향 그대로, 그 밖은 수행일·id 내림차순.
 
@@ -80,7 +78,6 @@ def _sorted(
     column = sort.removesuffix("_asc").removesuffix("_desc")
     keys: dict[str, Callable[[DealAction], Any]] = {
         "due_date": lambda a: a.content.due_date,
-        "actor": lambda a: actor_name(a).lower(),
         "action_type": lambda a: a.content.action_type.name.lower(),
         "next_action_status": lambda a: (
             None if a.next_action_state is None else a.next_action_state.status.sort_rank
@@ -101,7 +98,6 @@ class FakeDealActionRepository(InMemoryStore[DealAction]):
         self._deals: Any = None
         self._codes: Any = None
         self._action_types: Any = None
-        self._users: Any = None
         self._comments: Any = None
 
     def wire(
@@ -110,22 +106,13 @@ class FakeDealActionRepository(InMemoryStore[DealAction]):
         deals: Any,  # noqa: ANN401
         codes: Any = None,  # noqa: ANN401
         action_types: Any = None,  # noqa: ANN401
-        users: Any = None,  # noqa: ANN401
         comments: Any = None,  # noqa: ANN401
     ) -> None:
-        """Deal·코드·유형 존재 확인(FK 모사)과 유형·담당자 이름 읽기에 쓸 저장소를 연결한다."""
+        """Deal·코드·유형 존재 확인(FK 모사)과 유형 이름 읽기에 쓸 저장소를 연결한다."""
         self._deals = deals
         self._codes = codes
         self._action_types = action_types
-        self._users = users
         self._comments = comments
-
-    def _actor_name(self, action: DealAction) -> str:
-        """담당자 정렬 이름: 표시 이름, 비어 있으면 login_id(퇴사자 포함). 사용자를 모르면 id."""
-        user = None if self._users is None else self._users._items.get(action.actor_user_id)
-        if user is None:
-            return str(action.actor_user_id)
-        return str(user.display_name or user.login_id.value)
 
     def _ensure_type(self, action: DealAction) -> None:
         types = self._action_types
@@ -180,7 +167,7 @@ class FakeDealActionRepository(InMemoryStore[DealAction]):
             for a in self._items.values()
             if _matches(a, query, self._comment_bodies(a))
         ]
-        return _sorted(found, str(query.sort), self._actor_name)
+        return _sorted(found, str(query.sort))
 
     async def update(self, action: DealAction) -> None:
         """content·수행일·Next Action 상태·updated_at만 저장한다(스냅숏·담당자는 그대로)."""

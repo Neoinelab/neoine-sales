@@ -8,7 +8,6 @@ import { toChoice } from '../../../shared/model/catalogChoice'
 import { ACTION_TYPE_NAME_MAX_LENGTH } from '../../../shared/model/constants'
 import { dateValueError } from '../../../shared/model/dateText'
 import { canEditAction } from '../../../shared/model/permissions'
-import { userLabel } from '../../../shared/model/period'
 import type { DealAction, DealDetail } from '../../../shared/model/types'
 import { DateInput } from '../../../shared/ui/DateInput'
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
@@ -78,7 +77,7 @@ export function ActionForm({ deal, basis, openActions, onDone, onCancel }: Actio
   const title = 'Action 추가'
   const previous = selectedPreviousId === null ? basis : (openActions.find((action) => action.id === selectedPreviousId) ?? null)
   const previousOpen = previous?.nextActionStatus === 'open'
-  const previousClosable = previousOpen && me !== undefined && previous !== null && canEditAction({ id: me.id, role: me.role }, previous.actor.id)
+  const previousClosable = previousOpen && me !== undefined && canEditAction(me, deal.ownerId)
 
   // 채운 뒤 이전 Update 카드가 다른 행으로 바뀌면 채움·체크는 무효다(입력한 진행사항은 그대로 둔다).
   const cardChanged = filledFromId !== null && previous?.id !== filledFromId
@@ -90,8 +89,6 @@ export function ActionForm({ deal, basis, openActions, onDone, onCancel }: Actio
     if (!filled) setClosePrevious(previousClosable)
     setFilledFromId(previous?.id ?? null)
   }
-
-  const actor = me?.name ?? ''
 
   const closing = filledFromId !== null && filled && previousClosable && closePrevious
 
@@ -182,7 +179,7 @@ export function ActionForm({ deal, basis, openActions, onDone, onCancel }: Actio
               <option value="" disabled>선택하세요</option>
               {openActions.map((action) => (
                 <option key={action.id} value={action.id}>
-                  {action.nextAction} (Due {action.dueDate}, 수행일 {action.actedOn}, {userLabel(action.actor)})
+                  {action.nextAction} (Due {action.dueDate}, 수행일 {action.actedOn})
                 </option>
               ))}
             </select>
@@ -205,9 +202,6 @@ export function ActionForm({ deal, basis, openActions, onDone, onCancel }: Actio
           </p>
         )}
         <form aria-label={title} className="dd-form" onSubmit={(e) => void submit(e)} noValidate>
-          <p className="hint">
-            담당자: {actor}
-          </p>
           <div className="field">
             <label htmlFor={`${formId}-acted`}>수행일</label>
             <DateInput id={`${formId}-acted`} aria-label="수행일" inputRef={actedOnRef} value={actedOn} onChange={setActedOn} error={errors.actedOn} />

@@ -32,7 +32,7 @@ const queryDetail = () => screen.queryByRole('dialog', { name: DETAIL })
 describe('행을 눌러 여는 상세 팝업의 내용', () => {
   // 행을 누르면 모든 항목(담당자·등록 시점 Status·Forecast·상태 포함, Memo 없음)을 보인다.
   // 테스트 코드: AC-132
-  it('shows every field of the clicked action including actor, status and forecast at registration and state, without a Memo row', async () => {
+  it('shows every field of the clicked action including status and forecast at registration and state, without a Memo row', async () => {
     // given: 김영업이 수행일 2026-11-10의 Action A를 남겼다
     const view = await openActionsTab()
     await addAction(view, A_INPUT)
@@ -42,7 +42,7 @@ describe('행을 눌러 여는 상세 팝업의 내용', () => {
 
     // then: 제목 "Action 상세" 대화상자에 모든 값이 보인다
     expect(fieldValue(dialog, '수행일')).toHaveTextContent('2026-11-10')
-    expect(fieldValue(dialog, '담당자')).toHaveTextContent('김영업')
+    expect(within(dialog).queryByText('담당자')).not.toBeInTheDocument()
     expect(fieldValue(dialog, '유형')).toHaveTextContent('미팅')
     expect(fieldValue(dialog, '진행사항')).toHaveTextContent('킥오프 미팅')
     expect(fieldValue(dialog, 'Next Action')).toHaveTextContent('요구사항 문서 전달')
@@ -251,10 +251,10 @@ describe('상세 팝업의 편집·삭제 권한', () => {
 
   // 다른 sales의 Action은 값만 보이고 삭제가 꺼진 채 안내가 보인다.
   // 테스트 코드: AC-135
-  it('shows another sales action read-only with a disabled delete and the notice', async () => {
+  it('shows an Action on another sales user’s Deal read-only with a disabled delete and the notice', async () => {
     // given: LEE(박영업)의 Action B를 김영업이 본다
-    const view = await openActionsTab()
-    await addAction(view, { progress: '박영업의 진행', type: { name: '통화' } }, USER_ID.park)
+    const view = await openActionsTab({ userId: USER_ID.park })
+    await addAction(view, { progress: '박영업의 진행', type: { name: '통화' } }, USER_ID.park, USER_ID.park)
 
     // when: B의 행을 누른다
     const dialog = await openDetail(view, '박영업의 진행')
@@ -363,7 +363,7 @@ describe('상세 팝업의 삭제', () => {
         type: 'https://sales.neoine.test/problems/forbidden',
         title: 'x',
         status: 403,
-        detail: '본인 Action 또는 admin만 삭제할 수 있습니다.',
+        detail: 'Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.',
       }),
     )
     const view = await openActionsTab()
@@ -377,7 +377,7 @@ describe('상세 팝업의 삭제', () => {
 
     // then: 확인이 닫히고 상세 팝업 안 배너에 서버 문구가 보인다
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Action 삭제' })).not.toBeInTheDocument())
-    expect(await within(detail()).findByRole('alert')).toHaveTextContent('본인 Action 또는 admin만 삭제할 수 있습니다.')
+    expect(await within(detail()).findByRole('alert')).toHaveTextContent('Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.')
     // then: 행이 남고 삭제 알림은 없다
     expect(bodyRows(view.table)).toHaveLength(before)
     expect(rowWith(view.table, '최종 가격 협의')).toBeVisible()

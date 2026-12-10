@@ -3,7 +3,7 @@ import type { ActionInput } from '../../../shared/model/types'
 import { dealCode, expectApiError, mockAs } from '../testing'
 
 const CHANGED = '이전 Next Action이 바뀌었습니다. 창을 닫고 다시 열어 주세요.'
-const STATUS_FORBIDDEN = '본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다.'
+const STATUS_FORBIDDEN = 'Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.'
 
 const input = (over: Partial<ActionInput> = {}): ActionInput => ({
   type: { name: '미팅' },

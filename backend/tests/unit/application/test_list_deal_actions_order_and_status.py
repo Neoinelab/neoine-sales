@@ -3,16 +3,12 @@
 from datetime import date, timedelta
 from typing import TYPE_CHECKING
 
-from app.application.deal.inputs import Actor
 from app.application.ports.deal_action_repository import (
     DealActionQuery,
     DealActionSort,
     NextActionStatusFilter,
 )
-from app.domain.auth.principal import Role
-from tests.factories_auth import make_user
-from tests.support.user_ids import uid
-from tests.unit.application.action_env import KIM, PARK
+from tests.unit.application.action_env import KIM
 
 if TYPE_CHECKING:
     from tests.unit.application.action_env import ActionEnv
@@ -31,32 +27,6 @@ async def _given_status_actions(action_env: ActionEnv) -> None:
     not_done = await action_env.act(KIM, action="미수행")
     await action_env.set_status(not_done.id, KIM, "not_done")
     await action_env.act(KIM, action="진행만", next_action="")
-
-
-async def test_resigned_actor_is_found_by_user_id_and_unknown_user_lists_nothing(
-    action_env: ActionEnv,
-) -> None:
-    """담당자 조건은 퇴사한 작성자의 Action도 찾고 없는 사용자는 0건이다.
-
-    테스트 코드: NA-025
-    """
-    # given: 퇴사 처리된 사용자가 작성한 Action
-    leaver = Actor(user_id=uid("leaver"), role=Role.SALES)
-    users = action_env.env.uow.users
-    user = make_user("leaver", entity_id=leaver.user_id)
-    await users.add(user)
-    await action_env.act(leaver, action="퇴사자 활동")
-    await action_env.act(KIM, action="재직자 활동")
-    user.resign(action_env.env.clock.now())
-    await users.update(user)
-    # when: 그 사용자 id로 조회한다
-    by_leaver = await _names(action_env, actor_user_id=leaver.user_id)
-    # then: 그 Action이다
-    assert by_leaver == ["퇴사자 활동"]
-    # when: 없는 사용자 id로 조회한다
-    by_unknown = await _names(action_env, actor_user_id=uid("nobody"))
-    # then: 0건이다
-    assert by_unknown == []
 
 
 async def test_status_filter_picks_one_status_closed_means_both_and_excludes_no_next_action(
@@ -188,34 +158,6 @@ async def test_due_date_sort_puts_actions_without_due_last_in_both_directions(
     desc = await _names(action_env, sort=DealActionSort.DUE_DATE_DESC)
     # then: 늦은 기한, 빠른 기한 나중, 먼저, 기한 없음 순이다(동률은 최신 수행이 먼저)
     assert desc == ["늦은 기한", "빠른 기한 나중", "빠른 기한 먼저", "기한 없음"]
-
-
-async def test_actor_sort_compares_display_name_or_login_id_ignoring_case(
-    action_env: ActionEnv,
-) -> None:
-    """담당자 정렬은 표시 이름(없으면 로그인 아이디)을 대소문자 구분 없이 비교한다.
-
-    테스트 코드: NA-040
-    """
-    # given: 표시 이름 "박영업"·"김영업"의 Action과 표시 이름이 빈 로그인 아이디 "Lee"의 Action
-    users = action_env.env.uow.users
-    for actor, name in ((PARK, "박영업"), (KIM, "김영업")):
-        user = await users.get(actor.user_id)
-        user.display_name = name
-        await users.update(user)
-    lee = Actor(user_id=uid("Lee"), role=Role.SALES)
-    await users.add(make_user("Lee", entity_id=lee.user_id))
-    await action_env.act(PARK, action="박 활동")
-    await action_env.act(KIM, action="김 활동")
-    await action_env.act(lee, action="리 활동")
-    # when: actor_asc로 조회한다
-    asc = await _names(action_env, sort=DealActionSort.ACTOR_ASC)
-    # then: "lee" < "김영업" < "박영업" 순이다
-    assert asc == ["리 활동", "김 활동", "박 활동"]
-    # when: actor_desc로 조회한다
-    desc = await _names(action_env, sort=DealActionSort.ACTOR_DESC)
-    # then: 반대 순이다
-    assert desc == ["박 활동", "김 활동", "리 활동"]
 
 
 async def test_action_type_sort_compares_the_current_type_name_ignoring_case(

@@ -11,7 +11,6 @@ export const DEFAULT_ACTION_SORT: ActionSortState = { sort: 'actedAt', order: 'd
 const NATURAL_ORDER: Record<ActionSortKey, SortOrder> = {
   actedAt: 'desc',
   dueDate: 'asc',
-  actor: 'asc',
   type: 'asc',
   nextActionStatus: 'asc',
 }

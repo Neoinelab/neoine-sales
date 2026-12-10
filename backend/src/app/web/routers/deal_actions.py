@@ -16,8 +16,6 @@ from app.web.schemas.deal_action import (
     DealActionSearchParams,
     DealActionUpdateRequest,
     NextActionStatusRequest,
-    action_response,
-    action_responses,
 )
 from app.web.schemas.ids import PathId
 from app.web.security import CurrentUser
@@ -45,19 +43,19 @@ async def register_deal_action(
 ) -> DealActionResponse:
     action = await provider.register_deal_action().execute(code, body.to_input(), _actor(user))
     response.headers["Location"] = f"{router.prefix}/deal-actions/{action.id}"
-    return await action_response(provider, action)
+    return DealActionResponse.from_entity(action)
 
 
 @router.get("/deals/{code}/actions", response_model=DealActionList, responses=READ_ERRORS)
 async def list_actions_of_deal(code: str, params: Search, provider: Provider) -> DealActionList:
     found = await provider.list_deal_actions().execute(params.to_query(code))
-    return DealActionList(items=await action_responses(provider, found))
+    return DealActionList(items=[DealActionResponse.from_entity(action) for action in found])
 
 
 @router.get("/deal-actions/{action_id}", response_model=DealActionResponse, responses=READ_ERRORS)
 async def get_deal_action(action_id: PathId, provider: Provider) -> DealActionResponse:
     action = await provider.get_deal_action().execute(DealActionId(action_id))
-    return await action_response(provider, action)
+    return DealActionResponse.from_entity(action)
 
 
 @router.put("/deal-actions/{action_id}", response_model=DealActionResponse, responses=WRITE_ERRORS)
@@ -67,7 +65,7 @@ async def update_deal_action(
     action = await provider.update_deal_action().execute(
         DealActionId(action_id), body.to_input(), _actor(user)
     )
-    return await action_response(provider, action)
+    return DealActionResponse.from_entity(action)
 
 
 @router.delete(
@@ -88,4 +86,4 @@ async def change_next_action_status(
     action = await provider.change_next_action_status().execute(
         DealActionId(action_id), body.to_input(), _actor(user)
     )
-    return await action_response(provider, action)
+    return DealActionResponse.from_entity(action)

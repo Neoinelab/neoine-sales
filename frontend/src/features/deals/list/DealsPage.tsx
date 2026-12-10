@@ -146,7 +146,7 @@ export function DealsPage() {
             </p>
           )}
           {page.items.length > 0 && (
-            <DealsTable rows={page.items} canWrite={canWrite} sort={sort} onSort={onSort} onSaved={setNotice} />
+            <DealsTable rows={page.items} canWrite={canWrite} viewer={me} sort={sort} onSort={onSort} onSaved={setNotice} />
           )}
           {page.total > 0 && (
             <Pager

@@ -18,7 +18,6 @@ from app.domain.deal_action.next_action_status import NextActionStatus
 from app.domain.forecast.period import ForecastPeriod
 from app.domain.forecast.summary import Tally
 from tests.factories import make_deal_action
-from tests.support.user_ids import ACTOR_ID
 from tests.unit.application.dashboard_summary_support import (
     DAY,
     add_verbal_code,
@@ -476,7 +475,6 @@ async def test_overdue_count_ignores_period_and_excludes_closed_deals(env: DealE
             make_deal_action(
                 deal_code=view.item.deal.id,
                 now=env.clock.now(),
-                actor_user_id=ACTOR_ID,
                 due_date=due,
             )
         )
@@ -500,7 +498,6 @@ async def test_overdue_count_follows_open_next_actions_only(env: DealEnv) -> Non
         action = make_deal_action(
             deal_code=view.item.deal.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             due_date=date(2026, 10, 22),
         )
         await env.uow.deal_actions.add(action)
@@ -553,7 +550,6 @@ async def test_attention_counts_equal_the_deal_list_with_the_same_owner(env: Dea
         make_deal_action(
             deal_code=late.item.deal.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             due_date=date(2026, 10, 22),
         )
     )

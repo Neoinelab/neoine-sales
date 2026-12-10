@@ -33,9 +33,9 @@ CODE_FKS = (
 CONSTRAINT_NAMES = "select conname from pg_constraint where conrelid = 'deal_actions'::regclass"
 RAW_INSERT = (
     "insert into deal_actions (id, deal_id, action_type_id, action, next_action,"
-    " due_date, acted_on, actor_user_id, next_action_status, {extra_columns} created_at,"
+    " due_date, acted_on, next_action_status, {extra_columns} created_at,"
     " updated_at) values (:id, (select id from deals where deal_code = :deal_code),"
-    " :action_type_id, :action, :next_action, :due_date, now(), :actor,"
+    " :action_type_id, :action, :next_action, :due_date, now(),"
     " :next_action_status, {extra_values} now(), now())"
 )
 TYPE_FKS = (
@@ -77,7 +77,6 @@ async def _raw_insert(
         "action": "a",
         "next_action": "n",
         "due_date": date(2026, 3, 10),
-        "actor": actor,
         "next_action_status": "open",  # 서버 기본값이 없으므로 직접 넣는다
         **snapshot,
         **values,
@@ -179,9 +178,9 @@ async def test_a_missing_snapshot_key_is_rejected(session: AsyncSession, missing
 async def test_the_kind_columns_default_to_status_and_forecast(session: AsyncSession) -> None:
     """kind 컬럼은 기본값으로 status·forecast가 들어간다."""
     # given: Deal과 수행자가 있는 head 스키마
-    deal_code, actor = await _deal_and_actor(session)
+    deal_code, _ = await _deal_and_actor(session)
     # when: kind를 지정하지 않고 Action을 넣는다
-    action_id = await insert_action(session, deal_code, actor)
+    action_id = await insert_action(session, deal_code)
 
     # when: 저장된 kind를 조회한다
     kinds = (

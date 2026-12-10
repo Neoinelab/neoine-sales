@@ -5,7 +5,7 @@ interface Props {
   previous: DealAction
   /** 채우기 버튼을 눌렀는지. 눌러야 종료 체크박스(또는 안내)가 나온다. */
   filled: boolean
-  /** 이 Next Action을 종료(수행)로 바꿀 수 있는지(Open이고 admin 또는 본인 Action). */
+  /** 이 Next Action을 종료(수행)로 바꿀 수 있는지(Open이고 admin 또는 Deal 담당자). */
   closable: boolean
   /** 이미 종료된 Next Action이면 체크박스도 안내도 없다. */
   open: boolean
@@ -39,7 +39,7 @@ export function PreviousUpdate({ previous, filled, closable, open, closeChecked,
       {filled && open && closable && (
         <CheckboxField label="저장 시 이전 Next Action을 종료(수행)로 바꿈" name="closePrevious" checked={closeChecked} onChange={onCloseChange} />
       )}
-      {filled && open && !closable && <p className="hint">다른 담당자의 Next Action이라 상태는 바꾸지 않습니다.</p>}
+      {filled && open && !closable && <p className="hint">Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.</p>}
     </aside>
   )
 }

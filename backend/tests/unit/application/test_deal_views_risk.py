@@ -18,7 +18,7 @@ from app.domain.deal.risk import Risk
 from tests.factories import make_deal_action
 from tests.factories_deal import SALES, make_patch
 from tests.support.auth_seed import seed_user
-from tests.support.user_ids import ACTOR_ID, OWNER_ID
+from tests.support.user_ids import OWNER_ID
 from tests.unit.application.apply_helpers import CLOSING
 
 if TYPE_CHECKING:
@@ -54,7 +54,6 @@ async def _act(env: DealEnv, view: DealView, *, due_date: date) -> None:
         make_deal_action(
             deal_code=view.item.deal.id,
             now=env.clock.now(),
-            actor_user_id=ACTOR_ID,
             due_date=due_date,
         )
     )

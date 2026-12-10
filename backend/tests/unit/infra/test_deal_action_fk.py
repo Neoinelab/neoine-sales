@@ -11,7 +11,6 @@ import pytest
 from app.domain.action_type.errors import ActionTypeInUseError
 from app.domain.common.errors import InvalidReferenceError
 from app.domain.deal.errors import DealNotFoundError
-from app.domain.user.value_objects import UserId
 from app.infra.db.action_type_repository import SqlActionTypeRepository
 from app.infra.db.contact_repository import SqlContactRepository
 from app.infra.db.deal_action_repository import SqlDealActionRepository
@@ -21,7 +20,6 @@ from tests.factories import make_deal, make_deal_action, make_deal_code, make_sy
 from tests.factories_action_type import attach_catalog_type, make_type_ref
 from tests.factories_contact import make_customer
 from tests.support.default_vendor import rolled_back_session_with_vendor
-from tests.support.ids import new_id
 from tests.support.user_ids import ACTOR_ID, OWNER_ID
 from tests.support.user_seed import ensure_users
 
@@ -75,24 +73,6 @@ async def test_add_after_the_deal_is_physically_deleted_raises_deal_not_found(
         # when·then: 삭제된 Deal의 Action을 저장하면 Deal 없음 오류가 난다
         with pytest.raises(DealNotFoundError):
             await SqlDealActionRepository(session).add(await _action(session, deal_code=deal.id))
-
-
-async def test_add_with_a_missing_actor_user_raises_invalid_reference(
-    test_database_url: URL,
-) -> None:
-    """없는 수행자로 Action을 저장하면 잘못된 참조 오류가 난다."""
-    async with rolled_back_session_with_vendor(test_database_url) as session:
-        # given: Deal은 있고 존재하지 않는 수행자 id
-        deal = await _deal(session)
-
-        # when: 그 수행자로 Action을 저장한다
-        with pytest.raises(InvalidReferenceError) as caught:
-            await SqlDealActionRepository(session).add(
-                await _action(session, deal_code=deal.id, actor_user_id=UserId(new_id()))
-            )
-
-        # then: 오류가 "사용자"를 가리킨다
-        assert caught.value.entity == "사용자"
 
 
 @pytest.mark.parametrize(

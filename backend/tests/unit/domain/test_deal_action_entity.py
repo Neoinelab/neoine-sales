@@ -6,7 +6,6 @@ from typing import TYPE_CHECKING
 import pytest
 
 from app.domain.auth.errors import AccessDeniedError
-from app.domain.auth.principal import Role
 from app.domain.common.errors import InvalidValueError
 from app.domain.deal_action.entities import DealAction
 from app.domain.deal_action.errors import (
@@ -28,7 +27,6 @@ from tests.factories import (
 from tests.factories_action_type import make_type_ref
 from tests.support.expect import raises_with
 from tests.support.ids import new_id
-from tests.support.user_ids import ACTOR_ID, uid
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -39,9 +37,9 @@ def _seoul(local_tz: Callable[[str], None]) -> None:
     local_tz("Asia/Seoul")  # NOW(UTC 09:00) = 서울 2026-01-01 18:00
 
 
-EDIT_FORBIDDEN = "본인 Action 또는 admin만 수정할 수 있습니다."
-DELETE_FORBIDDEN = "본인 Action 또는 admin만 삭제할 수 있습니다."
-STATUS_FORBIDDEN = "본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
+EDIT_FORBIDDEN = "Deal 담당자 또는 admin만 Action을 수정할 수 있습니다."
+DELETE_FORBIDDEN = "Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다."
+STATUS_FORBIDDEN = "Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다."
 
 
 class TestRecord:
@@ -57,7 +55,6 @@ class TestRecord:
         action = DealAction.record(
             deal_code=make_deal_code("A7K2"),
             content=make_action_content(),
-            actor_user_id=ACTOR_ID,
             snapshot=snapshot,
             now=later(5),
             entity_id=DealActionId(new_id()),
@@ -65,7 +62,6 @@ class TestRecord:
 
         # then: Deal code·담당자·스냅숏이 정해진 값이다
         assert action.deal_code == make_deal_code("A7K2")
-        assert action.actor_user_id == ACTOR_ID
         assert action.snapshot == snapshot
         # then: 수행일은 요청 시각의 업무 날짜(date)이고 생성·수정 시각은 요청 시각이다
         assert action.acted_on == date(2026, 1, 1)
@@ -142,16 +138,13 @@ class TestRevise:
         테스트 코드: AC-046, AC-035
         """
         # given: 담당자·스냅숏이 정해진 Action
-        action = make_deal_action(
-            later(5), actor_user_id=uid("kim"), snapshot=make_sync("introduction", "best")
-        )
+        action = make_deal_action(later(5), snapshot=make_sync("introduction", "best"))
         code, snapshot = action.deal_code, action.snapshot
 
         # when: 다른 내용으로 고친다
         action.revise(make_action_content(action="다른 내용"), later(900))
 
         # then: 담당자·스냅숏·수행·생성 시각·소속이 그대로다
-        assert action.actor_user_id == uid("kim")
         assert action.snapshot == snapshot
         assert action.acted_on == date(2026, 1, 1)
         assert action.created_at == later(5)
@@ -242,69 +235,6 @@ class TestRevise:
 
 
 class TestOwnerCheck:
-    def test_the_owner_sales_may_edit_and_delete(self) -> None:
-        """담당자 sales는 수정·삭제할 수 있다.
-
-        테스트 코드: AC-055
-        """
-        # given: KIM이 담당자인 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-
-        # when·then: KIM의 수정·삭제 확인이 통과한다
-        action.ensure_editable_by(uid("kim"), Role.SALES)
-        action.ensure_deletable_by(uid("kim"), Role.SALES)
-
-    def test_admin_may_edit_and_delete_another_users_action(self) -> None:
-        """admin은 남의 Action도 수정·삭제할 수 있다.
-
-        테스트 코드: AC-055, AC-061
-        """
-        # given: KIM이 담당자인 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-
-        # when·then: admin의 수정·삭제 확인이 통과한다
-        action.ensure_editable_by(uid("boss"), Role.ADMIN)
-        action.ensure_deletable_by(uid("boss"), Role.ADMIN)
-
-    def test_ensure_editable_by_other_sales_raises_forbidden_with_message(self) -> None:
-        """다른 sales의 수정은 고정 문구로 거절된다.
-
-        테스트 코드: AC-056
-        """
-        # given: KIM이 담당자인 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-
-        # when·then: 다른 sales의 수정 확인은 수정 권한 오류다
-        with raises_with(DealActionEditForbiddenError, EDIT_FORBIDDEN):
-            action.ensure_editable_by(uid("park"), Role.SALES)
-
-    def test_ensure_deletable_by_other_sales_raises_forbidden_with_message(self) -> None:
-        """다른 sales의 삭제는 고정 문구로 거절된다.
-
-        테스트 코드: AC-062
-        """
-        # given: KIM이 담당자인 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-
-        # when·then: 다른 sales의 삭제 확인은 삭제 권한 오류다
-        with raises_with(DealActionDeleteForbiddenError, DELETE_FORBIDDEN):
-            action.ensure_deletable_by(uid("park"), Role.SALES)
-
-    def test_a_read_only_user_is_refused_even_for_the_same_id(self) -> None:
-        """user 역할은 자기 id의 Action도 수정·삭제할 수 없다.
-
-        테스트 코드: AC-058, AC-064
-        """
-        # given: 담당자 id가 user 자신인 Action
-        action = make_deal_action(actor_user_id=uid("viewer"))
-
-        # when·then: 그 user의 수정 확인이 거절된다
-        with pytest.raises(DealActionEditForbiddenError):
-            action.ensure_editable_by(uid("viewer"), Role.USER)
-        # when·then: 그 user의 삭제 확인도 거절된다
-        with pytest.raises(DealActionDeleteForbiddenError):
-            action.ensure_deletable_by(uid("viewer"), Role.USER)
-
     def test_the_forbidden_errors_are_access_denied_errors(self) -> None:
         """수정·삭제 권한 오류는 접근 거부 오류의 한 종류다."""
         # when: 두 오류 클래스의 상속 관계를 확인한다
@@ -454,39 +384,6 @@ class TestReviseNextActionState:
 
 
 class TestStatusOwnerCheck:
-    def test_the_owner_sales_and_admin_may_change_the_status(self) -> None:
-        """작성자 sales와 admin은 상태를 바꿀 수 있다.
-
-        테스트 코드: NA-012
-        """
-        # given: sales kim이 작성한 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-        # when·then: 작성자 kim과 admin boss가 확인을 통과한다
-        action.ensure_status_changeable_by(uid("kim"), Role.SALES)
-        action.ensure_status_changeable_by(uid("boss"), Role.ADMIN)
-
-    def test_other_sales_is_refused_with_the_status_message(self) -> None:
-        """작성자가 아닌 sales는 상태 변경 고정 문구로 거절된다.
-
-        테스트 코드: NA-013
-        """
-        # given: sales kim이 작성한 Action
-        action = make_deal_action(actor_user_id=uid("kim"))
-        # when·then: 다른 sales park의 확인은 고정 문구의 403이다
-        with raises_with(DealActionStatusForbiddenError, STATUS_FORBIDDEN):
-            action.ensure_status_changeable_by(uid("park"), Role.SALES)
-
-    def test_a_read_only_user_is_refused_even_for_the_same_id(self) -> None:
-        """user 역할은 작성자 id가 같아도 상태를 바꿀 수 없다.
-
-        테스트 코드: NA-014
-        """
-        # given: 작성자 id가 user 역할 사용자 자신인 Action
-        action = make_deal_action(actor_user_id=uid("viewer"))
-        # when·then: 그 user의 확인은 거절된다
-        with pytest.raises(DealActionStatusForbiddenError):
-            action.ensure_status_changeable_by(uid("viewer"), Role.USER)
-
     def test_the_status_forbidden_error_is_an_access_denied_error(self) -> None:
         """상태 변경 거절 오류는 접근 거부 오류의 한 종류다."""
         # when·then: 상속 관계다

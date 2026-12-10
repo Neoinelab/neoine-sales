@@ -119,7 +119,7 @@ async def test_register_action_blocked_leave_saves_no_action_and_keeps_previous_
     테스트 코드: LC-008
     """
     # given: 발급 계약이 있는 Won Deal과 열린 Next Action이 있는 이전 Action
-    code = await contract_env.won_deal_without_contract(KIM)
+    code = await contract_env.won_deal_without_contract(KIM, owner_user_id=KIM.user_id)
     await contract_env.seed_contract(code, status="issued_new")
     contract_env.clock.advance(60)
     previous = await contract_env.register_action.execute(

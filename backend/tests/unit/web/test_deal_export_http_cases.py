@@ -16,7 +16,6 @@ from tests.factories import make_deal_action
 from tests.factories_deal import SALES, make_create_input
 from tests.fakes.catalog_seed import seed_catalog
 from tests.fakes.use_cases import FakeUseCases
-from tests.support.user_ids import ACTOR_ID
 from tests.unit.web.vendor_http import client_for, problem
 
 if TYPE_CHECKING:
@@ -68,7 +67,6 @@ async def test_response_is_a_utf8_csv_attachment_with_bom_crlf_and_quoted_cells(
         make_deal_action(
             deal_code=DealCode(code),
             now=use_cases.clock.now(),
-            actor_user_id=ACTOR_ID,
             next_action="1행\n2행",
             due_date=date(2026, 1, 20),
         )

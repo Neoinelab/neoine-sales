@@ -52,8 +52,6 @@ def test_sort_values_are_the_ten_api_names_and_the_default_is_latest_first() -> 
         "acted_at_asc",
         "due_date_asc",
         "due_date_desc",
-        "actor_asc",
-        "actor_desc",
         "action_type_asc",
         "action_type_desc",
         "next_action_status_asc",

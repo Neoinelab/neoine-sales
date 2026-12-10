@@ -48,9 +48,6 @@ class DealActionRow(AuditColumns, Base):
     next_action_status: Mapped[str | None] = mapped_column(String(20), default=None)
     next_action_closed_on: Mapped[date | None] = mapped_column(Date, default=None)
     acted_on: Mapped[date] = mapped_column(Date)
-    actor_user_id: Mapped[int] = mapped_column(
-        BigInteger, ForeignKey("users.id", ondelete="RESTRICT")
-    )
     # 기록 시점의 Status·Forecast 스냅숏. 이후 Deal이 바뀌어도 따라가지 않는다.
     status_kind: Mapped[str] = mapped_column(
         String(20), default="status", server_default=text("'status'")
@@ -94,7 +91,6 @@ class DealActionRow(AuditColumns, Base):
         Index("ix_deal_actions_action_type_id", "action_type_id"),
         Index("ix_deal_actions_status_key", "status_key"),
         Index("ix_deal_actions_forecast_key", "forecast_key"),
-        Index("ix_deal_actions_actor_user_id", "actor_user_id"),
         Index("ix_deal_actions_deal_id_acted_on", "deal_id", "acted_on"),
         Index("ix_deal_actions_acted_on", "acted_on"),
         Index("ix_deal_actions_due_date", "due_date"),

@@ -118,7 +118,7 @@ describe('actions.changeNextActionStatus: 권한과 판정 순서', () => {
     await expectApiError(
       mock.gateway.actions.changeNextActionStatus(created.id, { status: 'done', comment: '' }),
       403,
-      '본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다.',
+      'Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.',
     )
     // when·then: user 역할은 403이다.
     await mock.signInAs(USER_ID.han)

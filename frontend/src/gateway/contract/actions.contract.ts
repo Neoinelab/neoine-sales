@@ -54,10 +54,9 @@ export function actionsContract(make: MakeGateway): void {
   describe('actions 계약', () => {
     // 요청자 이름으로 현재 Status/Forecast와 서버 시각을 담아 등록한다.
     // 테스트 코드: AC-090
-    it('registers an action as the requester with the current status, forecast and a server time', async () => {
+    it('registers an action with the current status, forecast and a server time', async () => {
       // given: sales와 새 Deal
       const sales = await make('sales')
-      const me = await sales.auth.me()
       const deal = await newDeal(sales)
 
       // when: Action을 등록한다
@@ -72,7 +71,6 @@ export function actionsContract(make: MakeGateway): void {
         dueDate: '2026-12-01',
         statusKey: 'prospecting',
         forecastKey: 'pipeline',
-        actor: { id: me.id },
       })
       expect(created.actedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/) // 수행일은 시각 없는 날짜다
       // then: 목록에 그 Action 하나뿐이다
@@ -297,7 +295,7 @@ export function actionsContract(make: MakeGateway): void {
       const edited = await sales.actions.update(created.id, action({ progress: '수정' }))
 
       // then: 스냅숏·수행일시·담당자가 그대로다
-      expect(edited).toMatchObject({ statusKey: 'prospecting', forecastKey: 'pipeline', actedOn: created.actedOn, actor: created.actor })
+      expect(edited).toMatchObject({ statusKey: 'prospecting', forecastKey: 'pipeline', actedOn: created.actedOn })
       expect((await sales.actions.list(deal.code, {}))[0]).toMatchObject({ statusKey: 'prospecting', forecastKey: 'pipeline' })
       await sales.deals.remove(deal.code, deal.code)
     })
@@ -362,7 +360,7 @@ export function actionsContract(make: MakeGateway): void {
       // when: admin이 고친다
       const edited = await admin.actions.update(created.id, action({ progress: '관리자 수정' }))
       // then: 담당자는 그대로이고 이력 변경자는 admin이다
-      expect(edited).toMatchObject({ progress: '관리자 수정', actor: created.actor })
+      expect(edited).toMatchObject({ progress: '관리자 수정' })
       expect((await admin.history.list(deal.code, {}))[0]).toMatchObject({ category: 'action', by: { id: adminId } })
 
       // when: admin이 지운다
@@ -451,12 +449,11 @@ export function actionsContract(make: MakeGateway): void {
       await sales.deals.remove(deal.code, deal.code)
     })
 
-    // 유형·검색어(진행사항·Next Action·Action Comment, 대소문자 무시)·담당자 조건은 AND로 결합된다.
+    // 유형·검색어(진행사항·Next Action·Action Comment, 대소문자 무시) 조건은 AND로 결합된다.
     // 테스트 코드: NA-023, NA-026
-    it('유형·검색어·담당자 조건은 AND로 결합되고 검색어는 대소문자를 구분하지 않는다', async () => {
+    it('유형·검색어 조건은 AND로 결합되고 검색어는 대소문자를 구분하지 않는다', async () => {
       // given: 유형과 진행사항이 다른 Action 셋이 있는 Deal(하나는 긴 Comment에 NEEDLE)
       const sales = await make('sales')
-      const me = await sales.auth.me()
       const deal = await newDeal(sales)
       const call = await sales.actions.create(deal.code, action({ type: { name: '통화' }, progress: 'Alpha 통화' }))
       await sales.actions.create(deal.code, action({ type: { name: '미팅' }, progress: 'Alpha 미팅' }))
@@ -468,9 +465,6 @@ export function actionsContract(make: MakeGateway): void {
       // when·then: 유형+검색어는 둘 다 맞는 Action만, 검색어는 Action Comment도 대소문자 무시로 찾는다
       expect(await ids({ typeId: typeId('통화'), keyword: 'alpha' })).toEqual([call.id])
       expect(await ids({ keyword: 'needle' })).toEqual([viaComment.id])
-      // when·then: 담당자+유형은 둘 다 맞는 Action만, 없는 담당자는 빈 목록이다
-      expect(await ids({ actorId: me.id, typeId: typeId('이메일') })).toEqual([viaComment.id])
-      expect(await ids({ actorId: NO_SUCH_ID })).toEqual([])
       await sales.deals.remove(deal.code, deal.code)
     })
 
@@ -514,25 +508,6 @@ export function actionsContract(make: MakeGateway): void {
       await sales.deals.remove(deal.code, deal.code)
     })
 
-    // 같은 담당자의 Action은 담당자 정렬을 어느 방향으로 해도 최신 수행이 먼저다.
-    it('같은 담당자 안에서는 담당자 정렬의 방향과 관계없이 최신 수행이 먼저다', async () => {
-      // given: 같은 담당자가 먼저·나중에 등록한 Action 둘이 있는 Deal
-      const sales = await make('sales')
-      const deal = await newDeal(sales)
-      const older = await sales.actions.create(deal.code, action({ progress: '먼저' }))
-      const newer = await sales.actions.create(deal.code, action({ progress: '나중' }))
-
-      // when: 담당자 오름차순·내림차순으로 목록을 읽는다
-      const asc = (await sales.actions.list(deal.code, { sort: 'actor', order: 'asc' })).map((a) => a.id)
-      const desc = (await sales.actions.list(deal.code, { sort: 'actor', order: 'desc' })).map((a) => a.id)
-
-      // then: 두 방향 모두 나중에 등록한 Action이 먼저다
-      expect(asc).toEqual([newer.id, older.id])
-      expect(desc).toEqual([newer.id, older.id])
-      await sales.deals.remove(deal.code, deal.code)
-    })
-
-    // 없는 Deal의 목록은 404다.
     // 테스트 코드: AC-090
     it('answers 404 for the list of an unknown deal', async () => {
       // given: sales

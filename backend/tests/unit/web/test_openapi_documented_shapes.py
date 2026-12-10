@@ -14,7 +14,6 @@ Spec = dict[str, Any]
 USER_REF_FIELDS = (
     ("DealDetailResponse", "owner"),
     ("DealRowResponse", "owner"),
-    ("DealActionResponse", "actor"),
     ("HistoryEntryResponse", "by"),
     ("BantLabelResponse", "created_by"),
     ("DirectorySettingsResponse", "updated_by"),

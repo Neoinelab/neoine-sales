@@ -30,12 +30,12 @@ it('opens the linked comment in another author’s activity with the viewer sele
   const first = (await screen.findByText(FIRST)).closest('li')!
   const second = screen.getByText(SECOND).closest('li')!
   expect(second).toHaveFocus()
-  expect(within(second).getAllByText('확인', { exact: true })).toEqual([within(second).getByRole('button', { name: '확인', exact: true })])
-  await user.click(within(second).getByRole('button', { name: '확인', exact: true }))
+  expect(within(second).getAllByText('확인', { exact: true })).toEqual([within(second).getByRole('button', { name: '확인' })])
+  await user.click(within(second).getByRole('button', { name: '확인' }))
 
-  await waitFor(() => expect(within(second).queryByRole('button', { name: '확인', exact: true })).not.toBeInTheDocument())
+  await waitFor(() => expect(within(second).queryByRole('button', { name: '확인' })).not.toBeInTheDocument())
   expect(within(second).queryByText('확인', { exact: true })).not.toBeInTheDocument()
-  expect(within(first).getByRole('button', { name: '확인', exact: true })).toBeVisible()
+  expect(within(first).getByRole('button', { name: '확인' })).toBeVisible()
   expect(count.getByRole('link', { name: '댓글 1' })).toHaveAttribute('href', expect.stringContaining('&comment=1'))
 })
 

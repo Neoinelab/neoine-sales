@@ -17,7 +17,6 @@ from app.web.schemas.deal_action import DealActionSearchParams
 from tests.factories import make_deal_code
 from tests.support.expect import raises_with
 from tests.support.ids import new_id
-from tests.support.user_ids import uid
 
 
 def test_search_params_default_to_everything_sorted_latest_first() -> None:
@@ -41,7 +40,6 @@ def test_search_params_map_every_condition() -> None:
     email_id = new_id()
     params = DealActionSearchParams(
         action_type_id=email_id,
-        actor_user_id=uid("kim"),
         keyword=" 견적 ",
         acted_from="2026-10-01",
         acted_to="2026-10-31",
@@ -55,7 +53,6 @@ def test_search_params_map_every_condition() -> None:
     # then: 검색어는 trim되고 나머지는 그대로다
     assert query.deal_code == make_deal_code("A001")
     assert query.action_type_id == email_id
-    assert query.actor_user_id == uid("kim")
     assert query.keyword == "견적"
     assert (query.acted_from, query.acted_to) == (date(2026, 10, 1), date(2026, 10, 31))
     assert (query.due_from, query.due_to) == (date(2026, 11, 1), date(2026, 11, 30))
@@ -101,8 +98,6 @@ def test_any_other_status_filter_is_rejected(value: str) -> None:
         "acted_at_asc",
         "due_date_asc",
         "due_date_desc",
-        "actor_asc",
-        "actor_desc",
         "action_type_asc",
         "action_type_desc",
         "next_action_status_asc",
@@ -131,7 +126,7 @@ def test_any_other_sort_is_rejected(sort: str) -> None:
         DealActionSearchParams(sort=sort)
 
 
-@pytest.mark.parametrize("field", ["actor_user_id", "action_type_id"])
+@pytest.mark.parametrize("field", ["action_type_id"])
 @pytest.mark.parametrize("bad", ["abc", "1.5", "0", "-1", 0, -1, 2**53, "9007199254740992"])
 def test_id_query_parameters_must_be_positive_integers(field: str, bad: object) -> None:
     """유형 id·담당자 id 파라미터는 양의 정수여야 한다.
@@ -143,7 +138,7 @@ def test_id_query_parameters_must_be_positive_integers(field: str, bad: object) 
         DealActionSearchParams(**{field: bad})
 
 
-@pytest.mark.parametrize("field", ["actor_user_id", "action_type_id"])
+@pytest.mark.parametrize("field", ["action_type_id"])
 def test_id_query_parameters_arrive_as_text_and_become_integers(field: str) -> None:
     """id 파라미터는 문자열로 와서 정수로 바뀐다.
 
@@ -163,7 +158,7 @@ def test_id_query_parameters_arrive_as_text_and_become_integers(field: str) -> N
         {"deal_code": "20261016-A001"},
         {"actor": "박영업"},
         {"unknown": "x"},
-        {"actor_user_id": "not-an-id"},
+        {"actor_user_id": "1"},
         {"action_type": "meeting"},  # 구 파라미터(enum 값)는 모르는 파라미터다
         {"action_type_id": "not-an-id"},
         {"acted_from": "soon"},

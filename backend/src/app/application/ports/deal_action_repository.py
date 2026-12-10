@@ -15,7 +15,6 @@ if TYPE_CHECKING:
     from app.domain.deal.code import DealCode
     from app.domain.deal_action.entities import DealAction
     from app.domain.deal_action.value_objects import DealActionId
-    from app.domain.user.value_objects import UserId
 
 KEYWORD_MAX = 100
 ACTED_RANGE_REVERSED = "수행일 범위의 시작은 끝보다 늦을 수 없습니다."
@@ -28,8 +27,6 @@ class DealActionSort(StrEnum):
     ACTED_AT_ASC = "acted_at_asc"
     DUE_DATE_ASC = "due_date_asc"
     DUE_DATE_DESC = "due_date_desc"
-    ACTOR_ASC = "actor_asc"
-    ACTOR_DESC = "actor_desc"
     ACTION_TYPE_ASC = "action_type_asc"
     ACTION_TYPE_DESC = "action_type_desc"
     NEXT_ACTION_STATUS_ASC = "next_action_status_asc"
@@ -60,7 +57,6 @@ class DealActionQuery:
 
     deal_code: DealCode
     action_type_id: ActionTypeId | None = None
-    actor_user_id: UserId | None = None  # 수행자(users.id), 퇴사자도 조회 가능
     keyword: str | None = (
         None  # 진행사항·Next Action·그 Action의 Action Comment 본문에서 부분 일치(대소문자 무시)
     )
@@ -91,7 +87,7 @@ class DealActionRepository(Protocol):
         """같은 id는 AlreadyExistsError, 소속 Deal이 없으면 DealNotFoundError.
 
         스냅숏의 Status·Forecast 코드가 없으면 InvalidReferenceError("Status 코드" 또는
-        "Forecast 코드", identifier=key), 수행자 users 행이 없으면 InvalidReferenceError("사용자"),
+        "Forecast 코드", identifier=key),
         유형이 없으면 InvalidReferenceError("Action 유형", identifier=유형 id).
         """
         ...
@@ -105,8 +101,8 @@ class DealActionRepository(Protocol):
 
         수행일시 정렬은 같은 시각이면 id 오름차순이다. 그 밖의 정렬은 주 키, 수행일시 내림차순,
         id 오름차순 순이며 이 동률 규칙은 방향에 따라 뒤집히지 않는다.
-        담당자는 lower(표시 이름, 비어 있으면 login_id), 유형은 lower(현재 유형 이름)를 코드 포인트
-        순으로 비교한다(퇴사자 포함). 상태는 `NextActionStatus.sort_rank` 순(desc는 반대)이다.
+        유형은 lower(현재 유형 이름)를 코드 포인트 순으로 비교한다. 상태는
+        `NextActionStatus.sort_rank` 순(desc는 반대)이다.
         Due Date·상태가 없는(Next Action 없는) Action은 방향과 무관하게 맨 뒤(NULLS LAST)다.
         """
         ...

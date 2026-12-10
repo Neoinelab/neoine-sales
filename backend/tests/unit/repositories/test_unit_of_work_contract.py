@@ -226,9 +226,7 @@ async def _add_type_and_action(
     action_type = make_action_type("ZZ 단위 유형", created_by=OWNER_ID)
     async with uow_factory() as uow:
         await uow.action_types.add(action_type)
-        action = make_deal_action(
-            deal_code=code, actor_user_id=OWNER_ID, action_type=action_type.ref
-        )
+        action = make_deal_action(deal_code=code, action_type=action_type.ref)
         await uow.deal_actions.add(action)
         if commit:
             await uow.commit()

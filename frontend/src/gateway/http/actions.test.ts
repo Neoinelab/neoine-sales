@@ -5,7 +5,6 @@ import { CODE } from '../../test/fixtures/serverDeal'
 import { createActionsHttp } from './actions'
 import { createHttpGateway } from './index'
 import { json, noContent, problem, stubFetch } from './testHelpers'
-import { USER_ID } from '../../test/fake/seed/ids'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -71,7 +70,6 @@ describe('actions.list over HTTP', () => {
     const { calls } = stubFetch(json({ items: [] }))
     const full: ActionQuery = {
       typeId: ACTION_TYPE_ID,
-      actorId: USER_ID.kim,
       keyword: 'ROI',
       actedFrom: '2026-10-01',
       actedTo: '2026-10-15',
@@ -85,11 +83,10 @@ describe('actions.list over HTTP', () => {
     // when: 화면 조건을 전부 채워 목록을 부른다.
     await createActionsHttp().list(CODE, full)
 
-    // then: 쿼리가 action_type_id·actor_user_id·keyword·날짜 넷·next_action_status·sort 서버 이름이다.
+    // then: 쿼리가 action_type_id·keyword·날짜 넷·next_action_status·sort 서버 이름이다.
     const sent = query(calls[0]?.path ?? '')
     expect(Object.fromEntries(sent)).toEqual({
       action_type_id: String(ACTION_TYPE_ID),
-      actor_user_id: String(USER_ID.kim),
       keyword: 'ROI',
       acted_from: '2026-10-01',
       acted_to: '2026-10-15',
@@ -107,8 +104,6 @@ describe('actions.list over HTTP', () => {
     ['actedAt', 'asc', 'acted_at_asc'],
     ['dueDate', 'asc', 'due_date_asc'],
     ['dueDate', 'desc', 'due_date_desc'],
-    ['actor', 'asc', 'actor_asc'],
-    ['actor', 'desc', 'actor_desc'],
     ['type', 'asc', 'action_type_asc'],
     ['type', 'desc', 'action_type_desc'],
     ['nextActionStatus', 'asc', 'next_action_status_asc'],
@@ -127,7 +122,6 @@ describe('actions.list over HTTP', () => {
   // 열과 방향이 모두 있을 때만 sort를 보낸다.
   // 테스트 코드: NA-066
   it.each([
-    [{ sort: 'actor' }],
     [{ order: 'desc' }],
     [{}],
   ] as const)('sends no sort parameter unless both sort and order are given: %j', async (partial) => {
@@ -418,13 +412,13 @@ describe('actions.update over HTTP', () => {
   // 테스트 코드: AC-089
   it('shows the 403 message for another sales exactly as the server wrote it', async () => {
     // given: 서버가 403을 준다
-    stubFetch(problem(403, 'forbidden', '본인 Action 또는 admin만 수정할 수 있습니다.'))
+    stubFetch(problem(403, 'forbidden', 'Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.'))
 
     // when·then: 수정하면 서버 문구의 403으로 거절된다
     await expect(createActionsHttp().update(ACTION_ID, newAction)).rejects.toMatchObject({
       status: 403,
       kind: 'forbidden',
-      message: '본인 Action 또는 admin만 수정할 수 있습니다.',
+      message: 'Deal 담당자 또는 admin만 Action을 수정할 수 있습니다.',
     })
   })
 
@@ -461,13 +455,13 @@ describe('actions.remove over HTTP', () => {
   // 테스트 코드: AC-089
   it('shows the 403 message for another sales exactly as the server wrote it', async () => {
     // given: 서버가 403을 준다
-    stubFetch(problem(403, 'forbidden', '본인 Action 또는 admin만 삭제할 수 있습니다.'))
+    stubFetch(problem(403, 'forbidden', 'Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.'))
 
     // when·then: 삭제하면 서버 문구의 403으로 거절된다
     await expect(createActionsHttp().remove(ACTION_ID)).rejects.toMatchObject({
       status: 403,
       kind: 'forbidden',
-      message: '본인 Action 또는 admin만 삭제할 수 있습니다.',
+      message: 'Deal 담당자 또는 admin만 Action을 삭제할 수 있습니다.',
     })
   })
 
@@ -601,7 +595,7 @@ describe('actions.changeNextActionStatus over HTTP', () => {
   // 상태 변경 실패(403·404·409·422)는 서버 상태·문구 그대로의 오류가 된다.
   // 테스트 코드: NA-067
   it.each([
-    [403, 'forbidden', '본인 Action 또는 admin만 Next Action 상태를 바꿀 수 있습니다.', 'forbidden'],
+    [403, 'forbidden', 'Deal 담당자 또는 admin만 Next Action 상태를 바꿀 수 있습니다.', 'forbidden'],
     [404, 'not-found', 'Action을 찾을 수 없습니다.', 'not-found'],
     [409, 'invalid-state', '이미 Open 상태입니다.', 'conflict'],
     [409, 'invalid-state', 'Next Action이 없는 Action은 상태를 바꿀 수 없습니다.', 'conflict'],

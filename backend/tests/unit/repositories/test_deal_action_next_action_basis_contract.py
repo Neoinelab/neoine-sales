@@ -166,7 +166,6 @@ async def test_next_action_basis_returns_the_full_action_like_get(
     stored = await deal_case.actions.get(added.id)
     assert found.content == stored.content
     assert found.next_action_state == stored.next_action_state
-    assert found.actor_user_id == stored.actor_user_id
     assert found.acted_on == stored.acted_on
     assert found.deal_code == deal.id
 

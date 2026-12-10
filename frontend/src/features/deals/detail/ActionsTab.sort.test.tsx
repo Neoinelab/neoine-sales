@@ -134,7 +134,7 @@ describe('Actions 탭 정렬과 검색', () => {
 
     // then: 정렬 칸은 없고 조건 칸과 "검색"·"초기화" 버튼이 있다.
     expect(within(form).queryByLabelText('정렬')).not.toBeInTheDocument()
-    for (const label of ['유형', '담당자', '키워드', '수행일', '기한']) {
+    for (const label of ['유형', '키워드', '수행일', '기한']) {
       expect(within(form).getByLabelText(label)).toBeVisible()
     }
     expect(within(form).getByRole('button', { name: '검색' })).toBeVisible()

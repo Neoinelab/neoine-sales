@@ -5,7 +5,6 @@ import { resolvePeriodChoice, type DuePeriodChoice, type PastPeriodChoice } from
 import { ErrorBanner } from '../../../shared/ui/ErrorBanner'
 import { NEXT_ACTION_STATUS_FILTER_OPTIONS, isNextActionStatusFilter } from '../../../shared/model/nextActionStatus'
 import type { ActionQuery, NextActionStatusFilter, UpdatedPeriods } from '../../../shared/model/types'
-import { UserSelect } from '../../../shared/ui/UserSelect'
 import { PeriodField } from '../../../shared/ui/PeriodField'
 import './detail.css'
 import { dateValueError } from '../../../shared/model/dateText'
@@ -18,7 +17,6 @@ interface ActionSearchBarProps {
 
 interface Draft {
   typeId: string
-  actorId: string
   keyword: string
   actedPeriod: PastPeriodChoice
   duePeriod: DuePeriodChoice
@@ -30,15 +28,13 @@ interface Draft {
   nextStatus: NextActionStatusFilter | ''
 }
 
-const EMPTY: Draft = { typeId: '', actorId: '', keyword: '', actedPeriod: '', duePeriod: '', actedFrom: '', actedTo: '', dueFrom: '', dueTo: '', nextStatus: '' }
+const EMPTY: Draft = { typeId: '', keyword: '', actedPeriod: '', duePeriod: '', actedFrom: '', actedTo: '', dueFrom: '', dueTo: '', nextStatus: '' }
 
 /** 채워진 조건만 질의로 만든다(빈 값은 보내지 않는다). 프리셋은 서버가 준 날짜로 푼다. */
 function toActionQuery(draft: Draft, presets: UpdatedPeriods | undefined): ActionQuery {
   const query: ActionQuery = {}
   const typeId = parseId(draft.typeId)
   if (typeId !== undefined) query.typeId = typeId
-  const actorId = parseId(draft.actorId)
-  if (actorId !== undefined) query.actorId = actorId
   if (draft.keyword.trim()) query.keyword = draft.keyword.trim()
   const acted = presets ? resolvePeriodChoice(draft.actedPeriod, presets) : undefined
   if (acted) {
@@ -113,7 +109,6 @@ export function ActionSearchBar({ onSearch, onCreate }: ActionSearchBarProps) {
           ))}
         </select>
       </label>
-      <UserSelect label="담당자" name="actor" value={draft.actorId} onChange={(v) => set('actorId', v)} includeResigned />
       <label className="field">
         <span>키워드</span>
         <input maxLength={100} value={draft.keyword} onChange={(e) => set('keyword', e.target.value)} placeholder="진행사항·Next Action·Comment" />

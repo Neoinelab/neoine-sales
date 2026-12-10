@@ -2,11 +2,10 @@
 
 from app.domain.report.catalog import find_field
 from app.infra.db.report_comments import action_comment_text
-from app.infra.db.report_fields import FieldSql, option_labels, static_code, user_name
+from app.infra.db.report_fields import FieldSql, option_labels, static_code
 from app.infra.db.report_joins import (
     ACTIONS,
     Joins,
-    action_actor,
     action_forecast_code,
     action_status_code,
     action_type,
@@ -28,9 +27,6 @@ def action_fields(joins: Joins) -> dict[str, FieldSql]:
         "action.action": _plain("action"),
         "action.next_action": _plain("next_action"),
         "action.comment": FieldSql(action_comment_text),
-        "action.actor": FieldSql(
-            lambda: c.actor_user_id, value=lambda: user_name(action_actor(joins))
-        ),
         "action.type": FieldSql(lambda: c.action_type_id, value=lambda: action_type(joins).c.name),
         "action.next_action_status": static_code(lambda: c.next_action_status, _status_labels()),
         "action.status": FieldSql(

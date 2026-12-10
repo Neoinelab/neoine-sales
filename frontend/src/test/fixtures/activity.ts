@@ -116,7 +116,6 @@ export function seedActivity(
         id: takeId(counters, 'act'),
         dealCode: deal.code,
         actedOn: actedAt.slice(0, 10),
-        actorId: deal.ownerId,
         typeId: seedActionTypeId(draft.type),
         progress: draft.progress,
         nextAction: draft.nextAction,
