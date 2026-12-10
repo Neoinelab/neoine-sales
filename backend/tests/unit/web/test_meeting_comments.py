@@ -32,18 +32,19 @@ async def test_mark_read_only_changes_the_signed_in_reader_and_their_header_coun
     await seed_partners(use_cases)
     async with clients(use_cases, {"kim": Role.SALES, "lee": Role.SALES, "viewer": Role.USER}) as c:
         meeting = await post_one(c["kim"])
-        other = await post_one(c["kim"], content="다른 활동")
+        other = await post_one(c["lee"], content="다른 활동")
         url = f"{URL}/{meeting['id']}/comments"
-        comment = (await c["kim"].post(url, json={"content": "확인할 댓글"})).json()
+        comment = (await c["lee"].post(url, json={"content": "확인할 댓글"})).json()
+        await c["viewer"].post(f"{URL}/{other['id']}/comments", json={"content": "다른 활동 댓글"})
         counts = "/api/v1/comment-unread-counts"
-        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 0
-        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
-        assert (await c["viewer"].get(counts)).json()["meeting_target"] == {
+        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 0
+        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 1
+        assert (await c["kim"].get(counts)).json()["meeting_target"] == {
             "meeting_id": meeting["id"],
             "comment_id": comment["id"],
         }
-        await c["viewer"].get(URL)
-        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 1
+        await c["kim"].get(URL)
+        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 1
 
         read_url = f"{url}/{comment['id']}/read"
         problem(
@@ -52,8 +53,11 @@ async def test_mark_read_only_changes_the_signed_in_reader_and_their_header_coun
             "not-found",
         )
         assert (await c["viewer"].post(read_url)).status_code == 204
-        assert (await c["viewer"].post(read_url)).status_code == 204
-        assert (await c["viewer"].get(counts)).json()["meeting_comments"] == 0
+        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 1
+        assert (await c["kim"].post(read_url)).status_code == 204
+        assert (await c["kim"].post(read_url)).status_code == 204
+        assert (await c["kim"].get(counts)).json()["meeting_comments"] == 0
+        assert (await c["kim"].get(counts)).json()["meeting_target"] is None
         assert (await c["lee"].get(counts)).json()["meeting_comments"] == 1
         activity = (await c["viewer"].get(URL, params={"meeting_id": meeting["id"]})).json()
         assert [row["id"] for row in activity["items"]] == [meeting["id"]]

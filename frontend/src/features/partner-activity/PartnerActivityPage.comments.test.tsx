@@ -12,21 +12,25 @@ const OTHER_MEETING = '수주 후 일정 점검'
 const FIRST = '견적을 확인했습니다.'
 const SECOND = '다음 미팅을 잡겠습니다.'
 
-it('opens the linked comment in another author’s activity with the viewer selected as the author filter', async () => {
-  const { user } = await renderAt('/deals', { role: 'user', adjustSeed: (seed) => ({
+it('counts comments on the viewer’s activities and links to the latest one with the viewer selected', async () => {
+  const { user } = await renderAt('/deals', { role: 'sales', adjustSeed: (seed) => ({
     ...seed,
     partnerMeetings: seed.partnerMeetings?.map((meeting) => meeting.content === OTHER_MEETING ? {
       ...meeting,
-      authorId: USER_ID.park,
+      authorId: USER_ID.kim,
       comments: [FIRST, SECOND].map((content, index) => ({
         id: index + 1, content, authorId: USER_ID.park, createdAt: meeting.createdAt,
       })),
+    } : meeting.content === 'ITDR 가격 협상' ? {
+      ...meeting,
+      authorId: USER_ID.park,
+      comments: [{ id: 3, content: '다른 사람의 Activity 댓글', authorId: USER_ID.han, createdAt: '2027-03-15T09:30:00+09:00' }],
     } : meeting),
   }) })
   const count = within(await screen.findByRole('list', { name: '읽지 않은 Comment와 댓글' }))
   await user.click(count.getByRole('link', { name: '댓글 2' }))
   const author = await screen.findByRole('combobox', { name: '작성자' })
-  await waitFor(() => expect(author).toHaveValue(String(USER_ID.han)))
+  await waitFor(() => expect(author).toHaveValue(String(USER_ID.kim)))
   const first = (await screen.findByText(FIRST)).closest('li')!
   const second = screen.getByText(SECOND).closest('li')!
   expect(second).toHaveFocus()

@@ -14,12 +14,17 @@ if TYPE_CHECKING:
     from app.domain.partner_meeting.comments import NewMeetingComment
     from app.domain.partner_meeting.values import PartnerMeetingId
     from app.domain.user.value_objects import UserId
+    from tests.fakes.partner_meetings import FakePartnerMeetingRepository
 
 
 class FakeMeetingCommentRepository:
     def __init__(self) -> None:
         self._items: dict[MeetingCommentId, tuple[MeetingComment, set[UserId]]] = {}
         self._sequence = 0
+        self._meetings: FakePartnerMeetingRepository | None = None
+
+    def wire(self, meetings: FakePartnerMeetingRepository) -> None:
+        self._meetings = meetings
 
     async def add(self, comment: NewMeetingComment) -> MeetingComment:
         self._sequence += 1
@@ -71,9 +76,20 @@ class FakeMeetingCommentRepository:
     async def mark_read(self, comment_id: MeetingCommentId, reader: UserId, at: datetime) -> None:
         self._items[comment_id][1].add(reader)
 
-    async def unread(self, reader: UserId) -> tuple[int, UnreadMeetingCommentTarget | None]:
+    async def unread_for_activity_author(
+        self, reader: UserId
+    ) -> tuple[int, UnreadMeetingCommentTarget | None]:
+        if self._meetings is None:
+            return 0, None
+        meeting_ids = {
+            meeting.id
+            for meeting in self._meetings._items.values()
+            if meeting.author_user_id == reader
+        }
         unread = [
-            c for c, reads in self._items.values() if c.author_id != reader and reader not in reads
+            c
+            for c, reads in self._items.values()
+            if c.meeting_id in meeting_ids and c.author_id != reader and reader not in reads
         ]
         first = max(unread, key=lambda c: (c.created_at, c.id), default=None)
         return len(unread), (

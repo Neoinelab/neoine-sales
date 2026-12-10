@@ -42,30 +42,35 @@ async def test_postgres_preserves_comment_order_and_cascades_only_the_deleted_ac
 
 
 @pytest.mark.integration
-async def test_postgres_read_receipts_are_idempotent_per_reader_and_cascade(
+async def test_postgres_unread_targets_only_the_readers_activities_and_excludes_own_comments(
     test_database_url: URL,
 ) -> None:
     async with rolled_back_session(test_database_url) as session:
         meetings = SqlPartnerMeetingRepository(session)
         comments = SqlMeetingCommentRepository(session)
-        meeting = make_meeting()
         reader, other = uid("reader"), uid("other")
-        await ensure_users(SqlUserRepository(session), meeting.author_user_id, reader, other)
+        meeting = make_meeting(author=reader)
+        other_meeting = make_meeting(author=other)
+        await ensure_users(SqlUserRepository(session), reader, other)
         await meetings.add(meeting)
-        comment = await comments.add(
-            NewMeetingComment(meeting.id, meeting.author_user_id, "확인할 댓글", NOW)
-        )
-        target = UnreadMeetingCommentTarget(meeting.id, comment.id)
-        assert await comments.unread(meeting.author_user_id) == (0, None)
-        assert await comments.unread(reader) == (1, target)
-        assert await comments.read_ids(reader, [comment.id]) == set()
+        await meetings.add(other_meeting)
+        comment = await comments.add(NewMeetingComment(meeting.id, other, "확인할 댓글", NOW))
+        await comments.add(NewMeetingComment(meeting.id, reader, "내가 쓴 댓글", NOW))
+        foreign = await comments.add(NewMeetingComment(other_meeting.id, reader, "다른 활동", NOW))
 
-        await comments.mark_read(comment.id, reader, NOW)
-        await comments.mark_read(comment.id, reader, NOW)
+        assert await comments.unread_for_activity_author(reader) == (
+            1,
+            UnreadMeetingCommentTarget(meeting.id, comment.id),
+        )
+        assert await comments.unread_for_activity_author(other) == (
+            1,
+            UnreadMeetingCommentTarget(other_meeting.id, foreign.id),
+        )
+
+        for _ in range(2):
+            await comments.mark_read(comment.id, reader, NOW)
         assert await comments.read_ids(reader, [comment.id]) == {comment.id}
-        assert await comments.unread(reader) == (0, None)
-        assert await comments.unread(other) == (1, target)
+        assert await comments.unread_for_activity_author(reader) == (0, None)
 
         await meetings.delete(meeting.id)
         assert await comments.read_ids(reader, [comment.id]) == set()
-        assert await comments.unread(other) == (0, None)

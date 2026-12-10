@@ -262,7 +262,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - Comments 탭 배지는 `GET /deals/{code}/comment-counts`의 `unread`다. Actions 표의 집계 링크는 CM-R40을 따른다.
   - 1 이상일 때만 숫자를 보이고, 100 이상은 "99+"다. 0이면 배지가 없다.
   - 숫자는 접근 이름에 들어간다(예: 탭 "Comments 읽지 않은 Comment 3건").
-  - 헤더 사용자 아이콘 왼쪽의 주황색 배지는 로그인 사용자가 읽음 처리할 수 있는 Deal의 읽지 않은 Comment 합계를 표시한다. 짙은 노란색 배지는 사용자별 파트너 Activity 댓글 합계다. 두 값은 `GET /comment-unread-counts`에서 받는다.
+  - 헤더 사용자 아이콘 왼쪽의 주황색 배지는 로그인 사용자가 담당하는 Deal의 미확인 Comment 합계를 표시한다. 짙은 노란색 배지는 로그인 사용자가 작성한 파트너 Activity에 다른 사용자가 남긴 미확인 댓글 합계를 표시한다. 두 값은 `GET /comment-unread-counts`에서 받는다.
   - 양수인 상단 배지는 가장 최근에 작성된 미확인 글의 링크다. Comment는 해당 Deal의 Comments 탭에서 그 항목을 표시한다. 파트너 댓글 링크는 작성자 필터를 로그인 사용자로 설정하고 대상 Activity를 표시한다(PA-R26).
   - Deal 상세를 열면 탭과 무관하게 집계를 한 번 읽는다. Actions 탭 이름에는 배지가 없다. Deals 목록 배지는 CM-R48이다(2026-11-18).
 - **CM-R40** Actions 표의 마지막 "Comments" 열에는 정렬 기능이 없다.

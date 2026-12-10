@@ -46,6 +46,7 @@ class FakePartnerMeetingRepository(InMemoryStore["PartnerMeeting"]):
     def __init__(self, comments: FakeMeetingCommentRepository) -> None:
         super().__init__("partner_meeting", _not_found)
         self._comments = comments
+        self._comments.wire(self)
         self._users: Any = None
 
     def wire(self, *, users: Any) -> None:  # noqa: ANN401

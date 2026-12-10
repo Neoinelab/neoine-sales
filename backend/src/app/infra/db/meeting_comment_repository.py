@@ -13,7 +13,7 @@ from app.domain.partner_meeting.comments import (
 from app.domain.partner_meeting.values import PartnerMeetingId
 from app.domain.user.value_objects import UserId
 from app.infra.db.base_repository import SavepointWriter
-from app.infra.db.models_meeting import MeetingCommentReadRow, MeetingCommentRow
+from app.infra.db.models_meeting import MeetingCommentReadRow, MeetingCommentRow, PartnerMeetingRow
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -108,7 +108,9 @@ class SqlMeetingCommentRepository(SavepointWriter):
             .on_conflict_do_nothing()
         )
 
-    async def unread(self, reader: UserId) -> tuple[int, UnreadMeetingCommentTarget | None]:
+    async def unread_for_activity_author(
+        self, reader: UserId
+    ) -> tuple[int, UnreadMeetingCommentTarget | None]:
         read = exists().where(
             MeetingCommentReadRow.comment_id == MeetingCommentRow.id,
             MeetingCommentReadRow.user_id == reader,
@@ -116,7 +118,12 @@ class SqlMeetingCommentRepository(SavepointWriter):
         statement = (
             select(func.count().over(), MeetingCommentRow.meeting_id, MeetingCommentRow.id)
             .select_from(MeetingCommentRow)
-            .where(MeetingCommentRow.author_id != reader, ~read)
+            .join(PartnerMeetingRow, PartnerMeetingRow.id == MeetingCommentRow.meeting_id)
+            .where(
+                PartnerMeetingRow.created_by_user_id == reader,
+                MeetingCommentRow.author_id != reader,
+                ~read,
+            )
             .order_by(MeetingCommentRow.created_at.desc(), MeetingCommentRow.id.desc())
             .limit(1)
         )

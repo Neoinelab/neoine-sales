@@ -40,7 +40,10 @@ class CountUnreadDealComments:
                 if actor.role.allows(Permission.WRITE)
                 else (0, None)
             )
-            meeting_comments, meeting_target = await uow.meeting_comments.unread(actor.user_id)
+            (
+                meeting_comments,
+                meeting_target,
+            ) = await uow.meeting_comments.unread_for_activity_author(actor.user_id)
             return UnreadCommentCounts(
                 deal_comments=deal_comments,
                 meeting_comments=meeting_comments,
