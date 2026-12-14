@@ -114,7 +114,7 @@ API 문서
 - **PA-R27** URL이 조건의 정본이다. 키: `partner`, `from`, `to`, `content`, `author`, `sort`, `order`. 읽을 때: `partner`·`content`는 값 그대로(요청에는 앞뒤 공백을 지운 값, 비면 보내지 않음), `from`·`to`는 실제 달력 날짜(`YYYY-MM-DD`)만, `author`는 1~2^53−1 정수 id만, `sort`는 `meetingDate`·`partner`·`content`·`author`만(그 밖, 예전 `sort=deal`이면 기본 정렬이고 `order`도 버려 미팅 날짜 내림차순), `order`는 `asc`일 때만 오름차순. 예전 `deal` 키는 읽지 않는다. 쓸 때(검색·정렬): 값이 있는 조건만, 정렬은 기본(`meetingDate`)이 아닐 때만 `sort`, 오름차순일 때만 `order=asc`를 쓴다. 기본 화면의 주소에는 쿼리가 없다. 서버 요청은 언제나 정렬·방향을 보낸다(PA-R41).
 - **PA-R28** 목록 데이터: 한 쪽 10건씩 `offset`을 늘려 읽고(서버 `total` 기준으로 다음 쪽 판단) 쪽을 이어 붙인다. 목록 끝의 감시 요소가 화면 아래 200px 안에 들어오면 다음 쪽을 읽고, "더 보기" 버튼으로도 읽는다(읽는 동안 비활성). 다 읽으면 더 읽지 않는다. 쪽 사이에 다른 사용자의 등록으로 경계가 밀려 같은 기록이 다시 와도 id로 한 번만 보인다. 조건·정렬이 바뀌면 첫 쪽부터 다시 읽는다.
 - **PA-R29** 화면의 대상별 판단 `canEditMeeting(viewer, authorId)`: admin이면 참, sales이고 viewer id가 작성자 id면 참, 그 밖(user 포함) 거짓. 정본 판정은 서버다(PA-R16).
-- **PA-R30** 검색 폼(`search` 역할, 이름 "미팅 기록 검색")에는 파트너, 미팅 날짜, 미팅 내용, 작성자와 "초기화" 버튼을 둔다. 조건을 바꾸면 즉시 URL에 반영하고 기존 정렬로 첫 페이지를 조회한다. "초기화"는 조건과 정렬을 기본값으로 되돌린다. 직접 입력한 날짜는 유효한 값이 되거나 비워졌을 때 적용한다. 시작이 끝보다 늦은 범위는 서버 오류 문구를 표시한다(PA-R12).
+- **PA-R30** 검색 폼(`search` 역할, 이름 "미팅 기록 검색")에는 파트너, 미팅 날짜, 미팅 내용, 작성자와 "초기화" 버튼을 둔다. 파트너 또는 미팅 내용 칸에서 Enter를 누르면 두 텍스트 조건을 함께 적용한다. 한글 등 IME 조합을 확정하는 Enter는 검색을 실행하지 않는다. 미팅 날짜와 작성자는 선택 시 즉시 적용한다. 직접 입력한 날짜는 유효한 값이 되거나 비워졌을 때 적용한다. 적용한 조건은 URL에 반영하고 기존 정렬로 첫 페이지를 조회한다. "초기화"는 입력 중인 텍스트를 지우고 조건과 정렬을 기본값으로 되돌려 첫 페이지를 다시 조회한다. 시작이 끝보다 늦은 범위는 서버 오류 문구를 표시한다(PA-R12).
 - **PA-R31** 미팅 날짜 기간 선택(Deals '최종 업데이트'와 같은 선택지, DL-R25 참고): 선택 상자 "미팅 날짜"는 전체·최근 2주·최근 1개월·최근 2개월·최근 3개월·최근 6개월·직접 지정(7개)이고 서버 프리셋(DL-R17)에 없는 키는 비활성이다. 프리셋을 읽지 못하면 폼 안에 오류 배너를 보이고 프리셋이 모두 비활성이다.
   - 프리셋을 고르면 서버에서 최신 범위를 받아 `from`·`to` 날짜를 URL과 요청에 적용한다. 조회에 실패하면 오류를 표시하고 기존 날짜 조건을 유지한다. 해당 키가 빠진 응답을 받으면 날짜 조건을 지우고 나머지 조건으로 조회한다. 기간을 다시 바꾸거나 초기화하면 이전 요청의 결과를 적용하지 않는다.
   - "직접 지정"을 고르면 시작·끝 날짜 칸(`DateInput`, UI-R1~R11)이 보인다. 한쪽만 넣어도 검색되고 양끝을 포함한다. 직접 지정으로 검색한 날짜가 마침 프리셋 범위와 같아도 직접 지정과 날짜 칸이 그대로 유지되고, 다른 조건만 바꿔 다시 검색해도 친 날짜를 그대로 보낸다(프리셋으로 다시 풀지 않는다). 프리셋으로 바꾸면 날짜 칸이 사라진다.
@@ -290,8 +290,8 @@ PA-R25~PA-R42.
 | PA-055 | 쪽 사이에 다른 사용자가 기록을 더해도 같은 기록은 한 번만 보인다 | PA-R28, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.test.tsx > shows each meeting once even when another user adds one between the pages` |
 | PA-056 | 수정·삭제 버튼은 sales 본인 행·admin 모든 행에만 있고 user에게는 아무 버튼도 없다 | PA-R26, PA-R29, PA-R25 | frontend | `features/partner-activity/PartnerActivityPage.test.tsx > shows edit and delete only on the rows the viewer may change`<br>외 2건 |
 | PA-057 | 미로그인은 로그인 화면으로 가고 상단 메뉴로 화면에 온다 | PA-R25, PL-R33, PL-R34 | frontend | `features/partner-activity/PartnerActivityPage.test.tsx > sends a visitor who is not logged in to the login page`<br>외 1건 |
-| PA-058 | 검색 폼은 Deal 없이 네 조건과 자동 검색과 초기화 버튼이 있고 텍스트 칸은 서버 길이로 제한된다 | PA-R30, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > has four live search conditions and a reset button`<br>외 1건 |
-| PA-059 | 파트너와 미팅 내용은 입력 중에 조건을 바로 적용한다 | PA-R30, PA-R27, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > searches the partner by part of the company name and writes it to the URL`<br>외 1건 |
+| PA-058 | 검색 폼은 Deal 없이 네 조건과 초기화 버튼이 있고 텍스트 칸은 서버 길이로 제한된다 | PA-R30, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > has four search conditions and a reset button`<br>외 1건 |
+| PA-059 | 파트너와 미팅 내용은 조합이 끝난 뒤 Enter로 함께 적용한다 | PA-R30, PA-R27, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > searches the partner by part of the company name and writes it to the URL`<br>외 1건 |
 | PA-060 | 작성자로 검색하고 선택지에 퇴사자가 있다 | PA-R30, PA-R22, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > searches by author, with resigned users among the choices` |
 | PA-061 | 조건은 AND이고 %·_ 는 글자이며 맞는 기록이 없으면 빈 문구다 | PA-R30, PA-R12, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.search.test.tsx > ands the conditions`<br>외 2건 |
 | PA-062 | 틀린 날짜면 검색하지 않고 칸 문구를, 역전 범위면 서버 문구 배너를 보인다 | PA-R30, PA-UC2 | frontend | `features/partner-activity/PartnerActivityPage.period.test.tsx > shows the error when the start date is later than the end date`<br>`features/partner-activity/PartnerActivityPage.search.test.tsx > does not search and marks the field when a date is wrong`<br>외 1건 |
@@ -613,15 +613,15 @@ PA-R25~PA-R42.
 - When 방문자가 `/partner-activities`를 열고, 사용자가 상단 메뉴 "파트너 Activity"를 누른다
 - Then 방문자는 `/login`으로 가고 사용자는 파트너 Activity 화면에 온다
 
-### PA-058 검색 폼은 Deal 없이 네 조건과 자동 검색과 초기화 버튼이 있고 텍스트 칸은 서버 길이로 제한된다
+### PA-058 검색 폼은 Deal 없이 네 조건과 초기화 버튼이 있고 텍스트 칸은 서버 길이로 제한된다
 - Given 화면
 - When 검색 폼을 본다
 - Then 칸은 파트너·미팅 날짜·미팅 내용·작성자(Deal 칸 없음)와 "초기화" 버튼이 있고 파트너는 최대 200자, 미팅 내용은 최대 100자다
 
-### PA-059 파트너와 미팅 내용은 입력 중에 조건을 바로 적용한다
+### PA-059 파트너와 미팅 내용은 조합이 끝난 뒤 Enter로 함께 적용한다
 - Given 시드
-- When 파트너에 회사명 일부를 입력한다
-- Then 각각 그 회사의 기록만 보이고 주소에 `partner=<값>`이 있다
+- When 파트너에 회사명 일부를 입력하고 조합을 확정한 뒤 Enter를 누른다
+- Then 입력 및 조합 확정 중에는 목록·주소가 그대로이고, 검색 Enter 뒤 그 회사의 기록만 보이며 주소에 `partner=<값>`이 있다
 
 ### PA-060 작성자로 검색하고 선택지에 퇴사자가 있다
 - Given 퇴사한 작성자의 기록이 있는 시드

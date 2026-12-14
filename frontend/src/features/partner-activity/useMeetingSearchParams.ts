@@ -58,7 +58,7 @@ export function useMeetingSearchParams() {
 
   /** 주소를 새로 쓴다(조건 + 정렬). 기본값·빈 값은 생략한다. */
   const write = useCallback(
-    (next: MeetingConditions, nextSort: PartnerMeetingSort, nextOrder: SortOrder, replace = false) => {
+    (next: MeetingConditions, nextSort: PartnerMeetingSort, nextOrder: SortOrder) => {
       const out = new URLSearchParams()
       if (next.partner) out.set('partner', next.partner)
       if (next.from) out.set('from', next.from)
@@ -67,13 +67,13 @@ export function useMeetingSearchParams() {
       if (next.author) out.set('author', next.author)
       if (nextSort !== DEFAULT_SORT) out.set('sort', nextSort)
       if (nextOrder !== DEFAULT_ORDER) out.set('order', nextOrder)
-      setParams(out, { replace })
+      setParams(out)
     },
     [setParams],
   )
 
   const search = useCallback(
-    (patch: Partial<MeetingConditions>, replace?: boolean) => write({ ...conditions, ...patch }, sort, order, replace),
+    (patch: Partial<MeetingConditions>) => write({ ...conditions, ...patch }, sort, order),
     [write, conditions, sort, order],
   )
   const reset = useCallback(() => {

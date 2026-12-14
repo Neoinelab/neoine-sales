@@ -118,7 +118,7 @@ describe('프리셋 선택', () => {
     vi.spyOn(gateway.deals, 'updatedPeriods').mockReturnValueOnce(pending)
 
     await user.selectOptions(select(), '최근 2주')
-    await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '코어{Enter}')
     await act(async () => { resolvePeriods?.(periods) })
 
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
@@ -463,7 +463,7 @@ describe('직접 지정 유지와 프리셋 키 없음', () => {
     await waitFor(() => expect(paramsOf(location()).get('from')).toBe(TWO_WEEKS.from))
 
     // when: 파트너 조건만 더해 다시 검색한다
-    await user.type(bar().getByRole('textbox', { name: '파트너' }), '네')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '네{Enter}')
 
     // then: 날짜는 쳤던 그대로 URL·요청에 남고 직접 지정이 유지된다
     await waitFor(() => expect(paramsOf(location()).get('partner')).toBe('네'))
@@ -501,7 +501,7 @@ describe('직접 지정 유지와 프리셋 키 없음', () => {
 
     // when: 최근 6개월을 고르고 파트너 조건을 더해 검색한다
     await user.selectOptions(select(), '최근 6개월')
-    await user.type(bar().getByRole('textbox', { name: '파트너' }), '네')
+    await user.type(bar().getByRole('textbox', { name: '파트너' }), '네{Enter}')
 
     // then: 파트너 조건만 쓰이고 URL·요청에 날짜가 없다
     await waitFor(() => expect(paramsOf(location()).get('partner')).toBe('네'))

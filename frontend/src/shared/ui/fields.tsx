@@ -1,4 +1,4 @@
-import type { ChangeEvent, ReactNode } from 'react'
+import type { ChangeEvent, KeyboardEventHandler, ReactNode } from 'react'
 import { DateInput } from './DateInput'
 
 interface BaseProps {
@@ -11,6 +11,7 @@ export function TextField(
   props: BaseProps & {
     value: string
     onChange: (value: string) => void
+    onKeyDown?: KeyboardEventHandler<HTMLInputElement>
     type?: 'text' | 'password' | 'email' | 'tel' | 'number' | 'date' | 'datetime-local'
     /** 브라우저 자동 채움 힌트(`username`, `current-password`, `off` …). 생략하면 브라우저가 정한다. */
     autoComplete?: string
@@ -21,7 +22,7 @@ export function TextField(
     disabled?: boolean
   },
 ) {
-  const { label, name, value, onChange, type = 'text', required, autoComplete, maxLength, invalid, readOnly, disabled } = props
+  const { label, name, value, onChange, onKeyDown, type = 'text', required, autoComplete, maxLength, invalid, readOnly, disabled } = props
   if (type === 'date') {
     return (
       <div className="field">
@@ -44,6 +45,7 @@ export function TextField(
         readOnly={readOnly}
         disabled={disabled}
         onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
       />
     </label>
   )
