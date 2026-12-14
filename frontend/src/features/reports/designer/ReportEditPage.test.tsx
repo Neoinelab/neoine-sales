@@ -118,7 +118,7 @@ describe('저장된 설계 불러오기', () => {
 
 describe('저장 안 됨 표시와 덮어쓰기', () => {
   // 테스트 코드: RS-074
-  it('변경하면 저장 안 됨이 붙고 덮어쓰면 사라진다', async () => {
+  it('변경하면 다시 조회하지 않고 같은 이름으로 덮어쓸 수 있다', async () => {
     // given: 편집 화면(저장 안 됨 없음)
     const { user, location } = await openEditor(MINE_PUBLIC.id)
     expect(unsavedMark()).not.toBeInTheDocument()
@@ -130,9 +130,7 @@ describe('저장 안 됨 표시와 덮어쓰기', () => {
     expect(screen.getByText(UNSAVED_MARK)).toBeVisible()
     expect(screen.getByText(UNSAVED_MARK)).toHaveAttribute('role', 'status')
 
-    // when: 조회하고 저장 창을 연다
-    await runQuery(user)
-    await waitFor(() => expect(saveButton()).toBeEnabled())
+    expect(saveButton()).toBeEnabled()
     await user.click(saveButton())
     // then: 창 기본값이 저장된 이름·설명·공개 범위다
     const dialog = await dialogOf()
@@ -151,8 +149,10 @@ describe('저장 안 됨 표시와 덮어쓰기', () => {
     // then: 덮어쓰기 요청이 revision 1로 가고 서버가 revision 2가 된다
     const [update] = mockControl.savedReportRequests()
     expect(update).toMatchObject({ op: 'update', id: 11, body: { revision: 1, name: MINE_PUBLIC.name, visibility: 'public' } })
-    expect((update?.body as { definition: typeof VENDOR_DEFINITION }).definition.columns).toHaveLength(3)
-    expect(await gateway.reports.get(11)).toMatchObject({ revision: 2 })
+    const stored = await gateway.reports.get(11)
+    expect(stored).toMatchObject({ revision: 2, name: MINE_PUBLIC.name })
+    expect(stored.definition.columns).toHaveLength(3)
+    expect(mockControl.reportQueries()).toEqual([VENDOR_DEFINITION])
   })
 
   // 테스트 코드: RS-080

@@ -116,7 +116,7 @@ export function Designer({ catalog, mode }: { catalog: ReportCatalog; mode: Desi
   const runAndShow = async () => {
     if ((await run.run()) === 'ok') setTab('result')
   }
-  const canSave = run.result !== null && !run.stale && !run.running
+  const canSave = (mode.kind === 'edit' && dirty) || (run.result !== null && !run.stale && !run.running)
   const saveTitle = canSave ? undefined : run.result === null ? '먼저 조회하세요' : '바뀐 설계를 다시 조회한 뒤 저장하세요'
   const chartIssues = run.issues.chart.length
   const issueCounts = { design: Math.max(0, run.summary.length - chartIssues), result: chartIssues }
