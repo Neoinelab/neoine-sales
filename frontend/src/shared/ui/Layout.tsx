@@ -55,22 +55,26 @@ export function Layout() {
         </div>
         {me && (
           <div className="topbar-user">
-            {counts && (
+            {counts && (counts.dealComments > 0 || counts.meetingComments > 0) && (
               <ul className="topbar-unread" aria-label="읽지 않은 Comment와 댓글" aria-live="polite">
-                <li>
-                  {counts.dealComments > 0 && counts.dealTarget ? (
-                    <Link className="comment-unread-deal" to={`/deals/${encodeURIComponent(counts.dealTarget.dealCode)}?tab=comments&comment=${counts.dealTarget.commentId}`} onClick={() => setOpen(false)}>
-                      Comment {counts.dealComments}
-                    </Link>
-                  ) : <span className="comment-unread-deal">Comment {counts.dealComments}</span>}
-                </li>
-                <li>
-                  {counts.meetingComments > 0 && counts.meetingTarget ? (
-                    <Link className="comment-unread-meeting" to={`/partner-activities?author=${me.id}&meeting=${counts.meetingTarget.meetingId}&comment=${counts.meetingTarget.commentId}`} onClick={() => setOpen(false)}>
-                      댓글 {counts.meetingComments}
-                    </Link>
-                  ) : <span className="comment-unread-meeting">댓글 {counts.meetingComments}</span>}
-                </li>
+                {counts.dealComments > 0 && (
+                  <li>
+                    {counts.dealTarget ? (
+                      <Link className="comment-unread-deal" to={`/deals/${encodeURIComponent(counts.dealTarget.dealCode)}?tab=comments&comment=${counts.dealTarget.commentId}`} onClick={() => setOpen(false)}>
+                        Comment {counts.dealComments}
+                      </Link>
+                    ) : <span className="comment-unread-deal">Comment {counts.dealComments}</span>}
+                  </li>
+                )}
+                {counts.meetingComments > 0 && (
+                  <li>
+                    {counts.meetingTarget ? (
+                      <Link className="comment-unread-meeting" to={`/partner-activities?author=${me.id}&meeting=${counts.meetingTarget.meetingId}&comment=${counts.meetingTarget.commentId}`} onClick={() => setOpen(false)}>
+                        댓글 {counts.meetingComments}
+                      </Link>
+                    ) : <span className="comment-unread-meeting">댓글 {counts.meetingComments}</span>}
+                  </li>
+                )}
               </ul>
             )}
             <UserMenu

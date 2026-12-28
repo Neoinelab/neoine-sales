@@ -299,6 +299,7 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
   - CM-R26~R29: Owner 읽음, 읽음 처리, 읽지 않은 수.
   - CM-R47: Deal 목록 행·상세의 `unreadCommentCount`(그 Deal의 읽지 않은 Comment 수).
 - **CM-R48** Deals 목록(`/deals`)의 마지막 "Comments" 열에는 Deal의 읽지 않은 수/전체 수와 "Comment 추가" 아이콘을 표시한다. 집계 값은 목록 응답(CM-R47)을 사용한다. 읽지 않은 수가 1 이상일 때만 그 숫자에 주황색 원형 배경을 표시한다.
+- **CM-R49** 상단 바 우측의 읽지 않은 수 표시(`aria-label="읽지 않은 Comment와 댓글"`, 2026-12-28 초안): "Comment N"(Deal Comment)과 "댓글 N"(파트너 Activity 미팅 댓글)은 **N이 0이 아닐 때만** 보인다. 0이면 그 항목을 그리지 않고, 둘 다 0이면 목록 자체를 그리지 않는다. 숫자가 있으면 지금처럼 가장 오래된 읽지 않은 대상으로 가는 링크다. 프런트 전용(API 변경 없음).
   - 숫자 링크와 아이콘 모두 해당 Deal의 Comments 탭을 연다. 아이콘을 누르면 댓글 입력란에 포커스가 간다.
   - 로그인한 모든 역할에 표시하며 열에 정렬 기능은 없다.
 
@@ -491,6 +492,8 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 | CM-088 | 읽지 않은 수는 목록 조건·정렬·total에 영향이 없고 이 값으로 거르거나 정렬하는 파라미터는 422다 | CM-R47, DL-R3, DL-R13 | backend | `application/test_list_deals_unread_comments.py`, `web/test_deal_list_http_cases.py` |
 | CM-089 | OpenAPI 계약: Deal 행·상세 응답에 required 정수 unread_comment_count(minimum 0) | CM-R47, 2.6 | backend | `web/test_deal_list_openapi.py` |
 | CM-090 | HTTP·Fake 게이트웨이: 목록·상세의 unread_comment_count를 unreadCommentCount로 주고 Fake는 서버와 같은 값을 계산한다 | CM-R47, CM-R46, DL-R32 | frontend | `gateway/http/mappers/deal.test.ts`, `gateway/contract/deals.contract.ts` |
+| CM-091 | 화면: 상단 바는 읽지 않은 Comment·댓글이 0이면 그 항목을 보이지 않는다 | CM-R49 | frontend | `shared/ui/Layout.unreadCounts.test.tsx > shows only Comment N when no comment on activities is unread`<br>`shared/ui/Layout.unreadCounts.test.tsx > does not show Comment 0 when only comments on activities are unread` |
+| CM-092 | 화면: 상단 바는 읽지 않은 Comment와 댓글이 둘 다 0이면 목록 자체가 없고 0이 아니면 숫자 항목만 보인다 | CM-R49 | frontend | `shared/ui/Layout.unreadCounts.test.tsx > renders no unread list when both counts are zero` |
 
 공통 Given(별도로 적지 않으면): Deal D(code `20261101-AB12`, Owner KIM, 등록 2026-11-01), sales KIM·PARK, admin ROOT, user LEE. KIM의 Action A(D 소속, 수행일 2026-11-10, 유형 "미팅", Next Action "요구사항 문서 전달", Due 2027-01-15, Open). 다른 Deal E와 그 Action B. 요청 시각 T(업무 날짜 2026-11-16).
 
@@ -891,6 +894,16 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 - When HTTP 게이트웨이로 `deals.list`·`deals.get`을 부르고, Fake로 `deals.list`·`deals.get`을 부른 뒤 Fake에서 KIM이 읽음 처리하고 다시 부른다
 - Then HTTP는 `unreadCommentCount` 3·0으로 바꾼다. Fake는 2를 주고, 읽음 처리 뒤에는 0을 준다. `comments.counts(D).unread`와 같다
 
+### CM-091 화면: 상단 바는 읽지 않은 Comment·댓글이 0이면 그 항목을 보이지 않는다
+- Given 읽지 않은 Deal Comment가 2건이고 읽지 않은 댓글이 0건이다
+- When 로그인한 화면의 상단 바를 본다
+- Then "Comment 2" 링크만 있고 "댓글 0"은 없다. 반대로 읽지 않은 댓글만 있으면 "댓글 N"만 있고 "Comment 0"은 없다
+
+### CM-092 화면: 상단 바는 읽지 않은 Comment와 댓글이 둘 다 0이면 목록 자체가 없고 0이 아니면 숫자 항목만 보인다
+- Given 읽지 않은 Comment와 댓글이 모두 0건이다
+- When 상단 바를 본다
+- Then "읽지 않은 Comment와 댓글" 목록이 없다. Comment를 읽어 0이 되면 "Comment 0"으로 남지 않고 사라진다
+
 ## 5. 변경 이력
 
 | 날짜 | 변경 | 영향 테스트 코드 |
@@ -900,3 +913,4 @@ Comment의 상태는 읽음 여부(`read_at`)뿐이다. 본문·소속 Deal·연
 | 2026-11-17 | 확정(2026-11-17 사용자 확인): 프런트 요구와 후속 결정 반영. Comment는 Owner에게 전하는 메시지 — Owner 읽음 속성 `read_at`(CM-R26·R27, 새 expand 리비전 CM-R31, 기존 Comment는 읽음), Owner 전용 읽음 처리 API(CM-R28), 읽지 않은 수 집계 API(CM-R29), 응답에 연결 Action 요약(CM-R9), 목록 최근순(CM-R7), **Comment 수정 폐지**(CM-R10·UC3, `PUT` 삭제 — API 호환 깨짐 사용자 승인), 화면 규칙 CM-R32~R46으로 2.7 교체, CM-UC10~UC12 | 신규 CM-048~CM-084. 변경 CM-001, CM-013, CM-046. 폐기 CM-018~CM-023 |
 | 2026-11-18 | 확정(2026-11-18 사용자 확인: 상세 응답 포함, 배지는 표시만, Owner 기준 읽음): 사용자 요청 "Deals 목록 Deal 이름 옆에 읽지 않은 Comment 수(Comments 탭과 동일)". Deal 응답 `unread_comment_count`(CM-R47, 하위 호환 추가, 마이그레이션 없음), 목록 배지(CM-R48), CM-R39 "Deals 목록에는 배지가 없다" 삭제, CM-R44 Comment 작성·삭제·읽음 처리 뒤 Deal 목록 무효화, CM-R46 Fake, CM-R29 결정 근거 문구, CM-UC13, 범위(1장) 조정 | 신규 CM-085~CM-090. 영향(행·상세 키 집합): DL-048, DD-001. 영향(무효화 키): CM-R44를 확인하는 기존 화면 테스트 없음 |
 | 2026-11-19 | 확정(2026-11-19 사용자 결정): 사용자 요청 "Actions 탭 Comment 팝업에 저장 버튼은 필요 없다. 엔터로만 자동 저장". 적용 범위는 탭·팝업 모두(사용자 선택). CM-R35에서 "저장" 버튼 제거(Enter만, Shift+Enter 줄 바꿈, 안내 문구 유지), 기본 흐름 문구 | CM-064·065·066·075 |
+| 2026-12-28 | 확정(2026-12-28 사용자 확인): 사용자 요청 "우측 상단의 Comment와 댓글은 숫자가 0이 아닌 경우에만 보이도록". CM-R49 신설(프런트 전용) | 신규 CM-091·CM-092. 변경: `DealsPage.commentBadge.test.tsx`(저장 뒤 "Comment 0" 표시 단언) |

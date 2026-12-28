@@ -78,8 +78,8 @@ describe('Deals 목록 읽지 않은 Comment 배지', () => {
     await user.type(composer, '새 Comment')
     await user.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(commentItems()).toHaveLength(2))
-    const headerCounts = within(screen.getByRole('list', { name: '읽지 않은 Comment와 댓글' }))
-    expect(headerCounts.getByText('Comment 0')).toBeVisible()
+    // 상단 바의 읽지 않은 수는 0이면 보이지 않는다(CM-R49)
+    expect(screen.queryByText('Comment 0')).not.toBeInTheDocument()
     // then: 저장 직후 Deal 목록 캐시는 모두 무효화되어 있다(CM-R44)
     await waitFor(() => {
       const lists = client.getQueryCache().findAll({ queryKey: ['deals', 'list'] })
