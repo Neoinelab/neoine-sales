@@ -99,6 +99,10 @@ export function DealsPage() {
 
       <ul className="risk-legend" aria-label="Risk 범례">
         <li>
+          <span className="badge risk-not-closed">Not Closed</span>
+          <span className="hint">Open인데 Expected Close가 지났습니다</span>
+        </li>
+        <li>
           <span className="badge risk-overdue">기한초과</span>
           <span className="hint">Open인 Next Action의 Due Date가 지났습니다</span>
         </li>

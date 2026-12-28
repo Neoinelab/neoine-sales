@@ -91,10 +91,12 @@ button:is(.comment-unread-deal, .comment-unread-meeting):hover:not(:disabled) {
 .badge[data-outcome='won'] { background: var(--ui-ok-bg); color: var(--ui-ok-fg); }
 .badge[data-outcome='lost'] { background: var(--ui-bad-bg); color: var(--ui-bad-fg); }
 .badge.status { background: var(--ui-info-bg); color: var(--ui-info-fg); }
-.badge.risk-overdue { background: var(--ui-bad-bg); color: var(--ui-bad-fg); }
-.badge.risk-stale { background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
+.badge.risk-overdue { background: var(--ui-warn-bg); color: var(--ui-warn-fg); }
+.badge.risk-stale { background: var(--ui-orange-bg); color: var(--ui-orange-fg); }
+.badge.risk-not-closed { background: var(--ui-bad-bg); color: var(--ui-bad-fg); }
 tr.risk-overdue > td { background: var(--risk-overdue); }
 tr.risk-stale > td { background: var(--risk-stale); }
+tr.risk-not-closed > td { background: var(--risk-not-closed); }
 
 /* 날짜 입력(DateInput): 텍스트 칸 + 달력 버튼, 숨긴 native 날짜 칸은 버튼 아래에 두어 showPicker가 그 위치에 열린다 */
 .date-input { position: relative; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; min-width: 0; }

@@ -173,6 +173,11 @@ Status 진입일과 체류 일수
   - HTTP Deal 매퍼는 서버 `risk`·`statusChangedOn`·`statusDays`를 그대로 옮기고 다시 계산하지 않는다.
   - Fake 게이트웨이는 `shared/model/risk.ts`의 `computeRisk`·`statusDays`로 서버와 같은 규칙을 흉내 낸다. `computeRisk`의 기한 입력은 `earliestOpenDue`(그 Deal의 Open Next Action Due 중 가장 이른 날짜, 없으면 null)다(RK-R4).
   - HTTP Deal 매퍼는 `next_action.action_id`를 `nextAction.actionId`(number)로 옮긴다. Fake의 `nextAction`(`actionId` 포함)·Next Action 상태 필터·이전 Next Action 종료 대상은 Fake 전용 `test/fake/gateway/nextActionBasis.ts`가 RK-R1과 같은 순서로 고른다(오늘 = Fake 시계의 업무 날짜). 앱 코드(`shared/model`)에는 기준 행 계산이 없다(2026-11-20).
+- **RK-R23** Not Closed 표시(프런트 전용, 2026-12-28 초안): Forecast가 종결(`won`·`lost`)이 아닌 Open인데 Expected Close(`revenue_date`)가 오늘(앱 시계, TM)보다 앞인 Deal은 Deals 목록 행에서 "Not Closed" 배지(`badge risk-not-closed`, 빨강)를 이름 옆에 붙이고 행 배경을 붉게(`tr.risk-not-closed`) 한다.
+  - Expected Close가 오늘이거나 이후면 표시하지 않는다. Won·Lost는 과거여도 표시하지 않는다(RK-R3). 서버 `risk`와 무관한 별도 표시이며 API·DB는 바뀌지 않는다(RK-R7의 "다시 계산하지 않음"은 `risk`에 한정).
+  - 기한초과·미업데이트와 함께 해당하면 세 배지를 나란히 붙이고(Not Closed → 기한초과 → 미업데이트 순), 행 배경은 Not Closed(빨강)가 우선이다.
+  - 배지 색: 기한초과 노랑, 미업데이트 주황, Not Closed 빨강. 행 배경도 같은 계열(기한초과 노랑, 미업데이트 주황, Not Closed 빨강, 우선순위 Not Closed > 기한초과 > 미업데이트). 이 변경으로 기한초과가 빨강에서 노랑으로, 미업데이트가 노랑에서 주황으로 바뀐다(RK-R15·RK-051 대체).
+  - 범례(`aria-label="Risk 범례"`)에 "Not Closed" 줄을 추가한다: "Open인데 Expected Close가 지났습니다".
 - **RK-R22** 기존 데이터 변환(리비전 `b4d7e2a9c613`, SC-R20): `status_changed_on`은 저장된 `status_changed_at`을 업무 시간대(서버 OS 로컬)로 바꾼 날짜다(예: `2026-11-12T15:30:00Z`는 Asia/Seoul에서 2026-11-13). 채운 뒤 NOT NULL로 바꾼다. 행 수는 그대로이고 시각만 버린다. downgrade는 `status_changed_at`을 그 날짜의 업무 시간대 00:00으로 되살린다(NOT NULL). 체류 일수는 변환 전과 같다.
 
 ### 2.4 상태와 전이
@@ -355,6 +360,11 @@ RK-R15~R21.
 | RK-088 | Fake 게이트웨이의 Deal 목록·상세 nextAction(actionId 포함)은 서버와 같은 기준 행을 고른다 | RK-R21, RK-R1 | frontend | `test/fake/gateway/nextActionBasis.test.ts`<br>`features/deals/detail/ActionForm.basisFromServer.test.tsx` |
 | RK-089 | Deal 응답 next_action.action_id는 기준 행 Action id이고 openapi에 required integer로 있으며 기준 행이 없으면 next_action이 null이다 | RK-R1, 2.6, RK-UC1 | backend | `web/test_deal_response_next_action_id.py` |
 | RK-090 | HTTP Deal 매퍼는 next_action.action_id를 nextAction.actionId로 그대로 옮긴다 | RK-R21 | frontend | `gateway/http/mappers/deal.test.ts` |
+| RK-091 | 화면: Open Forecast이고 Expected Close가 오늘보다 앞이면 "Not Closed" 배지와 붉은 행 배경을 보인다 | RK-R23, RK-UC5 | frontend | `features/deals/list/DealsPage.notClosed.test.tsx > shows the Not Closed badge and row class for an open deal past its Expected Close` |
+| RK-092 | 화면: Expected Close가 오늘이거나 이후인 Open Deal은 Not Closed 표시가 없다 | RK-R23, RK-UC5 | frontend | `features/deals/list/DealsPage.notClosed.test.tsx > shows no Not Closed mark when Expected Close is today or later` |
+| RK-093 | 화면: Won·Lost Deal은 Expected Close가 지났어도 Not Closed 표시가 없다 | RK-R23, RK-R3, RK-UC5 | frontend | `features/deals/list/DealsPage.notClosed.test.tsx > shows no Not Closed mark on won and lost deals even when Expected Close has passed` |
+| RK-094 | 화면: Not Closed는 기한초과·미업데이트와 함께 나란히 붙고 행 배경은 Not Closed가 우선이다 | RK-R23, RK-UC5 | frontend | `features/deals/list/DealsPage.notClosed.test.tsx > shows all three badges in order and prefers the Not Closed row class` |
+| RK-095 | 화면: 배지 색은 기한초과 노랑·미업데이트 주황·Not Closed 빨강이고 범례에 Not Closed 줄이 있다 | RK-R23, RK-R15, RK-R16, RK-UC5 | frontend | `features/deals/list/DealsPage.notClosed.test.tsx > lists Not Closed in the legend and colors the badges yellow, orange and red` |
 
 ### RK-001 Next Action 기준 행은 Next Action이 있는 가장 최근 Action이고 더 최근의 진행사항만 Action은 대신하지 않는다
 - Given Deal에 Next Action "계약서 검토"(Due 오늘+30일) Action이 있고, 그 뒤에 진행사항만 Action "전화 통화"가 등록되었다
@@ -802,6 +812,30 @@ RK-R15~R21.
 - When Deal 응답을 화면 모델로 바꾼다
 - Then `nextAction`은 `{text: "견적 발송", dueDate: "2026-01-05", status: "open", actionId: 41}`이고, 다른 응답은 `null`이다
 
+### RK-091 화면: Open Forecast이고 Expected Close가 오늘보다 앞이면 "Not Closed" 배지와 붉은 행 배경을 보인다
+- Given 앱 시계 오늘이 2026-01-10이고, Forecast가 Open이며 Expected Close가 2026-01-09인 Deal이 있다
+- When Deals 목록을 연다
+- Then 그 행 이름 옆에 "Not Closed" 배지(`risk-not-closed`)가 있고 행 클래스가 `risk-not-closed`다
+
+### RK-092 화면: Expected Close가 오늘이거나 이후인 Open Deal은 Not Closed 표시가 없다
+- Given 앱 시계 오늘이 2026-01-10이고, Open Deal의 Expected Close가 2026-01-10인 것과 2026-01-11인 것이 있다
+- When Deals 목록을 연다
+- Then 두 행 모두 "Not Closed" 배지·`risk-not-closed` 클래스가 없다
+
+### RK-093 화면: Won·Lost Deal은 Expected Close가 지났어도 Not Closed 표시가 없다
+- Given Expected Close가 오늘보다 앞인 Won Deal과 Lost Deal이 있다
+- When Deals 목록을 연다
+- Then 두 행 모두 "Not Closed" 배지·`risk-not-closed` 클래스가 없다
+
+### RK-094 화면: Not Closed는 기한초과·미업데이트와 함께 나란히 붙고 행 배경은 Not Closed가 우선이다
+- Given Expected Close가 지난 Open Deal이 기한초과이면서 미업데이트다
+- When Deals 목록을 연다
+- Then 이름 옆에 "Not Closed", "기한초과", "미업데이트" 배지가 이 순서로 있고, 행 클래스는 `risk-not-closed`다(`risk-overdue`·`risk-stale` 아님)
+
+### RK-095 화면: 배지 색은 기한초과 노랑·미업데이트 주황·Not Closed 빨강이고 범례에 Not Closed 줄이 있다
+- When Deals 목록을 연다
+- Then 범례에 "Not Closed" 배지와 "Open인데 Expected Close가 지났습니다" 설명이 있고, 세 배지의 클래스가 각각 `risk-overdue`(노랑)·`risk-stale`(주황)·`risk-not-closed`(빨강)이며 스타일이 서로 다른 색 변수를 쓴다
+
 ## 5. 변경 이력
 
 | 날짜 | 변경 | 영향 테스트 코드 |
@@ -812,3 +846,4 @@ RK-R15~R21.
 | 2026-11-13 | AC 변경(Action 수정 때 수행일 변경, AC-R45·R46)에 맞춰 1장 범위·RK-R2 하위 항목 문구 갱신, RK-007 제목을 '내용 수정'으로. RK 규칙 정의·케이스 동작 불변 | 변경: RK-007(제목만) |
 | 2026-11-18 | 확정(2026-11-18 사용자 확인: 행 배지는 앱 시계, 배포 영향 수용): 기한초과는 Open Next Action만, 기준 행이 아니라 Open인 것 중 하나라도 Due가 지나면 기한초과(RK-R4 재정의, Q1·Q2 답). 용어(Open Next Action 행·가장 이른 Open Due), 2.2(파생 값 `earliest_open_due`, 스키마·데이터 변경 없음), RK-R1(종료 기준 행 표시 설명), RK-R8(SQL 기한초과 조건), RK-R16(범례 문구·Due 칸 강조는 기준 행이 Open이고 지났을 때만), RK-R17, RK-R18(Open이고 Due 지난 모든 행에 배지, 앱 시계 사용), RK-R21(Fake 입력 `earliestOpenDue`), 2.6(API 모양 불변). 마이그레이션 없음 | 신규 RK-070~RK-079. 변경 RK-009, RK-011, RK-012(제목·Given), RK-013(결과 반대: 종료하면 풀림), RK-058(기준 행 조건 제거), RK-066(Then 문구). 회귀 확인 RK-010, RK-017, RK-018, RK-027~RK-029, RK-051, RK-055 |
 | 2026-11-20 | 확정(2026-11-20 사용자 확인): 사용자 요청 "기한초과 Deal 상세에 실제로 기한이 지난 Next Action이 나오도록". 사용자 결정은 다섯 가지다: 여러 개면 Due가 가장 이른 것, 같은 Due면 큰 id, 목록·CSV·Next Action 상태 필터도 같은 규칙, Q1 종결 Deal도 같은 규칙, Q3 서버가 기준 행 id를 응답에 표시. 바뀐 곳: RK-R1 재정의(지난 Open Next Action 우선, 없으면 가장 최근 행, 응답 `next_action.action_id`), 용어(기준 행·지난 Open Next Action 행), 2.2, RK-R4 하위 항목, RK-R16·R17·R21, 2.6(`action_id` 하위 호환 추가). 마이그레이션 없음 | 신규 RK-080~RK-090. 변경 RK-070(Then: next_action이 지난 Open 행), RK-077(Given·Then). 영향: `next_action` 키 집합을 보는 RK-026·web 응답 테스트와 `nextAction` 객체를 만드는 frontend 도우미(`actionId` 필수). 회귀 확인 RK-001~RK-003, RK-008, RK-012, RK-013, RK-074, RK-076, RK-079 |
+| 2026-12-28 | 확정(2026-12-28 사용자 확인): 사용자 요청 "Open인데 Expected Close가 지난 Deal은 목록 행 배경을 붉게, Not Closed 표시를 기한초과·미업데이트처럼 이름 옆에". RK-R23 신설(프런트 전용, API·DB 변경 없음), 배지 색 변경(기한초과 노랑, 미업데이트 주황, Not Closed 빨강, 행 배경도 같은 계열) | 신규 RK-091~RK-095. 변경 RK-051(행 색 우선순위 문구), 범례 관련 RK-052 회귀 확인 |

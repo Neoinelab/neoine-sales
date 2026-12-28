@@ -36,6 +36,11 @@ export function isOverdueRow(status: string | null, dueDate: string | null, toda
   return status === 'open' && dueDate !== null && dueDate < today
 }
 
+/** Not Closed: Forecast가 Open(Won·Lost 아님)인데 Expected Close가 오늘(앱 시계)보다 앞이다. 서버 risk와 별도 표시(RK-R23). */
+export function isNotClosed(forecastKey: string, revenueDate: string, today: string): boolean {
+  return !isClosedForecast(forecastKey) && revenueDate < today
+}
+
 /** 종결(Won·Lost) Forecast인지. key 기준. */
 export function isClosedForecast(forecastKey: string): boolean {
   return forecastKey === FORECAST_WON || forecastKey === FORECAST_LOST

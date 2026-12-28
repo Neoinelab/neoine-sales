@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { useToday } from '../../../data/today'
 import { formatRelativeDays } from '../../../shared/format'
 import { NEXT_ACTION_STATUS_LABEL } from '../../../shared/model/nextActionStatus'
-import { isOverdueRow } from '../../../shared/model/risk'
+import { isNotClosed, isOverdueRow } from '../../../shared/model/risk'
 import { userLabel } from '../../../shared/model/period'
 import type { DealRow } from '../../../shared/model/types'
 import { CommentCell } from '../../../shared/ui/CommentCell'
@@ -50,6 +50,7 @@ function NextActionCells({ row, today, canWrite, onSaved }: { row: DealRow; toda
 export function DealRowItem({ row, columnCount, canWrite, canManageAction, unreadCommentCount, onSaved }: DealRowItemProps) {
   const [open, setOpen] = useState(false)
   const { now, today } = useToday()
+  const notClosed = isNotClosed(row.forecastKey, row.revenueDate, today)
   const lastUpdated = formatRelativeDays(row.lastUpdatedOn, now)
   const commentsPath = `/deals/${row.code}?tab=comments`
   const cell = (field: 'forecastKey' | 'revenueAmount' | 'revenueDate') => (
@@ -58,7 +59,7 @@ export function DealRowItem({ row, columnCount, canWrite, canManageAction, unrea
 
   return (
     <Fragment>
-      <tr className={riskRowClass(row.risk)}>
+      <tr className={riskRowClass(row.risk, notClosed)}>
         <td>
           <div className="deal-name-cell">
           <button
@@ -72,7 +73,7 @@ export function DealRowItem({ row, columnCount, canWrite, canManageAction, unrea
           </button>
           <span className="deal-name">
             <Link to={`/deals/${row.code}`}>{row.name}</Link>
-            <RiskBadge risk={row.risk} />
+            <RiskBadge risk={row.risk} notClosed={notClosed} />
           </span>
           </div>
         </td>

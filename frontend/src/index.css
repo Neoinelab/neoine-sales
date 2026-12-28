@@ -23,8 +23,9 @@
   --ok: #15803d;
   --warn: #a16207;
   --ring: rgb(59 130 246 / 40%); /* blue-500 포커스 링 */
-  --risk-overdue: #fef2f2;
-  --risk-stale: #fefce8;
+  --risk-overdue: #fefce8; /* 기한초과: 노랑 */
+  --risk-stale: #fff7ed; /* 미업데이트: 주황 */
+  --risk-not-closed: #fef2f2; /* Not Closed: 빨강 */
   --shadow-sm: 0 1px 2px rgb(16 24 40 / 5%);
   --shadow-md: 0 1px 3px rgb(16 24 40 / 8%), 0 1px 2px rgb(16 24 40 / 4%);
   --shadow-pop: 0 10px 24px rgb(16 24 40 / 14%);
@@ -62,8 +63,9 @@
     --ok: #86efac;
     --warn: #fde047;
     --ring: rgb(96 165 250 / 45%);
-    --risk-overdue: #3b1d1f;
-    --risk-stale: #3a300f;
+    --risk-overdue: #3a300f;
+    --risk-stale: #3a2210;
+    --risk-not-closed: #3b1d1f;
     --shadow-sm: 0 1px 2px rgb(0 0 0 / 30%);
     --shadow-md: 0 1px 3px rgb(0 0 0 / 40%);
     --shadow-pop: 0 10px 24px rgb(0 0 0 / 50%);
